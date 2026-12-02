@@ -1,18 +1,82 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import { defineConfig, globalIgnores } from 'eslint/config';
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
+import prettierConfig from 'eslint-config-prettier/flat';
+import importPlugin from 'eslint-plugin-import-x';
+import prettier from 'eslint-plugin-prettier';
+import unusedImports from 'eslint-plugin-unused-imports';
 
-const eslintConfig = defineConfig([
+export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
+  // Turns off ESLint's formatting rules; Prettier owns formatting (run through prettier/prettier)
+  prettierConfig,
+  {
+    files: ['**/*.{ts,tsx,js,jsx,mjs,mts}'],
+    plugins: {
+      'import-x': importPlugin,
+      prettier,
+      'unused-imports': unusedImports
+    },
+    rules: {
+      'prettier/prettier': 'error',
+      'no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^(_|key$)',
+          varsIgnorePattern: '^(_|key$)',
+          caughtErrorsIgnorePattern: '^_'
+        }
+      ],
+      '@typescript-eslint/no-unused-expressions': ['error', { allowTernary: true }],
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'no-type-imports' }],
+      '@typescript-eslint/no-empty-function': 'warn',
+      // Two arguments at most; more, or anything optional or a flag, go in one options object
+      'max-params': 'off',
+      '@typescript-eslint/max-params': ['error', { max: 2 }],
+      // One ternary inside another at most; deeper goes in a lookup, a switch or early returns
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ConditionalExpression > ConditionalExpression > ConditionalExpression',
+          message:
+            'Ternaries nest one deep at most. Use a lookup object, a switch or a helper with early returns.'
+        }
+      ],
+      // eslint-config-next brings eslint-plugin-import; import-x owns ordering here
+      'import/order': 'off',
+      'import-x/order': [
+        'error',
+        {
+          groups: ['builtin', 'external', 'internal', ['sibling', 'parent'], 'index', 'unknown'],
+          pathGroups: [
+            { pattern: 'react', group: 'external', position: 'before' },
+            { pattern: '{next,next/**}', group: 'external', position: 'before' },
+            { pattern: '@**/**', group: 'external', position: 'after' },
+            { pattern: '{motion,motion/**}', group: 'external', position: 'after' },
+            { pattern: '~/{app,components}{,/**}', group: 'internal', position: 'before' },
+            { pattern: '~/{hooks,lib,constants}{,/**}', group: 'internal', position: 'before' },
+            { pattern: '**.css', group: 'unknown', position: 'after' }
+          ],
+          pathGroupsExcludedImportTypes: ['react', 'next'],
+          'newlines-between': 'never',
+          alphabetize: { order: 'asc', caseInsensitive: true }
+        }
+      ],
+      'unused-imports/no-unused-imports': 'error',
+      'unused-imports/no-unused-vars': [
+        'warn',
+        {
+          vars: 'all',
+          args: 'after-used',
+          argsIgnorePattern: '^(_|key$)',
+          varsIgnorePattern: '^(_|key$)',
+          caughtErrorsIgnorePattern: '^_'
+        }
+      ]
+    }
+  },
+  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts'])
 ]);
-
-export default eslintConfig;

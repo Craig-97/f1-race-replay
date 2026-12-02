@@ -1,0 +1,93 @@
+@AGENTS.md
+
+# F1 Race Replay
+
+Rewatch Formula 1 races as live telemetry. Next.js 16 (App Router, Cache Components, React
+Compiler), Tailwind 4, Motion, Vitest. Data comes from the free OpenF1 API, deployed on Vercel.
+
+Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever Next.js allows.
+
+## Function and hook arguments
+
+- Up to two required arguments can be positional: `formatGap(ms, unit)`.
+- Anything more goes in one options object, and so does any argument that is optional, a boolean
+  flag, or easy to swap with its neighbour (two timestamps, two lap numbers):
+  `getLapTimes(sessionKey, { driver, fromLap })`, `useReplayClock(timeline, { speed, paused })`.
+- A subject plus its options counts as two: `positionAt(timeline, { time })`.
+- Hooks and components with more than one input take a single object.
+- Name the options type (`interface Options`) when it has more than a few fields or is shared.
+- ESLint enforces the count with `@typescript-eslint/max-params` (max 2). Flags and optional
+  arguments aren't linted, so keep them in the object by hand.
+
+## Ternaries
+
+- One ternary may sit inside another; a third level may not.
+- Use a lookup object (`COMPOUND_COLOURS[stint.compound]`), a `switch`, a helper with early
+  returns, or pull the inner choice into its own variable first.
+- ESLint enforces it with a `no-restricted-syntax` selector in `eslint.config.mjs`.
+
+## Structure
+
+- `src/app` is the Next.js router: route files only (`page`, `layout`, `loading`, `error`,
+  `route`, `opengraph-image`). Anything reusable moves out to `src/components`.
+- One component per folder: `Name/Name.tsx` + `Name/index.ts` (`export * from './Name'`), grouped
+  by feature (`components/replay`, `components/calendar`, `components/ui`), each group with a
+  barrel. Constants and class strings go in their own `.ts` file beside the component.
+- Logic lives in custom hooks (`src/hooks/useName/`) and pure helpers (`src/lib/<area>/`), not in
+  component bodies. Only `export` what another file uses.
+- Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
+  component group, import from its barrel in one line; inside it, import siblings directly.
+- Same feature, same name: one label for one action everywhere it appears.
+
+## Server and client
+
+- Components are Server Components by default. `'use client'` goes on the smallest leaf that needs
+  state, effects, browser APIs or Motion, never on a page or layout.
+- OpenF1 is only ever called on the server, through `src/lib/openf1`, which imports
+  `server-only`. The browser gets our processed data, never raw OpenF1 responses: it's a free
+  community API and a race's raw position data is ~80 MB.
+- Every `'use cache'` gets a `cacheLife` (and a `cacheTag` when something may need to invalidate
+  it). Finished races don't change: cache them for long. The current season changes weekly.
+- Await `params`, `searchParams` and uncached data inside a `<Suspense>` boundary, as low in the
+  tree as it can go, so the static shell stays as big as possible. Give each boundary a skeleton
+  that matches the final layout (no layout shift).
+- No `Date.now()`, `Math.random()` or `new Date()` during render without `connection()` or
+  `'use cache'`; the dev overlay flags it.
+- Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
+  uses our own types.
+- Before using a Next.js API, read its page in `node_modules/next/dist/docs/` (see AGENTS.md).
+
+## Motion
+
+- Import from `motion/react` in client components (`motion/react-client` for `motion.*`
+  elements in a server component). Never install `framer-motion` alongside it.
+- Animate `transform` and `opacity` only; layout changes go through `layout` / `layoutId`.
+- The root wraps the app in `<MotionConfig reducedMotion="user">`; anything Motion doesn't
+  cover (CSS keyframes, canvas playback) checks `useReducedMotion` itself.
+- Springs for things that move (`type: 'spring'`, set `bounce` and `visualDuration`), short
+  ease-out tweens for fades. Entrances never use `ease-in`.
+
+## UX
+
+- UX comes first; effort and code simplicity come second.
+- It must work at 375px (iPhone SE). Meaningful text wraps rather than ellipsis.
+- Every interactive control is reachable and usable by keyboard with a visible focus ring.
+- No official F1 logos, marks or typefaces. Team colours and driver names are fine.
+
+## Checks
+
+- `npm run typecheck`, `npm run lint`, `npm run format:check`, `npx vitest run`, and
+  `npm run build` before a PR (it validates Cache Components and prerendering).
+- Run vitest from PowerShell (`npx vitest run`): from Git Bash the f: drive's case can break
+  every suite.
+- `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
+  `scripts/qa/shots.mts`).
+
+## Feature workflow
+
+`/feature <what to build>` runs plan/spec → build (server-developer for data and server stages,
+then frontend-developer) → QA, visual QA and code review → fixes → screenshots → PR with the
+agents in `.claude/agents/`, stopping for the user's OK after the spec and before the PR. Specs
+live in `docs/specs/<slug>.md`, and their screenshots in `docs/specs/<slug>/screenshots/`. At the
+PR step the user is asked whether to keep the spec; the usual answer is delete, so specs don't
+reach master.
