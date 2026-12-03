@@ -392,9 +392,25 @@ interface ReplayTimeline {
 
 ### Playback on the client
 
-- `useReplayTimeline(src)`: fetches the JSON (React `use()` on a promise kept in a module-level
-  `Map` keyed by URL, so remounts don't refetch; the cache holds immutable fetched data, never
-  per-user state), decodes deltas once into `Float32Array`s, and checks `version`.
+- `useReplayTimeline(sessionKey)`: **TanStack Query** (`@tanstack/react-query`, stage 10)
+  `useQuery` with key `['replay', sessionKey]`. The query function fetches
+  `/api/replays/<sessionKey>`, checks `version`, and decodes deltas once into `Float32Array`s,
+  so the cache holds decoded, immutable data. `staleTime: Infinity` (a finished race never
+  changes); `gcTime` 10 minutes, so going back to a race reuses its timeline without keeping
+  every visited race in memory. Retry: network errors and 5xx up to 2 times with backoff; never
+  404 or 409 (they won't change within the visit). The loading copy below reads `isPending`,
+  `fetchStatus` and how long the request has run; **Try again** calls `refetch()`. It is the only
+  data the browser fetches; everything else comes from Server Components and `'use cache'`.
+- **QueryClient:** `src/components/providers/QueryProvider` (`'use client'`) creates the client
+  once per mount with `useState(() => new QueryClient(...))`, never at module level (same reason
+  as the Zustand store). The root layout wraps `children` in it, so the layout stays a server
+  component. Read `node_modules/next/dist/docs/app/guides/client-side-data-fetching/tanstack-query.md`
+  first. No server prefetch or `HydrationBoundary` for the timeline: keeping it out of the page
+  payload is the point of the route handler.
+- **Hover prefetch:** links to a replay (**Watch replay**, **Watch the replay**) call
+  `queryClient.prefetchQuery` with the same query options on pointer enter and focus (shared
+  `replayTimelineQuery(sessionKey)` options in `src/lib/replay/`), so the download often starts
+  before the click. Lands with the replay page in PR 2.
 - **Player state: a Zustand store** (`zustand` added in stage 10), `src/state/replay/`
   (`replayStore.ts`, `ReplayStoreProvider.tsx`, `index.ts`). It replaces the props and context
   the controls, tower, map and header would otherwise pass around.
@@ -548,7 +564,10 @@ interface ReplayTimeline {
 9. **Race page** (app): `src/app/races/[year]/[slug]/page.tsx`; `src/components/race/`
    `RaceHero`, `Podium`, `Classification`, skeletons; `generateStaticParams` (latest race),
    `generateMetadata`.
-10. **Playback engine and player store** (app): add `zustand` to `dependencies`; add `~/state`
+10. **Playback engine and player store** (app): add `zustand` and `@tanstack/react-query` to
+    `dependencies`; `QueryProvider` in the root layout; `replayTimelineQuery` options and
+    `useReplayTimeline` on `useQuery` (tests with a fresh `QueryClient` per test and a mocked
+    `fetch`: decodes once, 404/409 not retried, 5xx retried, version mismatch errors); add `~/state`
     to the `import-x/order` pathGroups in `eslint.config.mjs` (with hooks / lib / constants).
     `src/lib/replay/` sampling helpers (`decodeTimeline`, `distanceAt` with monotone cubic,
     `pointAt`, `towerAt`, `lapAt`, `trackStatusAt`); `src/state/replay/` (`createReplayStore`,
@@ -794,3 +813,7 @@ Answers to the open questions (2 Dec 2026):
   branch off master once PR 1 merges. Each goes through QA, visual QA and code review. The
   `/races/[year]/[slug]/replay` link on the race page and the `/races/latest/replay` alias land in PR 1
   only if their target exists; otherwise PR 2 adds them.
+- **Client data fetching (3 Dec 2026):** TanStack Query for the one thing the browser fetches,
+  the replay timeline (retries, loading states, reuse between races, hover prefetch). Server
+  data stays in Server Components with `'use cache'`; no TanStack Query for it, because moving
+  that fetching to the client would lose the static shell, ISR and streaming.
