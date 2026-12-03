@@ -31,7 +31,9 @@ const NAME_TEXT_CLASS =
 /* An invisible copy of the surname, only to measure how wide it is (the text is generated) */
 const NAME_MEASURE_CLASS = 'invisible absolute top-0 left-0 after:content-[attr(data-text)]';
 
-const TAG = 'rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
+/* Sized to its text at the end of the fixed-width timing column, not stretched across it */
+const TAG =
+  'justify-self-end rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
 
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
 const timingClass = ({
