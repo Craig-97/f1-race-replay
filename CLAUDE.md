@@ -72,6 +72,19 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Springs for things that move (`type: 'spring'`, set `bounce` and `visualDuration`), short
   ease-out tweens for fades. Entrances never use `ease-in`.
 
+## Styles
+
+- `src/styles/index.css` is the entry point only: `@import 'tailwindcss'` and the partials below,
+  in that order. Prettier's class sorting reads it (`tailwindStylesheet`).
+- `tokens.css`: the `@theme` design tokens (colours, fonts; add radii or breakpoints here).
+- `base.css`: `@layer base` element defaults (page colours and grid, focus ring, reduced motion).
+- `utilities.css`: shared `@utility` classes (`num`, `eyebrow`, `panel`, `page-container`,
+  `focus-ring`, `focus-ring-inset`).
+- `motion.css`: easing tokens, keyframes and CSS animation utilities (the `entrance` page
+  entrance). Motion springs for client components live in `~/constants/motion`.
+- One-off styling stays as Tailwind classes in the component. Variants shared between components
+  are typed helpers beside them (`buttonVariants`), not new global CSS.
+
 ## UX
 
 - UX comes first; effort and code simplicity come second.

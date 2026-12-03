@@ -1,26 +1,12 @@
-'use client';
-
 import { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ENTRANCE_SPRING, REDUCED_FADE } from '~/constants';
+import { cn } from '~/lib/cn';
 
 interface EntranceItemProps {
   children: ReactNode;
   className?: string;
 }
 
-/* One step of an Entrance. Reduced motion: MotionConfig drops the rise, and it fades quickly. */
-export const EntranceItem = ({ children, className }: EntranceItemProps) => {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      variants={{
-        hidden: { opacity: 0, y: 12 },
-        shown: { opacity: 1, y: 0, transition: reduceMotion ? REDUCED_FADE : ENTRANCE_SPRING }
-      }}
-      className={className}>
-      {children}
-    </motion.div>
-  );
-};
+/* One step of an Entrance; its place among the Entrance's children sets its delay */
+export const EntranceItem = ({ children, className }: EntranceItemProps) => (
+  <div className={cn('entrance-item', className)}>{children}</div>
+);

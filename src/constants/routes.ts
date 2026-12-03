@@ -1,3 +1,7 @@
 export const ROUTES = {
-  home: '/'
+  home: '/',
+  season: (year: number) => `/races/${year}`,
+  race: (year: number, slug: string) => `/races/${year}/${slug}`,
+  // The replay page lands in PR 2; until then this link 404s
+  replay: (year: number, slug: string) => `/races/${year}/${slug}/replay`
 } as const;

@@ -1,0 +1,47 @@
+/*
+ * Night broadcast design tokens. Team colours are the only strong colour on screen; signal red
+ * marks live / playing state and nothing else.
+ */
+@theme {
+  /* Only these colours: drop Tailwind's default palette so off-palette colours can't creep in */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Surfaces: near-black page, glassy panels and hairlines layered on top */
+  --color-bg: #0a0a0b;
+  --color-panel: rgb(255 255 255 / 0.04);
+  --color-panel-hover: rgb(255 255 255 / 0.07);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+
+  /* Text. All pass 4.5:1 on bg (muted 9.6:1, faint 5.5:1) */
+  --color-text: #f4f4f5;
+  --color-muted: #b4b4bc;
+  --color-faint: #86868f;
+
+  /* The one accent: live / playing */
+  --color-signal: #ff3b30;
+
+  /* Track status chip and scrubber bands */
+  --color-flag-green: #22c55e;
+  --color-flag-yellow: #ffd60a;
+  --color-flag-red: var(--color-signal);
+  --color-flag-chequered: #f4f4f5;
+
+  /* Tyre compounds (letter in a compound-coloured ring) */
+  --color-tyre-soft: #ff3b30;
+  --color-tyre-medium: #ffd60a;
+  --color-tyre-hard: #f4f4f5;
+  --color-tyre-inter: #22c55e;
+  --color-tyre-wet: #3b9cff;
+
+  /* Timing tower position flashes */
+  --color-gain: #22c55e;
+  --color-loss: #ff3b30;
+
+  /* Display: headings, the wordmark, driver codes and positions (italic) */
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}

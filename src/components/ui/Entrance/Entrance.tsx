@@ -1,8 +1,5 @@
-'use client';
-
 import { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ENTRANCE_STAGGER } from '~/constants';
+import { cn } from '~/lib/cn';
 
 interface EntranceProps {
   children: ReactNode;
@@ -10,23 +7,9 @@ interface EntranceProps {
 }
 
 /*
- * Plays a page entrance once on mount: its EntranceItem children fade and rise in turn. Server
- * content passes through as children.
+ * A page entrance: its EntranceItem children fade and rise in turn at first paint. CSS only
+ * (the `entrance` utility), so it runs from the server HTML without waiting for hydration.
  */
-export const Entrance = ({ children, className }: EntranceProps) => {
-  const reduceMotion = useReducedMotion();
-
-  return (
-    <motion.div
-      initial="hidden"
-      animate="shown"
-      variants={{
-        hidden: {},
-        // Reduced motion: everything fades together
-        shown: { transition: { staggerChildren: reduceMotion ? 0 : ENTRANCE_STAGGER } }
-      }}
-      className={className}>
-      {children}
-    </motion.div>
-  );
-};
+export const Entrance = ({ children, className }: EntranceProps) => (
+  <div className={cn('entrance', className)}>{children}</div>
+);
