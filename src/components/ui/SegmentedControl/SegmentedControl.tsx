@@ -51,10 +51,11 @@ export const SegmentedControl = <T extends string>({
           <label
             key={option.value}
             className={cn(
-              'relative inline-flex h-9 cursor-pointer items-center justify-center rounded-md px-3.5 font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
+              'relative inline-flex h-9 cursor-pointer items-center justify-center rounded-md font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
               'transition-colors duration-150 ease-snap',
               checked ? 'text-bg' : 'text-muted hover:text-text',
-              fullWidth && 'flex-1'
+              // Full-width segments stretch, so they can start narrower and fit small screens
+              fullWidth ? 'flex-1 px-2' : 'px-3.5'
             )}>
             <input
               type="radio"

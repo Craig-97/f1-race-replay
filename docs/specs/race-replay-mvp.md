@@ -983,3 +983,17 @@ Stage 10 (PR 2, 3 Dec 2026):
 - Hiding the tab pauses playback; it doesn't resume on return. Before lights out the lap
   counter reads Lap 1. The tower shows the classification from the chequered flag.
 - `MotionProvider` moves to `components/providers` beside `QueryProvider` (stage 11).
+
+Stages 11-13 (PR 2, 3 Dec 2026):
+
+- Leaving a replay page resets its store (`useResetReplayOnHide`, a `useLayoutEffect` cleanup),
+  so a page Next.js kept alive opens paused on the grid at 10× (AC29), and the clock's frame
+  loop stops while hidden. Shortcuts listen only while the page is shown.
+- Highlighting: hover, pin, or keyboard focus (`:focus-visible` only, so a mouse click that
+  unpins doesn't leave a car highlighted). Other cars dim to 35% on the map.
+- Tab order (AC24): the shortcuts disclosure sits under the controls, so Tab reaches it before
+  the tower's gap toggle; the DOM order follows the layout.
+- The Play button keeps a minimum width, so "Replay from start" widens it once at the end.
+  Below `lg` the race clock sits under the scrubber.
+- At 375px the skeleton's map is 5:3; the real map follows the circuit's shape, so the map
+  height can change once when the replay loads (the static shell can't know the circuit).

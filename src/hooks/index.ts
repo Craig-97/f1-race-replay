@@ -4,6 +4,7 @@ export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
 export * from './usePositionFlash';
 export * from './useReplayClock';
+export * from './useReplayShortcuts';
 export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
 export * from './useScrollReveal';

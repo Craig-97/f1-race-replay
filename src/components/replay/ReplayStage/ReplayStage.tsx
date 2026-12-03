@@ -1,10 +1,12 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { useReplayClock, useResetReplayOnHide } from '~/hooks';
+import { useReplayClock, useReplayShortcuts, useResetReplayOnHide } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
-import { PlayButton } from '../PlayButton';
+import { PlaybackControls } from '../PlaybackControls';
+import { PlayOverlay } from '../PlayOverlay';
 import { ReplayLayout } from '../ReplayLayout';
+import { ReplayStatus } from '../ReplayStatus';
 import { TimingTower } from '../TimingTower';
 import { TrackMap } from '../TrackMap';
 
@@ -14,17 +16,19 @@ interface ReplayStageProps {
 }
 
 /*
- * The loaded replay: runs the clock, resets when its page is hidden, and lays out the map,
- * controls and tower
+ * The loaded replay: runs the clock and the keyboard shortcuts, resets when its page is hidden,
+ * and lays out the status, map, controls and tower
  */
 export const ReplayStage = ({ header, raceName }: ReplayStageProps) => {
   useReplayClock();
+  useReplayShortcuts();
   useResetReplayOnHide();
   const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
 
   return (
     <ReplayLayout
       header={header}
+      status={<ReplayStatus />}
       map={
         <>
           <TrackMap raceName={raceName} />
@@ -33,9 +37,10 @@ export const ReplayStage = ({ header, raceName }: ReplayStageProps) => {
               Approximate positions: this race&rsquo;s tracking data is limited.
             </p>
           ) : null}
+          <PlayOverlay />
         </>
       }
-      controls={<PlayButton />}
+      controls={<PlaybackControls />}
       tower={<TimingTower />}
     />
   );

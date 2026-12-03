@@ -23,3 +23,10 @@ export const CAR_HIGHLIGHT_SPRING = {
   bounce: 0.3,
   visualDuration: 0.25
 } satisfies Transition;
+
+/* The Play / Pause icons swapping */
+export const PLAY_ICON_SPRING = {
+  type: 'spring',
+  bounce: 0,
+  visualDuration: 0.2
+} satisfies Transition;

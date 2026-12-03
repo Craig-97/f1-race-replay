@@ -4,6 +4,9 @@ import { DecodedTimeline, TowerRow, towerAt, TowerView } from '~/lib/replay';
 
 export const SPEEDS = [1, 2, 5, 10, 30, 60] as const;
 
+/* Seconds ← / → seek by */
+export const SEEK_STEP = 10;
+
 export type Speed = (typeof SPEEDS)[number];
 
 export type GapMode = 'interval' | 'leader';
@@ -42,6 +45,8 @@ export interface ReplayState {
   /* One step along `SPEEDS`, stopping at 1× and 60× */
   stepSpeed: (direction: 1 | -1) => void;
   seek: (time: number) => void;
+  /* Forwards (positive) or back from the current time */
+  seekBy: (seconds: number) => void;
   /* To the next lap's start, or the current lap's (the previous one's near its start) */
   seekLap: (direction: 1 | -1) => void;
   setGapMode: (mode: GapMode) => void;
@@ -158,6 +163,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
           return { speed: SPEEDS[Math.min(Math.max(index, 0), SPEEDS.length - 1)] };
         }),
       seek: time => jumpTo(time),
+      seekBy: seconds => jumpTo(clock.get() + seconds),
       seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
       setGapMode: gapMode => set({ gapMode }),
       highlight: driver => set({ highlighted: driver }),

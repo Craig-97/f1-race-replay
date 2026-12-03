@@ -8,6 +8,7 @@ import { ControlsSkeleton } from '../ControlsSkeleton';
 import { ReplayLayout } from '../ReplayLayout';
 import { ReplayLoader } from '../ReplayLoader';
 import { ReplayStage } from '../ReplayStage';
+import { StatusSkeleton } from '../StatusSkeleton';
 import { TowerSkeleton } from '../TowerSkeleton';
 
 interface ReplayPlayerProps {
@@ -36,6 +37,7 @@ export const ReplayPlayer = ({ sessionKey, raceName, header, outline }: ReplayPl
   return (
     <ReplayLayout
       header={header}
+      status={<StatusSkeleton />}
       map={
         <ReplayLoader
           // `ready` always comes with a timeline

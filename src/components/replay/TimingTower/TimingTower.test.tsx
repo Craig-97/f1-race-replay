@@ -93,6 +93,34 @@ describe('TimingTower', () => {
     expect(car3).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('highlights on keyboard focus, but not when a click focuses the row', async () => {
+    const store = renderTower();
+    const user = userEvent.setup();
+
+    await user.tab();
+    await user.tab();
+    expect(store.getState().highlighted).toBe(1);
+    await user.tab();
+    expect(store.getState().highlighted).toBe(2);
+
+    // Browsers don't match :focus-visible after a mouse click; jsdom always does
+    const { matches: original } = Element.prototype;
+    const matches = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string
+    ) {
+      return selector !== ':focus-visible' && original.call(this, selector);
+    });
+    const car3 = screen.getByRole('button', { name: /D3/ });
+    await user.click(car3);
+    await user.click(car3);
+    await user.unhover(car3);
+
+    expect(store.getState().pinned).toBeNull();
+    expect(store.getState().highlighted).toBeNull();
+    matches.mockRestore();
+  });
+
   it('unpins on a second click', async () => {
     const store = renderTower();
     const car2 = screen.getByRole('button', { name: /D2/ });

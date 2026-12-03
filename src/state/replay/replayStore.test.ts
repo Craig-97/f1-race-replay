@@ -70,6 +70,20 @@ describe('createReplayStore', () => {
     expect(setClock).toHaveBeenLastCalledWith(100);
   });
 
+  it('seeks back and forwards from the current time, clamped', () => {
+    const { store, setClock } = setup();
+    const { seek, seekBy } = store.getState();
+
+    seek(40);
+    seekBy(10);
+    expect(setClock).toHaveBeenLastCalledWith(50);
+    seekBy(-10);
+    expect(setClock).toHaveBeenLastCalledWith(40);
+    seek(3);
+    seekBy(-10);
+    expect(setClock).toHaveBeenLastCalledWith(0);
+  });
+
   it('marks seeks of more than 30 s as jumps', () => {
     const { store } = setup();
     const { seek } = store.getState();

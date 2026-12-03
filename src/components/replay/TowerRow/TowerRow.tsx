@@ -40,7 +40,7 @@ const timingClass = ({
 };
 
 /*
- * One car in the timing tower. A button: hovering or focusing it emphasises the car on the
+ * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
  * map, clicking pins that (click again, or Escape, to unpin). Slides to its new place when the
  * order changes, with a green or red flash on the position for a place gained or lost.
  */
@@ -71,7 +71,10 @@ export const TowerRow = ({
         aria-pressed={pinned}
         onPointerEnter={() => highlight(driver.number)}
         onPointerLeave={() => highlight(null)}
-        onFocus={() => highlight(driver.number)}
+        // Keyboard focus only: a click (which may have just unpinned) shouldn't leave it lit
+        onFocus={event => {
+          if (event.currentTarget.matches(':focus-visible')) highlight(driver.number);
+        }}
         onBlur={() => highlight(null)}
         onClick={() => togglePin(driver.number)}
         className={cn(
