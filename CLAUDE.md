@@ -65,6 +65,8 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Import from `motion/react` in client components (`motion/react-client` for `motion.*`
   elements in a server component). Never install `framer-motion` alongside it.
 - Animate `transform` and `opacity` only; layout changes go through `layout` / `layoutId`.
+- Exception: Motion's `pathLength` may draw small SVG outlines (cards, race hero, loader); nothing
+  else animates stroke or layout properties.
 - The root wraps the app in `<MotionConfig reducedMotion="user">`; anything Motion doesn't
   cover (CSS keyframes, canvas playback) checks `useReducedMotion` itself.
 - Springs for things that move (`type: 'spring'`, set `bounce` and `visualDuration`), short

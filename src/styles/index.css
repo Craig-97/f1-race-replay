@@ -1,15 +1,172 @@
 @import 'tailwindcss';
 
-@theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/*
+ * Night broadcast design tokens. Team colours are the only strong colour on screen; signal red
+ * marks live / playing state and nothing else.
+ */
+@theme {
+  /* Only these colours: drop Tailwind's default palette so off-palette colours can't creep in */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Surfaces: near-black page, glassy panels and hairlines layered on top */
+  --color-bg: #0a0a0b;
+  --color-panel: rgb(255 255 255 / 0.04);
+  --color-panel-hover: rgb(255 255 255 / 0.07);
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.16);
+
+  /* Text. All pass 4.5:1 on bg (muted 9.6:1, faint 5.5:1) */
+  --color-text: #f4f4f5;
+  --color-muted: #b4b4bc;
+  --color-faint: #86868f;
+
+  /* The one accent: live / playing */
+  --color-signal: #ff3b30;
+
+  /* Track status chip and scrubber bands */
+  --color-flag-green: #22c55e;
+  --color-flag-yellow: #ffd60a;
+  --color-flag-red: var(--color-signal);
+  --color-flag-chequered: #f4f4f5;
+
+  /* Tyre compounds (letter in a compound-coloured ring) */
+  --color-tyre-soft: #ff3b30;
+  --color-tyre-medium: #ffd60a;
+  --color-tyre-hard: #f4f4f5;
+  --color-tyre-inter: #22c55e;
+  --color-tyre-wet: #3b9cff;
+
+  /* Timing tower position flashes */
+  --color-gain: #22c55e;
+  --color-loss: #ff3b30;
+
+  /* Display: headings, the wordmark, driver codes and positions (italic) */
+  --font-display: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  /* Strong ease-out for UI feedback (presses, colour changes); entrances use Motion springs */
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
 }
 
-:root {
-  color-scheme: dark;
+/* Every time, gap and lap figure: Geist Mono with digits that don't shift as they change */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
-body {
-  background: #0a0a0b;
-  color: #f4f4f5;
+/* Small label above a heading: "Latest race", "Round 12" */
+@utility eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Glassy panel: cards, the timing tower, the podium */
+@utility panel {
+  border: 1px solid var(--color-line);
+  background-color: var(--color-panel);
+  backdrop-filter: blur(16px);
+}
+
+/* Centred page column with the site's side gutters */
+@utility page-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding-inline: calc(var(--spacing) * 4);
+
+  @media (width >= 40rem) {
+    padding-inline: calc(var(--spacing) * 6);
+  }
+  @media (width >= 64rem) {
+    padding-inline: calc(var(--spacing) * 10);
+  }
+}
+
+/*
+ * The focus ring, for when it has to land on another element than the focused one, e.g.
+ * `has-focus-visible:focus-ring` on the label around a visually hidden radio. Focusable
+ * elements get it from the base layer below.
+ */
+@utility focus-ring {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+/* For controls inside a scrolling or clipped row, where an outside ring would be cut off */
+@utility focus-ring-inset {
+  outline: 2px solid var(--color-text);
+  outline-offset: -2px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  /*
+   * The carbon grid: hairlines every 32px at 4%, fading out down the page, plus a faint cool
+   * glow from the top, like a studio set behind the graphics. Fixed, so it doesn't repaint on
+   * scroll.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgb(255 255 255 / 0.06), transparent 70%),
+      linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
+    background-position: center top;
+    mask-image: linear-gradient(to bottom, black 0%, rgb(0 0 0 / 0.35) 70%, rgb(0 0 0 / 0.2));
+  }
+
+  ::selection {
+    background-color: rgb(255 255 255 / 0.2);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
 }
