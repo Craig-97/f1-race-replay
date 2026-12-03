@@ -51,7 +51,7 @@ describe('ReplayStage keyboard', () => {
       'Test Grand ',
       'Mute sound',
       'Play',
-      'radio 10×',
+      'radio 1×',
       'Timeline',
       'Keyboard shortcuts',
       'radio Interval',

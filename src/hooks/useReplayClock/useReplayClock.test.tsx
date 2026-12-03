@@ -58,7 +58,10 @@ describe('useReplayClock', () => {
 
   it('waits while the scrubber is held, then carries on without a jump', () => {
     const { store } = mountClock();
-    act(() => store.getState().play());
+    act(() => {
+      store.getState().setSpeed(10);
+      store.getState().play();
+    });
     advance(1000);
     act(() => store.getState().grab());
     const held = store.getState().clock.get();
@@ -73,7 +76,10 @@ describe('useReplayClock', () => {
 
   it('changes speed without a jump', () => {
     const { store } = mountClock();
-    act(() => store.getState().play());
+    act(() => {
+      store.getState().setSpeed(10);
+      store.getState().play();
+    });
     advance(1000);
     const before = store.getState().clock.get();
 
@@ -87,7 +93,10 @@ describe('useReplayClock', () => {
   it('refreshes the tower about 4 times a second, not every frame', () => {
     const { store } = mountClock();
     const syncTower = vi.spyOn(store.getState(), 'syncTower');
-    act(() => store.getState().play());
+    act(() => {
+      store.getState().setSpeed(10);
+      store.getState().play();
+    });
 
     advance(1000);
 
@@ -98,7 +107,10 @@ describe('useReplayClock', () => {
 
   it('carries on from a seek', () => {
     const { store } = mountClock();
-    act(() => store.getState().play());
+    act(() => {
+      store.getState().setSpeed(10);
+      store.getState().play();
+    });
     advance(500);
 
     act(() => store.getState().seek(50));
@@ -110,6 +122,7 @@ describe('useReplayClock', () => {
   it('stops at the end and marks the replay ended', () => {
     const { store } = mountClock();
     act(() => {
+      store.getState().setSpeed(10);
       store.getState().seek(95);
       store.getState().play();
     });

@@ -67,7 +67,7 @@ export interface ReplayState {
   restart: () => void;
   /* The clock reached the end: stop there */
   finish: () => void;
-  /* Everything back to how the page opened (paused on the grid at 10×), for leaving the page */
+  /* Everything back to how the page opened (paused on the grid at 1×), for leaving the page */
   reset: () => void;
   /* A new tower view from the clock; ignored unless something visible changed */
   syncTower: (view: TowerView) => void;
@@ -168,7 +168,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       const tower = towerAt(timeline, 0);
       return {
         playing: false,
-        speed: 10 as Speed,
+        speed: 1 as Speed,
         gapMode: 'interval' as GapMode,
         highlighted: null,
         pinned: null,

@@ -42,6 +42,7 @@ describe('ReplayStage', () => {
     act(() => {
       store.getState().setGapMode('leader');
       store.getState().togglePin(3);
+      store.getState().setSpeed(10);
       store.getState().play();
     });
     act(() => vi.advanceTimersByTime(1000));
@@ -56,7 +57,7 @@ describe('ReplayStage', () => {
 
     expect(store.getState()).toMatchObject({
       playing: false,
-      speed: 10,
+      speed: 1,
       gapMode: 'interval',
       pinned: null
     });

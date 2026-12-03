@@ -13,12 +13,12 @@ const setup = () => {
 };
 
 describe('createReplayStore', () => {
-  it('opens paused on the grid at 10×, interval mode, nothing highlighted', () => {
+  it('opens paused on the grid at 1×, interval mode, nothing highlighted', () => {
     const { store, clock } = setup();
 
     expect(store.getState()).toMatchObject({
       playing: false,
-      speed: 10,
+      speed: 1,
       gapMode: 'interval',
       highlighted: null,
       pinned: null,
@@ -45,6 +45,8 @@ describe('createReplayStore', () => {
     const { store } = setup();
     const { setSpeed, stepSpeed } = store.getState();
 
+    expect(store.getState().speed).toBe(1);
+    setSpeed(10);
     stepSpeed(1);
     expect(store.getState().speed).toBe(30);
     stepSpeed(1);
@@ -190,7 +192,7 @@ describe('createReplayStore', () => {
     expect(setClock).toHaveBeenLastCalledWith(0);
     expect(store.getState()).toMatchObject({
       playing: false,
-      speed: 10,
+      speed: 1,
       gapMode: 'interval',
       highlighted: null,
       pinned: null,

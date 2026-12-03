@@ -27,11 +27,11 @@ const renderControls = () => {
 const scrubber = () => screen.getByRole('slider', { name: 'Timeline' });
 
 describe('PlaybackControls', () => {
-  it('opens paused at 10×, 10 s before lights out', () => {
+  it('opens paused at 1×, 10 s before lights out', () => {
     renderControls();
 
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '10×' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '1×' })).toBeChecked();
     expect(scrubber()).toHaveAttribute('aria-valuetext', 'Lap 1 of 3, Lights out in 0:10');
     expect(scrubber()).toHaveValue('0');
     expect(screen.getByText('Race clock:').parentElement).toHaveTextContent(
