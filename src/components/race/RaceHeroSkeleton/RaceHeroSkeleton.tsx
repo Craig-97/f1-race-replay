@@ -8,8 +8,11 @@ export const RaceHeroSkeleton = () => (
       <div className="flex flex-col items-start gap-4">
         <Skeleton className="h-4 w-40" />
         <div className="flex w-full flex-col gap-3">
-          <Skeleton className="h-12 w-4/5 sm:h-[4.5rem]" />
-          <Skeleton className="h-6 w-3/5" />
+          {/* Two lines of the h1 (leading 0.95: 3rem → 5.7rem, 4.5rem → 8.55rem), since names
+              wrap on phones; from md the outline sets the hero's height */}
+          <Skeleton className="h-[5.7rem] w-4/5 sm:h-[8.55rem] md:h-[4.5rem]" />
+          {/* One text-lg line */}
+          <Skeleton className="h-7 w-3/5" />
         </div>
         <Skeleton className="mt-2 h-12 w-44" />
       </div>
