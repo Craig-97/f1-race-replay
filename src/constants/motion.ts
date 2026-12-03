@@ -24,6 +24,26 @@ export const CAR_HIGHLIGHT_SPRING = {
   visualDuration: 0.25
 } satisfies Transition;
 
+/* The start-light gantry sliding in over the map, and back out after lights out */
+export const GANTRY_ENTER_SPRING = {
+  type: 'spring',
+  bounce: 0.2,
+  visualDuration: 0.5
+} satisfies Transition;
+
+export const GANTRY_EXIT_SPRING = {
+  type: 'spring',
+  bounce: 0,
+  visualDuration: 0.4
+} satisfies Transition;
+
+/* A start light coming on: overshoots to about 1.08, then settles */
+export const LIGHT_ON_SPRING = {
+  type: 'spring',
+  bounce: 0.35,
+  visualDuration: 0.3
+} satisfies Transition;
+
 /* The Play / Pause icons swapping */
 export const PLAY_ICON_SPRING = {
   type: 'spring',

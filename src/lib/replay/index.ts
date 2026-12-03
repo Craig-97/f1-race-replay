@@ -6,6 +6,7 @@ export * from './encode';
 export * from './format';
 export * from './interpolate';
 export * from './quality';
+export * from './startLights';
 export * from './status';
 export * from './tower';
 export * from './trackStatus';
