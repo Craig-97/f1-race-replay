@@ -105,10 +105,11 @@ describe('replayTimelineQuery', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('fails a payload of another version without retrying', async () => {
-    fetchMock.mockImplementation(async () =>
-      json({ ...sampleTimeline, version: REPLAY_VERSION + 1 })
-    );
+  it.each([
+    ['an older', REPLAY_VERSION - 1],
+    ['a newer', REPLAY_VERSION + 1]
+  ])('fails %s version of the payload without retrying', async (_label, version) => {
+    fetchMock.mockImplementation(async () => json({ ...sampleTimeline, version }));
 
     const { error } = await settle(client);
 

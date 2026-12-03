@@ -85,6 +85,7 @@ describe('decodeTimeline', () => {
     ).toEqual(encoded.trackStatus);
     expect(tenths(decoded.chequered)).toBe(encoded.chequered);
     expect(decoded.gapStep).toBe(4);
+    expect(decoded.drivers.map(driver => driver.surname)).toEqual(['Alpha', 'De Bravo', 'Charlie']);
     expect(decoded).toMatchObject({
       sessionKey: encoded.sessionKey,
       t0: encoded.t0,

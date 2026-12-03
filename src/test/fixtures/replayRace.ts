@@ -85,15 +85,16 @@ const raceLaps: Lap[] = cars.flatMap(car =>
 export const laps = [...raceLaps, coolDownLap];
 
 export const drivers: Driver[] = [
-  { number: 1, code: 'AAA', name: 'Alice ALPHA', team: 'Red', colour: '#FF0000' },
-  { number: 2, code: 'BBB', name: 'Bob BRAVO', team: 'Red', colour: '#FF0000' },
-  { number: 3, code: 'CCC', name: 'Cat CHARLIE', team: 'Blue', colour: null }
+  // Car 1 has OpenF1's last name; the others fall back to the full name's capitalised words
+  { number: 1, code: 'AAA', name: 'Alice ALPHA', last: 'Alpha', team: 'Red', colour: '#FF0000' },
+  { number: 2, code: 'BBB', name: 'Bob DE BRAVO', last: null, team: 'Red', colour: '#FF0000' },
+  { number: 3, code: 'CCC', name: 'Cat CHARLIE', last: null, team: 'Blue', colour: null }
 ].map(d => ({
   sessionKey: 1,
   driverNumber: d.number,
   code: d.code,
   fullName: d.name,
-  lastName: null,
+  lastName: d.last,
   broadcastName: d.code,
   teamName: d.team,
   teamColour: d.colour

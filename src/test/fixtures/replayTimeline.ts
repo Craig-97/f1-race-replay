@@ -51,6 +51,7 @@ export const sampleTimeline: ReplayTimeline = {
     number,
     code: `D${number}`,
     name: `Driver ${number}`,
+    surname: `Surname ${number}`,
     team: number < 3 ? 'Red' : 'Blue',
     colour: number < 3 ? '#FF0000' : '#0000FF',
     marker: number % 2 === 1 ? 'solid' : 'ring'

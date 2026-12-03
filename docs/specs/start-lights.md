@@ -45,6 +45,13 @@ Also in this branch (not start-light work, found while building it):
   share the tower's free height, each between 28px and today's 36px, scrolling only if even
   28px rows don't fit. Phones keep today's one-column layout. `TowerSkeleton` has the same
   layout, so nothing shifts when it swaps.
+- **Surnames in the tower.** The tower shows each driver's surname instead of the three-letter
+  code. The payload's `ReplayDriver` gains `surname` ("Verstappen", "Hülkenberg", "De Vries"),
+  from OpenF1's `last_name`, else the capitalised words of `full_name`, else its last word, cased
+  like `driverName` (`driverSurname` in `src/lib/season/driverName.ts`, which the race
+  classification now shares). `REPLAY_VERSION` goes to 3; a v2 payload gets the player's
+  "This page is out of date" message instead of breaking it, and each deploy rebuilds cached
+  timelines anyway (the build ID is part of every `'use cache'` key).
 
 Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74px (20 cars) and
 150px (22 cars) of overflow at 947px high, and 110px and 186px at 911px.
@@ -52,7 +59,7 @@ Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74p
 Out (not this time):
 
 - New OpenF1 data, or changes to the timeline payload or route handlers (`lightsOut` is already
-  in `DecodedTimeline`).
+  in `DecodedTimeline`), apart from the drivers' surnames above.
 - Sound anywhere else in the replay (overtakes, pit stops, chequered flag).
 - A volume slider (mute only).
 - A real random hold. The hold is fixed per race (see Decisions), because render can't use
@@ -342,6 +349,11 @@ inside the replay time it stands for. Put this in a small helper beside the comp
   1024×768, does it scroll.)
 - **AC23** At 375px the layout is unchanged: one column, 36px rows, no horizontal overflow. The
   skeleton and the loaded player have the same tower layout, so nothing shifts when they swap.
+- **AC24** The timeline payload is version 3 and each `drivers[]` entry has a `surname`
+  (OpenF1's last name, else the full name's capitalised words, else its last word, cased like
+  `driverName`), which decoding carries through. A version 2 payload shows "This page is out of
+  date. Reload it to get the latest version." rather than breaking the player (build, decode,
+  route, `driverName` and player error tests).
 
 ## QA notes
 
