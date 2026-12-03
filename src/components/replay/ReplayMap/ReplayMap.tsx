@@ -2,6 +2,7 @@
 
 import { useReplayStore } from '~/state/replay';
 import { PlayOverlay } from '../PlayOverlay';
+import { StartLights } from '../StartLights';
 import { TrackMap } from '../TrackMap';
 
 /*
@@ -19,6 +20,7 @@ export const ReplayMap = ({ raceName }: { raceName: string }) => {
           Approximate positions: this race&rsquo;s tracking data is limited.
         </p>
       ) : null}
+      <StartLights />
       <PlayOverlay />
     </>
   );
