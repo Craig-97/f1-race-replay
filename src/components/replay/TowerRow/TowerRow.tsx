@@ -126,7 +126,9 @@ export const TowerRow = ({
         />
         {/* The surname, or the code when it would not fit (never cut off with an ellipsis) */}
         <span ref={containerRef} className={NAME_CLASS}>
-          <span className={NAME_TEXT_CLASS}>{fits ? driver.surname : driver.code}</span>
+          <span aria-hidden="true" className={NAME_TEXT_CLASS}>
+            {fits ? driver.surname : driver.code}
+          </span>
           <span
             ref={contentRef}
             aria-hidden="true"

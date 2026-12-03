@@ -38,7 +38,9 @@ describe('TowerRow name', () => {
     const car3 = row(/Driver 3/);
     expect(car3).toHaveTextContent('Surname 3');
     expect(car3).not.toHaveTextContent('D3');
-    expect(car3).toHaveAccessibleName(/Driver 3/);
+    // The visible name is hidden from screen readers, which hear the full name once
+    expect(car3).toHaveAccessibleName(/^3Driver 3/);
+    expect(car3).not.toHaveAccessibleName(/Surname 3/);
     expect(screen.getByText('Driver 3')).toHaveClass('sr-only');
   });
 
