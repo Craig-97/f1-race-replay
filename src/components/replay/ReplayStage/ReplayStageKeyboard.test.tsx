@@ -42,7 +42,7 @@ describe('ReplayStage keyboard', () => {
     const user = userEvent.setup();
     const order: (string | null | undefined)[] = [];
 
-    for (let step = 0; step < 10; step += 1) {
+    for (let step = 0; step < 11; step += 1) {
       await user.tab();
       order.push(nameOf(document.activeElement));
     }
@@ -57,7 +57,8 @@ describe('ReplayStage keyboard', () => {
       'radio Interval',
       '1D1Driver 1',
       '2D2Driver 2',
-      '3D3Driver 3'
+      '3D3Driver 3',
+      '4D4Driver 4'
     ]);
   });
 
