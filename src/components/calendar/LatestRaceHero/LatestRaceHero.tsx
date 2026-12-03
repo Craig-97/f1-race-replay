@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { buttonVariants, Entrance, EntranceItem } from '~/components/ui';
+import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
-import { CircuitOutline } from '../CircuitOutline';
 import { WinnerTag } from '../WinnerTag';
 
 interface LatestRaceHeroProps {
@@ -30,7 +29,8 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
         }}
       />
       <div className="relative grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
-        <div className="h-52 sm:h-72 md:order-2 md:h-80">
+        {/* Phones: behind the text, so the name and the replay link fit on the first screen */}
+        <div className="pointer-events-none absolute -top-2 -right-8 h-48 w-3/4 opacity-45 sm:h-60 md:relative md:inset-auto md:order-2 md:h-80 md:w-auto md:opacity-100">
           {outline ? (
             <CircuitOutline
               outline={outline}
@@ -40,7 +40,7 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
             />
           ) : null}
         </div>
-        <Entrance className="flex flex-col items-start gap-5 md:order-1">
+        <Entrance className="relative flex flex-col items-start gap-5 md:order-1">
           <EntranceItem>
             <p className="eyebrow">Latest race</p>
           </EntranceItem>
@@ -66,9 +66,7 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
               <Link
                 href={ROUTES.replay(race.year, slug)}
                 className={buttonVariants({ variant: 'primary', size: 'lg' })}>
-                <svg aria-hidden="true" viewBox="0 0 12 14" className="size-3 fill-signal">
-                  <path d="M0 0v14l12-7z" />
-                </svg>
+                <PlayIcon />
                 Watch the replay
               </Link>
             </EntranceItem>

@@ -1,5 +1,5 @@
 /*
- * Easing curves, keyframes and the CSS entrance. Motion springs (JS) live in ~/constants/motion.
+ * Easing curves, keyframes and the CSS entrances. Motion springs (JS) live in ~/constants/motion.
  */
 @theme {
   /* Strong ease-out for UI feedback (presses, colour changes) */
@@ -33,6 +33,44 @@
     0.996,
     0.997,
     0.998,
+    1
+  );
+
+  /*
+   * A spring with a little overshoot (bounce 0.25, visualDuration 0.6 s) over 0.9 s: the
+   * podium cards rising into place
+   */
+  --ease-spring-bounce: linear(
+    0,
+    0.03,
+    0.104,
+    0.205,
+    0.318,
+    0.432,
+    0.541,
+    0.641,
+    0.728,
+    0.802,
+    0.864,
+    0.913,
+    0.951,
+    0.979,
+    1,
+    1.014,
+    1.022,
+    1.027,
+    1.028,
+    1.028,
+    1.026,
+    1.023,
+    1.02,
+    1.017,
+    1.014,
+    1.011,
+    1.008,
+    1.006,
+    1.004,
+    1.003,
     1
   );
 
@@ -94,5 +132,35 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: entrance-fade 0.2s ease-out both;
+  }
+}
+
+/*
+ * Race page podium: a card rises 40px into place with a little overshoot, before hydration.
+ * Set `--rise-delay` per card. Reduced motion: static.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@utility rise-in {
+  animation: rise-in 0.9s var(--ease-spring-bounce) both;
+  animation-delay: var(--rise-delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Classification rows: a short fade, delayed by `--fade-delay`. Reduced motion: static. */
+@utility fade-in {
+  animation: entrance-fade 0.25s ease-out both;
+  animation-delay: var(--fade-delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }

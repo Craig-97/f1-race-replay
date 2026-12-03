@@ -1,4 +1,4 @@
-import { Race } from '~/lib/season';
+import { ClassificationRow, Race } from '~/lib/season';
 import { CircuitOutline } from '~/lib/track';
 
 /* A finished race; override fields for other statuses */
@@ -30,3 +30,84 @@ export const squareOutline: CircuitOutline = {
   start: [250, 400],
   startAngle: 0
 };
+
+/* A classification row; override what the test is about */
+export const makeRow = (overrides: Partial<ClassificationRow> = {}): ClassificationRow => ({
+  position: 1,
+  driverNumber: 1,
+  code: 'VER',
+  name: 'Max Verstappen',
+  team: 'Red Bull Racing',
+  teamColour: '#4781D7',
+  laps: 58,
+  points: 25,
+  status: 'finished',
+  duration: 5167.469,
+  gapToLeader: null,
+  ...overrides
+});
+
+/* A short classification: winner, two gaps, a lapped car, then DNF, DNS and DSQ */
+export const sampleClassification: ClassificationRow[] = [
+  makeRow(),
+  makeRow({
+    position: 2,
+    driverNumber: 81,
+    code: 'PIA',
+    name: 'Oscar Piastri',
+    team: 'McLaren',
+    teamColour: '#F47600',
+    points: 18,
+    duration: null,
+    gapToLeader: 12.594
+  }),
+  makeRow({
+    position: 3,
+    driverNumber: 4,
+    code: 'NOR',
+    name: 'Lando Norris',
+    team: 'McLaren',
+    teamColour: '#F47600',
+    points: 15,
+    duration: null,
+    gapToLeader: 16.572
+  }),
+  makeRow({
+    position: 4,
+    driverNumber: 10,
+    code: 'GAS',
+    name: 'Pierre Gasly',
+    team: 'Alpine',
+    laps: 57,
+    points: 12,
+    duration: null,
+    gapToLeader: { laps: 1 }
+  }),
+  makeRow({
+    position: null,
+    driverNumber: 23,
+    code: 'ALB',
+    status: 'dnf',
+    laps: 35,
+    points: 0,
+    duration: null
+  }),
+  makeRow({
+    position: null,
+    driverNumber: 18,
+    code: 'STR',
+    status: 'dns',
+    laps: 0,
+    points: 0,
+    duration: null
+  }),
+  makeRow({
+    position: null,
+    driverNumber: 27,
+    code: 'HUL',
+    status: 'dsq',
+    laps: 58,
+    points: 0,
+    duration: null
+  })
+];

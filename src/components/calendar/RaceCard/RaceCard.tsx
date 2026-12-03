@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { motion } from 'motion/react';
+import { CircuitOutline } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { useScrollReveal } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
-import { CircuitOutline } from '../CircuitOutline';
 import { RaceStatusBadge } from '../RaceStatusBadge';
 import { WinnerTag } from '../WinnerTag';
 import { CARD_HOVER, CARD_SURFACE, MAX_COLUMNS, ROW_STAGGER } from './constants';

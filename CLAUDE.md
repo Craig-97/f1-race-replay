@@ -80,8 +80,9 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - `base.css`: `@layer base` element defaults (page colours and grid, focus ring, reduced motion).
 - `utilities.css`: shared `@utility` classes (`num`, `eyebrow`, `panel`, `page-container`,
   `focus-ring`, `focus-ring-inset`).
-- `motion.css`: easing tokens, keyframes and CSS animation utilities (the `entrance` page
-  entrance). Motion springs for client components live in `~/constants/motion`.
+- `motion.css`: easing tokens, keyframes and CSS animation utilities (`entrance`, `rise-in`,
+  `fade-in`: anything that plays on load, so it doesn't wait for hydration). Motion springs for
+  client components live in `~/constants/motion`.
 - One-off styling stays as Tailwind classes in the component. Variants shared between components
   are typed helpers beside them (`buttonVariants`), not new global CSS.
 

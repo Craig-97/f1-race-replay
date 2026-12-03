@@ -2,8 +2,7 @@
 
 import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { useOutlineDraw } from '~/hooks';
-import { CircuitOutline as CircuitShape } from '~/lib/track';
-import { startTick } from './startTick';
+import { CircuitOutline as CircuitShape, startTick } from '~/lib/track';
 
 interface CircuitOutlineProps {
   outline: CircuitShape;

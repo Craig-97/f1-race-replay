@@ -1,4 +1,4 @@
-import { CircuitOutline } from '~/lib/track';
+import { CircuitOutline } from './types';
 
 // Half the tick's length, as a share of the viewBox width
 const HALF_LENGTH = 0.028;

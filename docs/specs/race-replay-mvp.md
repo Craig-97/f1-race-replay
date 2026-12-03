@@ -201,7 +201,7 @@ Values are starting points for frontend-developer; keep the character. Everythin
   the new tab, spring `bounce: 0.2, visualDuration: 0.35`. Reduced motion: instant.
 - **Race page**: hero outline draws (`pathLength` 0 → 1, 1.6 s tween as above), start/finish
   tick fades in at the end. Podium cards rise y 40 → 0 with opacity, spring `bounce: 0.25,
-  visualDuration: 0.6`, order P1 (0 s), P2 (0.1 s), P3 (0.2 s). Classification rows fade in
+visualDuration: 0.6`, order P1 (0 s), P2 (0.1 s), P3 (0.2 s). Classification rows fade in
   (opacity only, 0.25 s, stagger 0.015 s, capped at 0.3 s total). Reduced motion: static.
 - **Replay cars**: not a Motion animation but playback. One `requestAnimationFrame` clock
   (`useReplayClock`) drives a `MotionValue<number>` of replay time; each car's `x` / `y` are
@@ -220,7 +220,7 @@ Values are starting points for frontend-developer; keep the character. Everythin
 - **Track status chip**: label change cross-fades (opacity, 0.2 s) and the chip's background
   colour changes with it. Reduced motion: instant.
 - **Play / Pause icon**: icons cross-fade and scale 0.8 → 1, spring `bounce: 0,
-  visualDuration: 0.2`.
+visualDuration: 0.2`.
 - **Replay loader**: outline draws `pathLength` 0 → 1 → (fade) loop, 1.8 s, until data
   arrives; then the loader fades out (0.25 s) and the real map fades in. Reduced motion: static
   outline with the text only.
@@ -232,19 +232,19 @@ Values are starting points for frontend-developer; keep the character. Everythin
 Base `https://api.openf1.org/v1`. Every call goes through `src/lib/openf1` (server-only, Zod at
 the edge). Field names below are the ones OpenF1 returns.
 
-| Endpoint | Filter | Size seen | Fields we use |
-| --- | --- | --- | --- |
-| `sessions` | `year=2025&session_name=Race` | 8.6 KB, 24 rows | `session_key`, `meeting_key`, `circuit_key`, `circuit_short_name`, `country_name`, `country_code`, `location`, `date_start`, `date_end`, `gmt_offset`, `is_cancelled` |
-| `meetings` | `year=2025` | 25 rows (includes Pre-Season Testing) | `meeting_key`, `meeting_name`, `location`, `country_name`, `circuit_short_name` |
-| `session_result` | `position<=3&session_key=<k1>&session_key=<k2>…` (repeated key = OR) | ~3 KB per race | `position`, `driver_number`, `number_of_laps`, `points`, `dnf`, `dns`, `dsq`, `duration`, `gap_to_leader` (number, `"+1 LAP"` string, or null) |
-| `drivers` | `session_key=<k>` (or repeated keys for a season's races) | 8 KB per race, 20 rows (22 in 2026) | `driver_number`, `name_acronym`, `full_name`, `broadcast_name`, `team_name`, `team_colour` (hex without `#`, changes between sessions, may be null) |
-| `laps` | `session_key=<k>` | 550 KB, ~1,150 rows | `driver_number`, `lap_number`, `date_start` (lap 1 = lights out, may be null in some races), `lap_duration` (may be null), `is_pit_out_lap` |
-| `location` | `session_key=<k>&driver_number=<n>` (+ `date>`/`date<` for a window) | ~4.3 MB per driver per race | `date`, `x`, `y`, `z` (decimetres; ~3.7 Hz with noisy timestamps: 0.06–0.46 s gaps) |
-| `position` | `session_key=<k>` | 77 KB, ~670 rows | `date`, `driver_number`, `position` (events on change; 20 rows before the start give grid order) |
-| `intervals` | `session_key=<k>` | ~190 KB per driver, ~3.4 s cadence, ~4 MB total | `date`, `driver_number`, `gap_to_leader`, `interval` (number, `"+1 LAP"` string, or null) |
-| `stints` | `session_key=<k>` | 7 KB | `driver_number`, `lap_start`, `lap_end`, `compound` |
-| `pit` | `session_key=<k>` | 5 KB | `date`, `driver_number`, `lap_number`, `lane_duration` (`pit_duration`, `stop_duration` may be null) |
-| `race_control` | `session_key=<k>` | 30 KB | `date`, `category` (`Flag`, `SafetyCar`, `SessionStatus`, `Drs`, `Other`), `flag` (`GREEN`, `YELLOW`, `DOUBLE YELLOW`, `RED`, `CHEQUERED`, `CLEAR`, `BLUE`, …), `scope`, `message` (e.g. "SAFETY CAR DEPLOYED", "VIRTUAL SAFETY CAR ENDING") |
+| Endpoint         | Filter                                                               | Size seen                                       | Fields we use                                                                                                                                                                                                                                |
+| ---------------- | -------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sessions`       | `year=2025&session_name=Race`                                        | 8.6 KB, 24 rows                                 | `session_key`, `meeting_key`, `circuit_key`, `circuit_short_name`, `country_name`, `country_code`, `location`, `date_start`, `date_end`, `gmt_offset`, `is_cancelled`                                                                        |
+| `meetings`       | `year=2025`                                                          | 25 rows (includes Pre-Season Testing)           | `meeting_key`, `meeting_name`, `location`, `country_name`, `circuit_short_name`                                                                                                                                                              |
+| `session_result` | `position<=3&session_key=<k1>&session_key=<k2>…` (repeated key = OR) | ~3 KB per race                                  | `position`, `driver_number`, `number_of_laps`, `points`, `dnf`, `dns`, `dsq`, `duration`, `gap_to_leader` (number, `"+1 LAP"` string, or null)                                                                                               |
+| `drivers`        | `session_key=<k>` (or repeated keys for a season's races)            | 8 KB per race, 20 rows (22 in 2026)             | `driver_number`, `name_acronym`, `full_name`, `broadcast_name`, `team_name`, `team_colour` (hex without `#`, changes between sessions, may be null)                                                                                          |
+| `laps`           | `session_key=<k>`                                                    | 550 KB, ~1,150 rows                             | `driver_number`, `lap_number`, `date_start` (lap 1 = lights out, may be null in some races), `lap_duration` (may be null), `is_pit_out_lap`                                                                                                  |
+| `location`       | `session_key=<k>&driver_number=<n>` (+ `date>`/`date<` for a window) | ~4.3 MB per driver per race                     | `date`, `x`, `y`, `z` (decimetres; ~3.7 Hz with noisy timestamps: 0.06–0.46 s gaps)                                                                                                                                                          |
+| `position`       | `session_key=<k>`                                                    | 77 KB, ~670 rows                                | `date`, `driver_number`, `position` (events on change; 20 rows before the start give grid order)                                                                                                                                             |
+| `intervals`      | `session_key=<k>`                                                    | ~190 KB per driver, ~3.4 s cadence, ~4 MB total | `date`, `driver_number`, `gap_to_leader`, `interval` (number, `"+1 LAP"` string, or null)                                                                                                                                                    |
+| `stints`         | `session_key=<k>`                                                    | 7 KB                                            | `driver_number`, `lap_start`, `lap_end`, `compound`                                                                                                                                                                                          |
+| `pit`            | `session_key=<k>`                                                    | 5 KB                                            | `date`, `driver_number`, `lap_number`, `lane_duration` (`pit_duration`, `stop_duration` may be null)                                                                                                                                         |
+| `race_control`   | `session_key=<k>`                                                    | 30 KB                                           | `date`, `category` (`Flag`, `SafetyCar`, `SessionStatus`, `Drs`, `Other`), `flag` (`GREEN`, `YELLOW`, `DOUBLE YELLOW`, `RED`, `CHEQUERED`, `CLEAR`, `BLUE`, …), `scope`, `message` (e.g. "SAFETY CAR DEPLOYED", "VIRTUAL SAFETY CAR ENDING") |
 
 Facts that shape the plan:
 
@@ -306,10 +306,20 @@ Shapes (our types, not OpenF1's):
 
 ```ts
 interface Race {
-  year: number; round: number; slug: string; sessionKey: number; meetingKey: number;
-  circuitKey: number; name: string; circuit: string; country: string; countryCode: string;
-  startsAt: string; endsAt: string; gmtOffset: string;
-  status: 'cancelled' | 'upcoming' | 'pending' | 'finished';  // finished = replayable
+  year: number;
+  round: number;
+  slug: string;
+  sessionKey: number;
+  meetingKey: number;
+  circuitKey: number;
+  name: string;
+  circuit: string;
+  country: string;
+  countryCode: string;
+  startsAt: string;
+  endsAt: string;
+  gmtOffset: string;
+  status: 'cancelled' | 'upcoming' | 'pending' | 'finished'; // finished = replayable
   winner?: { code: string; name: string; teamColour: string };
 }
 ```
@@ -346,7 +356,7 @@ memory stays low): `drivers`, `laps`, `position`, `intervals`, `stints`, `pit`, 
    Measured lengths run ~1% short of official ones; anchoring uses our own length. A grid slot
    can sit ahead of the timing line, so lap 1 isn't always a full length. Unwrap to cumulative race
    distance: add one track length each time the projection wraps past the line. Anchor to the
-   timing data: at lap *n*'s `date_start` (n ≥ 2) the cumulative distance is exactly
+   timing data: at lap _n_'s `date_start` (n ≥ 2) the cumulative distance is exactly
    (n − 1) × length; spread the correction linearly between anchors. Enforce non-decreasing
    distance, smooth (5-sample moving average), then resample at **1 Hz** by linear
    interpolation. After a driver retires (DNF: the end of their last completed lap, or their
@@ -368,24 +378,39 @@ memory stays low): `drivers`, `laps`, `position`, `intervals`, `stints`, `pit`, 
 interface ReplayTimeline {
   version: 1;
   sessionKey: number;
-  t0: string;              // ISO time of replay t = 0
-  duration: number;        // seconds
-  lightsOut: number;       // seconds from t0 (10)
+  t0: string; // ISO time of replay t = 0
+  duration: number; // seconds
+  lightsOut: number; // seconds from t0 (10)
   totalLaps: number;
-  track: { length: number; step: 5; points: number[]; path: string;
-           viewBox: [number, number, number, number]; startAngle: number };
-  drivers: { number: number; code: string; name: string; team: string; colour: string;
-             marker: 'solid' | 'ring' }[];
-  progress: Record<number, number[]>;           // metres, 1 Hz, delta-encoded
-  laps: Record<number, number[]>;               // lap start times, tenths
-  positions: [number, number, number][];        // [t tenths, driver, position]
-  gaps: { step: 40; values: Record<number, (number | null)[]> };  // tenths; negative = laps down
+  track: {
+    length: number;
+    step: 5;
+    points: number[];
+    path: string;
+    viewBox: [number, number, number, number];
+    startAngle: number;
+  };
+  drivers: {
+    number: number;
+    code: string;
+    name: string;
+    team: string;
+    colour: string;
+    marker: 'solid' | 'ring';
+  }[];
+  progress: Record<number, number[]>; // metres, 1 Hz, delta-encoded
+  laps: Record<number, number[]>; // lap start times, tenths
+  positions: [number, number, number][]; // [t tenths, driver, position]
+  gaps: { step: 40; values: Record<number, (number | null)[]> }; // tenths; negative = laps down
   stints: [number, number, number, Compound][];
   pits: [number, number, number][];
   trackStatus: [number, number, 'sc' | 'vsc' | 'red'][];
   chequered: number;
-  classification: { driver: number; position: number | null;
-                    status: 'finished' | 'dnf' | 'dns' | 'dsq' }[];
+  classification: {
+    driver: number;
+    position: number | null;
+    status: 'finished' | 'dnf' | 'dns' | 'dsq';
+  }[];
 }
 ```
 
@@ -450,11 +475,11 @@ interface ReplayTimeline {
   `getState()` and `subscribe`, so it never re-renders), pauses when the
   tab is hidden, and calls `pause()` plus sets `ended` at the end. Every 250 ms of wall time it
   runs `towerAt` and passes the result to `syncTower`.
-- Car position at time *t*: distance by **monotone cubic (Fritsch-Carlson) interpolation** of the
+- Car position at time _t_: distance by **monotone cubic (Fritsch-Carlson) interpolation** of the
   1 Hz series (smooth speed, never runs backwards), then `distance mod length` → index into the
   5 m outline points with linear interpolation between neighbours. The car always sits on the
   drawn line, so corners look right even though we only send 1 sample a second.
-- Tower state at *t*: last position event ≤ t per driver (binary search), ties keep the previous
+- Tower state at _t_: last position event ≤ t per driver (binary search), ties keep the previous
   order; gap = value at `floor(t / 4)`; tyre from the stint covering the driver's current lap;
   PIT while `t` is within a pit's `[t, t + laneSeconds]`; OUT after the driver's series ends.
   The tower reaches React through `syncTower` in the store (4 Hz, only on change), not every
@@ -467,14 +492,14 @@ interface ReplayTimeline {
 
 ### Routes and rendering
 
-| Route | Static shell | Cached | Streams behind `<Suspense>` | `generateStaticParams` | Client components |
-| --- | --- | --- | --- | --- | --- |
-| `/` | Header, intro, latest-race hero and card grid (all cached, so the whole page is in the shell) | `getSeasonYears()`, `getLatestRace()` and `getSeason(latest)` (`hours` while the season is live): the hero link and calendar refresh hourly without a redeploy | Nothing (no params or request data) | n/a | `LatestRaceHero` (entrance), `SeasonTabs` (layoutId indicator), `RaceCard` (hover, draw) |
-| `/races/[year]` | Header, intro, skeleton | `getSeason(year)`: `max` for past seasons, `hours` for the current one | `SeasonCalendar` (awaits `params`) with a grid skeleton | all of `getSeasonYears()` (4) | as above |
-| `/races/[year]/[slug]` | Back link frame, hero skeleton, podium and table skeletons | `getRace`, `getRaceResult` (`max`) | `RaceHero`, `Podium`, `Classification` (each awaits `params`) | `[await getLatestRace()]`, worked out at build time; every other race gets the App Shell instantly and is upgraded by ISR after its first visit | `RaceOutline` (draw), `Podium` (entrance) |
-| `/races/[year]/[slug]/replay` | Top bar frame, map frame, disabled controls, tower skeleton | `getRace` for the title and `sessionKey` | `ReplayHeader` and `ReplayPlayer` (awaits `params`, then renders the client player with the timeline URL and outline) | the latest race at build time | `ReplayPlayer` and everything under it (store provider, map, tower, controls) |
-| `GET /api/replays/[sessionKey]` | n/a | `getReplayTimeline(sessionKey)` (`max`) | n/a | the latest race's session key at build time: its timeline is built during the build | n/a |
-| `GET /races/latest/replay` | n/a | `getLatestRace()` (`hours`) | n/a | none (no params) | n/a |
+| Route                           | Static shell                                                                                  | Cached                                                                                                                                                         | Streams behind `<Suspense>`                                                                                           | `generateStaticParams`                                                                                                                          | Client components                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `/`                             | Header, intro, latest-race hero and card grid (all cached, so the whole page is in the shell) | `getSeasonYears()`, `getLatestRace()` and `getSeason(latest)` (`hours` while the season is live): the hero link and calendar refresh hourly without a redeploy | Nothing (no params or request data)                                                                                   | n/a                                                                                                                                             | `LatestRaceHero` (entrance), `SeasonTabs` (layoutId indicator), `RaceCard` (hover, draw) |
+| `/races/[year]`                 | Header, intro, skeleton                                                                       | `getSeason(year)`: `max` for past seasons, `hours` for the current one                                                                                         | `SeasonCalendar` (awaits `params`) with a grid skeleton                                                               | all of `getSeasonYears()` (4)                                                                                                                   | as above                                                                                 |
+| `/races/[year]/[slug]`          | Back link frame, hero skeleton, podium and table skeletons                                    | `getRace`, `getRaceResult` (`max`)                                                                                                                             | `RaceHero`, `Podium`, `Classification` (each awaits `params`)                                                         | `[await getLatestRace()]`, worked out at build time; every other race gets the App Shell instantly and is upgraded by ISR after its first visit | `RaceOutline` (draw), `Podium` (entrance)                                                |
+| `/races/[year]/[slug]/replay`   | Top bar frame, map frame, disabled controls, tower skeleton                                   | `getRace` for the title and `sessionKey`                                                                                                                       | `ReplayHeader` and `ReplayPlayer` (awaits `params`, then renders the client player with the timeline URL and outline) | the latest race at build time                                                                                                                   | `ReplayPlayer` and everything under it (store provider, map, tower, controls)            |
+| `GET /api/replays/[sessionKey]` | n/a                                                                                           | `getReplayTimeline(sessionKey)` (`max`)                                                                                                                        | n/a                                                                                                                   | the latest race's session key at build time: its timeline is built during the build                                                             | n/a                                                                                      |
+| `GET /races/latest/replay`      | n/a                                                                                           | `getLatestRace()` (`hours`)                                                                                                                                    | n/a                                                                                                                   | none (no params)                                                                                                                                | n/a                                                                                      |
 
 - Pages never `await params` above a `<Suspense>`; the skeleton of each boundary matches the
   final layout. `loading.tsx` is not used, so boundaries sit inside the layout.
@@ -483,7 +508,7 @@ interface ReplayTimeline {
 - `instant = true` on the calendar and race pages to have the dev overlay flag anything that
   would block a navigation.
 - Replay page preloads the timeline with `ReactDOM.preload(url, { as: 'fetch', crossOrigin:
-  'anonymous' })` so the download starts with the HTML, not after hydration.
+'anonymous' })` so the download starts with the HTML, not after hydration.
 - **Why a route handler and not props** (README material): the ~500 KB timeline stays out of
   the page's RSC payload and prefetches, the page shell and ISR stay cheap, the browser can cache
   the JSON (`immutable`), and the later comparison page can reuse it. The handler awaits
@@ -497,7 +522,7 @@ interface ReplayTimeline {
   a GET route handler at `src/app/races/latest/replay/route.ts` (the static `latest` segment
   wins over `[year]`; `[year]` must be numeric anyway). It reads only `getLatestRace()`, no
   request data, and returns `new Response(null, { status: 307, headers: { Location:
-  '/races/2026/qatar/replay' } })` with a relative `Location`. Because it uses only cached data,
+'/races/2026/qatar/replay' } })` with a relative `Location`. Because it uses only cached data,
   Next.js prerenders it at build and revalidates it with the `hours` lifetime of
   `getLatestRace`, so the alias moves to a new race on the same 3–5 hour timetable as `/`.
   Why not the alternatives (checked in the bundled docs): `redirect()` in a page under Cache
@@ -749,23 +774,23 @@ General
 
 ## Screenshots
 
-| Shot | Route | Viewport | Motion | Steps |
-| ---- | ----- | -------- | ------ | ----- |
-| home-desktop | `/` | desktop | off | full page (latest-race hero and calendar) |
-| home-mobile | `/` | mobile | off | full page |
-| calendar-2024-desktop | `/races/2024` | desktop | off | none |
-| card-hover-desktop | `/` | desktop | on | hover the first finished card, wait 1600 ms |
-| race-desktop | `/races/2025/abu-dhabi` | desktop | off | full page |
-| race-mobile | `/races/2025/abu-dhabi` | mobile | off | full page |
-| replay-start-desktop | `/races/latest/replay` (follows the 307) | desktop | off | wait for `role=button[name='Play']` |
-| replay-playing-desktop | `/races/latest/replay` | desktop | on | click Play, choose 30×, wait 4000 ms |
-| replay-mid-race-desktop | `/races/latest/replay` | desktop | off | focus scrubber, press End, then ← ×3 (paused near the finish), click a tower row |
-| replay-leader-mode-mobile | `/races/latest/replay` | mobile | off | focus scrubber, press → ×200, click "Leader" |
-| replay-start-mobile | `/races/latest/replay` | mobile | off | full page |
-| replay-sc-desktop | `/races/2025/mexico-city/replay` | desktop | off | focus scrubber, seek into the VSC band (lap 70) |
-| replay-end-desktop | `/races/latest/replay` | desktop | off | focus scrubber, press End |
-| replay-loading-mobile | replay of a race not prebuilt (e.g. `/races/2023/monaco/replay`) | mobile | on | screenshot before data arrives |
-| not-found-mobile | `/races/2025/nowhere` | mobile | off | none |
+| Shot                      | Route                                                            | Viewport | Motion | Steps                                                                            |
+| ------------------------- | ---------------------------------------------------------------- | -------- | ------ | -------------------------------------------------------------------------------- |
+| home-desktop              | `/`                                                              | desktop  | off    | full page (latest-race hero and calendar)                                        |
+| home-mobile               | `/`                                                              | mobile   | off    | full page                                                                        |
+| calendar-2024-desktop     | `/races/2024`                                                    | desktop  | off    | none                                                                             |
+| card-hover-desktop        | `/`                                                              | desktop  | on     | hover the first finished card, wait 1600 ms                                      |
+| race-desktop              | `/races/2025/abu-dhabi`                                          | desktop  | off    | full page                                                                        |
+| race-mobile               | `/races/2025/abu-dhabi`                                          | mobile   | off    | full page                                                                        |
+| replay-start-desktop      | `/races/latest/replay` (follows the 307)                         | desktop  | off    | wait for `role=button[name='Play']`                                              |
+| replay-playing-desktop    | `/races/latest/replay`                                           | desktop  | on     | click Play, choose 30×, wait 4000 ms                                             |
+| replay-mid-race-desktop   | `/races/latest/replay`                                           | desktop  | off    | focus scrubber, press End, then ← ×3 (paused near the finish), click a tower row |
+| replay-leader-mode-mobile | `/races/latest/replay`                                           | mobile   | off    | focus scrubber, press → ×200, click "Leader"                                     |
+| replay-start-mobile       | `/races/latest/replay`                                           | mobile   | off    | full page                                                                        |
+| replay-sc-desktop         | `/races/2025/mexico-city/replay`                                 | desktop  | off    | focus scrubber, seek into the VSC band (lap 70)                                  |
+| replay-end-desktop        | `/races/latest/replay`                                           | desktop  | off    | focus scrubber, press End                                                        |
+| replay-loading-mobile     | replay of a race not prebuilt (e.g. `/races/2023/monaco/replay`) | mobile   | on     | screenshot before data arrives                                                   |
+| not-found-mobile          | `/races/2025/nowhere`                                            | mobile   | off    | none                                                                             |
 
 ## Open questions
 
@@ -837,7 +862,7 @@ Answers to the open questions (2 Dec 2026):
 Stage 5 (3 Dec 2026), from testing on real races:
 
 - `getReplayTimeline(sessionKey)` returns `ReplayResult = { ok: true; timeline } | { ok: false;
-  reason: 'not-found' | 'not-finished' | 'unavailable' }` instead of throwing (errors thrown
+reason: 'not-found' | 'not-finished' | 'unavailable' }` instead of throwing (errors thrown
   inside `'use cache'` lose their class). Only a timeline that passed the completeness check is
   cached (`cacheLife('max')`, tag `replay-<sessionKey>`).
 - OpenF1's free tier allows 3 requests a second and 30 a minute (openf1.org). The throttle also
@@ -876,3 +901,13 @@ Stage 6 (3 Dec 2026):
   time, newest first, inside `maxDuration` and the OpenF1 budget, so they land in the route's
   response cache. The cron route checks `Authorization: Bearer ${CRON_SECRET}`; the user sets
   `CRON_SECRET` in Vercel. Each deploy clears built replays until the next run.
+
+Stages 8-9 (3 Dec 2026):
+
+- Past seasons' calendar pages and race pages revalidate at 1 day, not `max`: the nested season
+  lookups set the lifetime. Accepted; it costs one cached OpenF1 refresh a day per visited page.
+- Above-the-fold entrances (podium, classification, calendar) are CSS keyframes, not Motion, so
+  they play at first paint instead of after hydration. The only client component on the race
+  page is `CircuitOutline` (moved to `components/ui`, shared by calendar, race page and loader).
+- A `notFound()` inside a Suspense boundary renders the not-found UI on the client after the
+  shell has streamed; the page is correct once hydrated.
