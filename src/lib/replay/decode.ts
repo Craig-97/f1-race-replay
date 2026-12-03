@@ -99,9 +99,10 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
   });
 
   const pits = perDriver((): Span[] => []);
+  // `time` is the pit exit (OpenF1's `date`), so the car is in the lane for `lane` before it
   timeline.pits.forEach(([driver, time, lane]) => {
     pits[driver] ??= [];
-    pits[driver].push({ from: seconds(time), to: seconds(time + lane) });
+    pits[driver].push({ from: seconds(time - lane), to: seconds(time) });
   });
 
   return {

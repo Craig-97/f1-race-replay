@@ -4,7 +4,7 @@
  * - Car 1 leads throughout: laps at 10, 40, 70 s; the flag falls at 80 s.
  * - Car 2 runs second, loses the place to car 3 (car 3's update at 30 s, its own at 30.5 s)
  *   and retires at 50 s (its series ends).
- * - Car 3 pits from 45 to 55 s, is a lap down from 40 s, and its series stops a second before
+ * - Car 3 is in the pit lane from 45 to 55 s (the stored time is the exit, 55 s), is a lap down from 40 s, and its series stops a second before
  *   the end (a finisher's series can stop short of the rounded duration).
  * - Car 4 runs last and is disqualified.
  * A Safety Car runs from 20 to 30 s.
@@ -95,7 +95,7 @@ export const sampleTimeline: ReplayTimeline = {
     [3, 1, 1, 'soft'],
     [3, 2, 3, 'hard']
   ],
-  pits: [[3, 450, 100]],
+  pits: [[3, 550, 100]],
   trackStatus: [[200, 300, 'sc']],
   chequered: 800,
   classification: [

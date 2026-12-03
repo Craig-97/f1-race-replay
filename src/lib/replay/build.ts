@@ -233,6 +233,7 @@ export const buildReplayTimeline = ({
       intervals: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toAhead]))
     },
     stints: replayStints(stints, totalLaps),
+    // `pit.time` is OpenF1's `date`, the pit exit time, so the player counts back by the lane time
     pits: pits
       .filter(pit => pit.laneDuration !== null && pit.time >= window.lightsOut)
       .toSorted((a, b) => a.time - b.time)

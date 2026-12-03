@@ -99,7 +99,7 @@ describe('towerAt', () => {
     expect(row(52, 4)).toMatchObject({ gap: { seconds: 3.5 }, interval: null });
   });
 
-  it('shows PIT from pit entry until the lane time has passed', () => {
+  it('shows PIT for the lane time before the pit exit, and not after it', () => {
     expect(row(44.9, 3).status).toBe('running');
     expect(row(45, 3).status).toBe('pit');
     expect(row(55, 3).status).toBe('pit');

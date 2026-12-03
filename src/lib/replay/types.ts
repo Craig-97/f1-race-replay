@@ -61,7 +61,7 @@ export interface ReplayTimeline {
   };
   /* [driver, first lap, last lap, compound] */
   stints: [number, number, number, TyreCompound][];
-  /* [driver, pit entry time, tenths in the pit lane] */
+  /* [driver, pit exit time (OpenF1's `date`: when the car leaves the lane), tenths in the lane] */
   pits: [number, number, number][];
   /* [from, to, kind] */
   trackStatus: [number, number, TrackStatusKind][];
