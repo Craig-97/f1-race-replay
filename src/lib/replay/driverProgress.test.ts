@@ -99,9 +99,13 @@ describe('driverProgress', () => {
   it('falls back to the lap timing where the location disagrees with it', () => {
     // Positions 8 s late: 400 m behind where the lap timing puts the car
     const late = samplesOf(1).map(sample => ({ ...sample, time: sample.time + 8000 }));
-    const { series } = progressOf(1, late);
+    const { series, lapStarts, roughLapStarts } = progressOf(1, late);
 
     expect(Math.max(...lapStartErrors(1, series))).toBeLessThan(50);
+    // Reported for the race's position quality
+    expect(lapStarts).toBe(3);
+    expect(roughLapStarts).toBeGreaterThan(0);
+    expect(progressOf(1).roughLapStarts).toBe(0);
   });
 
   it('measures fresh positions a second, which stale (repeated) positions lower', () => {

@@ -48,7 +48,8 @@ const timeline = buildReplayTimeline({
         redFlags: []
       }).series
     ])
-  )
+  ),
+  positionQuality: 'good'
 });
 
 /* Tenths of a second after t0, from seconds after lights out */
@@ -82,6 +83,7 @@ describe('buildReplayTimeline', () => {
       duration: 102,
       lightsOut: 10,
       totalLaps: 3,
+      positionQuality: 'good',
       // Flag at car 1's finish, 60.2 s after lights out
       chequered: 702
     });

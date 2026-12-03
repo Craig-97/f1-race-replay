@@ -18,6 +18,7 @@ import {
   findDataProblems,
   MIN_POSITION_RATE,
   NotReplayableError,
+  positionQuality,
   ReplayTimeline,
   replayWindow,
   trackStatusPeriods
@@ -64,10 +65,13 @@ const chunk = <T>(items: T[], size: number) =>
 export const assembleTimeline = async ({
   sessionKey,
   sessionStart,
+  circuitKey,
   requireFreshLocation
 }: {
   sessionKey: number;
   sessionStart: number;
+  /* Turns the track to its broadcast map orientation */
+  circuitKey: number;
   /* Reject cars with stale or missing location data (a recent race may still be filling in) */
   requireFreshLocation: boolean;
 }): Promise<ReplayTimeline> => {
@@ -106,7 +110,10 @@ export const assembleTimeline = async ({
     lap => lapPositionRate(samplesByDriver.get(lap.driverNumber) ?? [], lap) >= MIN_POSITION_RATE
   );
   if (!outlineLap) throw new NotReplayableError(sessionKey, ['no lap with fresh location data']);
-  const outline = buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, outlineLap);
+  const outline = buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, {
+    ...outlineLap,
+    circuitKey
+  });
 
   // Each car's raw samples are reduced to ~6,000 numbers, then let go
   const perDriver = numbers.map(driverNumber => {
@@ -149,6 +156,7 @@ export const assembleTimeline = async ({
     pits,
     raceControl,
     results,
-    progress: Object.fromEntries(perDriver.map(([n, { series }]) => [n, series]))
+    progress: Object.fromEntries(perDriver.map(([n, { series }]) => [n, series])),
+    positionQuality: positionQuality(perDriver.map(([, stats]) => stats))
   });
 };

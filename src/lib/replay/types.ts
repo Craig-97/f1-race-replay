@@ -6,6 +6,9 @@ export type TrackStatusKind = 'sc' | 'vsc' | 'red';
 
 export type FinishStatus = 'finished' | 'dnf' | 'dns' | 'dsq';
 
+/* 'approximate': the race's location data is coarse or out of sync with the timing */
+export type PositionQuality = 'good' | 'approximate';
+
 export interface ReplayDriver {
   number: number;
   /* "VER" */
@@ -33,6 +36,8 @@ export interface ReplayTimeline {
   /* Seconds from t0 */
   lightsOut: number;
   totalLaps: number;
+  /* 'approximate' shows a note: "Approximate positions: this race's tracking data is limited." */
+  positionQuality: PositionQuality;
   track: TrackShape;
   drivers: ReplayDriver[];
   /* Distance along the track once a second from t0, delta-encoded; ends when the car retires */

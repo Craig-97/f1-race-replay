@@ -12,7 +12,7 @@ import {
   Stint
 } from './inputs';
 import { trackStatusPeriods } from './trackStatus';
-import { FinishStatus, ReplayDriver, ReplayTimeline } from './types';
+import { FinishStatus, PositionQuality, ReplayDriver, ReplayTimeline } from './types';
 import { ReplayWindow } from './window';
 
 const GAP_STEP_MS = 4000;
@@ -31,6 +31,8 @@ export interface ReplayInputs {
   results: SessionResult[];
   /* Metres once a second from t0 per car (from `driverProgress`), ending when it retires */
   progress: Record<number, number[]>;
+  /* From `positionQuality` */
+  positionQuality: PositionQuality;
 }
 
 const groupByDriver = <T extends { driverNumber: number }>(rows: T[]) =>
@@ -162,7 +164,8 @@ export const buildReplayTimeline = ({
   pits,
   raceControl,
   results,
-  progress
+  progress,
+  positionQuality
 }: ReplayInputs): ReplayTimeline => {
   const { t0 } = window;
   const lapsByDriver = groupByDriver(laps);
@@ -187,6 +190,7 @@ export const buildReplayTimeline = ({
     duration: Math.round((window.end - t0) / 1000),
     lightsOut: Math.round((window.lightsOut - t0) / 1000),
     totalLaps,
+    positionQuality,
     track,
     drivers: replayDriverList,
     progress: Object.fromEntries(

@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { cacheLife } from 'next/cache';
 import { getSession, Session } from '~/lib/openf1';
 import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
@@ -74,15 +75,29 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(assembleTimeline)).not.toHaveBeenCalled();
   });
 
-  it('is unavailable when the data is incomplete or OpenF1 fails', async () => {
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('is unavailable when the data is incomplete, kept for a few minutes', async () => {
     season([race(11428)]);
-    vi.mocked(assembleTimeline)
-      .mockRejectedValueOnce(new NotReplayableError(11428, ['car 1: laps up to 3 of 57']))
-      .mockRejectedValueOnce(new Error('OpenF1 500'));
+    vi.mocked(assembleTimeline).mockRejectedValueOnce(
+      new NotReplayableError(11428, ['car 1: laps up to 3 of 57'])
+    );
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(logged).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
+  });
+
+  it('has failed (nothing kept) when OpenF1 fails or is too slow', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    season([race(11428)]);
+    vi.mocked(assembleTimeline).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
+
+    expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
+    expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a built timeline for good', async () => {
+    season([race(11428)]);
+
+    await getReplayTimeline(11428);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
   });
 });

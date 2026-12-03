@@ -75,7 +75,7 @@ const outlineFor = async (session: Session): Promise<CircuitOutline> => {
   if (positions < lap.duration * MIN_POSITIONS_PER_SECOND) {
     throw new Error(`only ${positions} distinct positions in a ${lap.duration} s lap`);
   }
-  const outline = buildOutline(samples, lap);
+  const outline = buildOutline(samples, { ...lap, circuitKey: session.circuitKey });
   if (outline.length < 2500 || outline.length > 7500) {
     throw new Error(`implausible lap length ${outline.length} m`);
   }

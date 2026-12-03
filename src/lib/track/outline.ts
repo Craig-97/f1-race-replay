@@ -7,6 +7,7 @@ import {
   simplifyTo,
   smoothClosed
 } from './geometry';
+import { MAP_ROTATION } from './orientation';
 import { LocationPoint, Outline, TrackFrame } from './types';
 
 /* Metres between outline points */
@@ -74,9 +75,15 @@ const pointAtArc = (position: number, loop: { points: Point[]; lengths: number[]
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
 };
 
-/* Rotates the track so its long side is horizontal, flips y for SVG and scales it into the viewBox */
-const fitToView = (points: Point[]) => {
-  const angle = principalAngle(points);
+/*
+ * The one orientation step: turns the track to its broadcast map orientation (MAP_ROTATION), or
+ * for circuits not in the table so its long side is horizontal; flips y for SVG and scales it
+ * into the viewBox
+ */
+const fitToView = (points: Point[], circuitKey: number | undefined) => {
+  const mapRotation = circuitKey === undefined ? undefined : MAP_ROTATION[circuitKey];
+  // Points are turned by -angle below, so the map's anticlockwise rotation is negated
+  const angle = mapRotation === undefined ? principalAngle(points) : (-mapRotation * Math.PI) / 180;
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const rotated = points.map(([x, y]): Point => [x * cos + y * sin, -(-x * sin + y * cos)]);
@@ -124,13 +131,13 @@ export const outlinePath = (
 
 /*
  * The track outline from one clean lap of location samples: smoothed, closed, resampled every
- * 5 m from the timing line (the car's position at the lap's start), turned so its long side is
- * horizontal and scaled into a 1000-unit-wide viewBox. `samples` may extend past the lap; only
+ * 5 m from the timing line (the car's position at the lap's start), turned to the circuit's map
+ * orientation (`circuitKey`) and scaled into a 1000-unit-wide viewBox. `samples` may extend past the lap; only
  * those within it are used.
  */
 export const buildOutline = (
   samples: LocationPoint[],
-  lap: { startTime: number; duration: number }
+  lap: { startTime: number; duration: number; circuitKey?: number }
 ): Outline => {
   const endTime = lap.startTime + lap.duration * 1000;
   const lapPoints = dropDuplicates(
@@ -149,7 +156,7 @@ export const buildOutline = (
     pointAtArc((origin + index * STEP) % length, loop)
   );
 
-  const { frame, height } = fitToView(resampled);
+  const { frame, height } = fitToView(resampled, lap.circuitKey);
   const view = resampled.map(point => metresToView(frame, point));
   const points = view.flatMap(([x, y]) => [round1(x), round1(y)]);
   const [[x0, y0], [x1, y1]] = view;

@@ -14,6 +14,8 @@ const TRUSTED_METRES = 250;
 // About the fastest an F1 car goes (m/s, 360 km/h), plus position noise (m)
 const MAX_SPEED = 100;
 const NOISE_METRES = 30;
+// AC16: a car should be this close to the line when its lap starts
+const ON_LINE_METRES = 50;
 // Pace on the first lap, before lap timing gives one
 const TYPICAL_LAP_MS = 90_000;
 
@@ -172,7 +174,11 @@ const placeOnTrack = ({
     .flat()
     .filter(sample => !distrusted.some(span => sample.time > span.from && sample.time < span.to));
   const filled = [...fill].filter(index => index < timing.length).map(index => timing[index]);
-  return [...kept, ...filled].toSorted((a, b) => a.time - b.time);
+  return {
+    points: [...kept, ...filled].toSorted((a, b) => a.time - b.time),
+    // Lap starts where the location disagreed with the timing
+    snapped: distrusted.length
+  };
 };
 
 /* When the car last made real progress (epoch ms) */
@@ -244,6 +250,25 @@ const freshPositionRate = (
   return seconds > 0 ? distinct / seconds : 0;
 };
 
+/* How many of the car's lap starts (from lap 2) the series has, and how many are > 50 m off */
+const lapStartsOffLine = (
+  series: number[],
+  { laps, length, t0 }: { laps: Lap[]; length: number; t0: number }
+) => {
+  let checked = 0;
+  let off = 0;
+  for (const lap of laps) {
+    if (lap.lapNumber < 2 || lap.startTime === null) continue;
+    const at = (lap.startTime - t0) / 1000;
+    const low = Math.floor(at);
+    if (low < 0 || low + 1 >= series.length) continue;
+    const distance = series[low] + (series[low + 1] - series[low]) * (at - low);
+    checked++;
+    if (Math.abs(distance - (lap.lapNumber - 1) * length) > ON_LINE_METRES) off++;
+  }
+  return { checked, off };
+};
+
 /*
  * Step 3 for one driver: their location samples (from t0) placed on the outline, anchored to
  * their lap starts, cut where they retire and sampled once a second from t0. Gaps in the location
@@ -268,13 +293,17 @@ export const driverProgress = ({
   const inWindow = samples
     .filter(sample => sample.time >= window.t0 && sample.time <= window.end)
     .toSorted((a, b) => a.time - b.time);
-  const anchored = anchorToLaps(
-    placeOnTrack({ outline, samples: inWindow, laps, lightsOut: window.lightsOut }),
-    { laps, length: outline.length }
-  );
+  const placed = placeOnTrack({ outline, samples: inWindow, laps, lightsOut: window.lightsOut });
+  const anchored = anchorToLaps(placed.points, { laps, length: outline.length });
   const until = seriesEnd({ result, laps, progress: anchored, window });
+  const series = resampleProgress(anchored, { from: window.t0, until });
+  const offLine = lapStartsOffLine(series, { laps, length: outline.length, t0: window.t0 });
   return {
-    series: resampleProgress(anchored, { from: window.t0, until }),
+    series,
+    // Lap starts checked, and those the location got wrong: snapped to the timing, or still
+    // more than 50 m from the line (AC16)
+    lapStarts: offLine.checked,
+    roughLapStarts: placed.snapped + offLine.off,
     // Measured while the car was racing: not parked in the garage after retiring
     positionRate: freshPositionRate(inWindow, {
       from: window.lightsOut,

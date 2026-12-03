@@ -98,6 +98,26 @@ describe('buildOutline', () => {
     expect(real.viewBox[3]).toBeLessThan(1000);
   });
 
+  it('turns a circuit to its broadcast map orientation from the table', () => {
+    // A 2 km × 500 m rectangle along x, driven anticlockwise from the middle of its bottom side
+    const shape = polygon([
+      [0, 0],
+      [2000, 0],
+      [2000, 500],
+      [0, 500]
+    ]);
+    const lap = { startTime: 0, duration: shape.length / 50 };
+    const samples = drive(shape, { from: 1000, to: 1000 + shape.length, speed: 50 });
+    // Las Vegas turns 90° anticlockwise: the long side stands up
+    const vegas = buildOutline(samples, { ...lap, circuitKey: 152 });
+    const unlisted = buildOutline(samples, { ...lap, circuitKey: 9999 });
+
+    expect(vegas.viewBox[3]).toBeGreaterThan(3000);
+    // Anticlockwise and y down: the first side (along +x) now runs up the page
+    expect(vegas.startAngle).toBeCloseTo(-90, 0);
+    expect(unlisted.viewBox[3]).toBeLessThan(400);
+  });
+
   it('refuses a lap with too few samples', () => {
     expect(() => buildOutline(samples, { startTime: 0, duration: 1 })).toThrow(/Too few/);
   });

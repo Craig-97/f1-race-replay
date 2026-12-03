@@ -2,7 +2,7 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { getSession } from '~/lib/openf1';
-import { ReplayTimeline } from '~/lib/replay';
+import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
 import { getSeason } from './season';
 
@@ -21,36 +21,55 @@ const getSessionYear = async (sessionKey: number) => {
 // have fresh data before the replay is kept; after it, gaps follow the lap timing
 const SETTLING_MS = 3 * 24 * 60 * 60 * 1000;
 
-/* A race's timeline, built once and kept for good; throws (caching nothing) when incomplete */
+/*
+ * A race's timeline, built once and kept for good. Data too incomplete to replay is an answer
+ * too, kept for a few minutes (it may still be filling in); anything else (OpenF1 failing or
+ * rate-limiting, a build too slow for the cache) throws and caches nothing.
+ */
 const buildTimeline = async ({
   sessionKey,
   sessionStart,
-  sessionEnd
+  sessionEnd,
+  circuitKey
 }: {
   sessionKey: number;
   sessionStart: number;
   sessionEnd: number;
-}): Promise<ReplayTimeline> => {
+  circuitKey: number;
+}): Promise<ReplayResult> => {
   'use cache';
-  cacheLife('max');
   cacheTag(`replay-${sessionKey}`);
 
   const requireFreshLocation = Date.now() - sessionEnd < SETTLING_MS;
-  return assembleTimeline({ sessionKey, sessionStart, requireFreshLocation });
+  try {
+    const timeline = await assembleTimeline({
+      sessionKey,
+      sessionStart,
+      circuitKey,
+      requireFreshLocation
+    });
+    cacheLife('max');
+    return { ok: true, timeline };
+  } catch (error) {
+    // Checked here: errors thrown out of a cache scope lose their class
+    if (!(error instanceof NotReplayableError)) throw error;
+    cacheLife('minutes');
+    return { ok: false, reason: 'unavailable' };
+  }
 };
 
 export type ReplayResult =
   | { ok: true; timeline: ReplayTimeline }
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
-   * unavailable: OpenF1's data for it is incomplete, or OpenF1 failed; nothing was cached.
+   * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes).
+   * failed: OpenF1 failed or was too slow this time; nothing was cached, so try again.
    */
-  | { ok: false; reason: 'not-found' | 'not-finished' | 'unavailable' };
+  | { ok: false; reason: 'not-found' | 'not-finished' | 'unavailable' | 'failed' };
 
 /*
  * A race's replay timeline, or why there isn't one. Not cached itself: the checks use cached
- * season data, and only a timeline that passed every check is cached (for good). Errors thrown
- * in a cache scope lose their class, so failures come back as a reason instead.
+ * season data, and only a timeline that passed every check is cached (for good).
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
   const year = await getSessionYear(sessionKey);
@@ -62,15 +81,15 @@ export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResul
   if (race.status !== 'finished') return { ok: false, reason: 'not-finished' };
 
   try {
-    const timeline = await buildTimeline({
+    return await buildTimeline({
       sessionKey,
       sessionStart: Date.parse(race.startsAt),
-      sessionEnd: Date.parse(race.endsAt)
+      sessionEnd: Date.parse(race.endsAt),
+      circuitKey: race.circuitKey
     });
-    return { ok: true, timeline };
   } catch (error) {
     unstable_rethrow(error);
-    console.error(`Replay ${sessionKey} unavailable`, error);
-    return { ok: false, reason: 'unavailable' };
+    console.error(`Replay ${sessionKey} failed`, error);
+    return { ok: false, reason: 'failed' };
   }
 };
