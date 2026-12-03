@@ -32,6 +32,23 @@ In:
   sound.
 - An `M` shortcut to mute and unmute, listed in "Keyboard shortcuts".
 
+Also in this branch (not start-light work, found while building it):
+
+- **Pit window fix.** OpenF1's pit `date` is when the car leaves the pit lane, not when it
+  enters (checked against lap timing: across 68 stops at 2025 Abu Dhabi and 2026 Qatar, `date` ≈
+  out-lap start + lane time − 1–4 s). The tower showed PIT only once the car had rejoined, for
+  the next ~22 s. It is fixed in the player, so already-cached timelines are corrected without a
+  rebuild: `decodeTimeline` makes the span `{ from: time − lane, to: time }`, and the docs
+  (`types.ts`, `build.ts`) call the stored time the "pit exit time".
+- **Timing tower fits a 1080p desktop without scrolling.** From `lg` up the tower column spans
+  the full height of the replay grid (the top bar sits only above the map column), and its rows
+  share the tower's free height, each between 28px and today's 36px, scrolling only if even
+  28px rows don't fit. Phones keep today's one-column layout. `TowerSkeleton` has the same
+  layout, so nothing shifts when it swaps.
+
+Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74px (20 cars) and
+150px (22 cars) of overflow at 947px high, and 110px and 186px at 911px.
+
 Out (not this time):
 
 - New OpenF1 data, or changes to the timeline payload or route handlers (`lightsOut` is already
@@ -309,6 +326,14 @@ inside the replay time it stands for. Put this in a small helper beside the comp
 - **AC19** The replay opens at 1×, and returns to 1× after leaving the page and coming back
   (`reset`). The speed control shows 1× selected.
 - **AC20** `npm run typecheck`, `lint`, `format:check`, `npx vitest run` and `npm run build` pass.
+- **AC21** A pit stop shows PIT from `exit − lane time` through the exit time, and not after it
+  (decode and tower tests); a timeline built before this fix is corrected with no rebuild.
+- **AC22** At 1920×911 and 1920×947 the tower has no scrollbar with 20 or 22 cars: the tower
+  column starts at the top beside the header, and rows are between 28px and 36px, all the same
+  height, and stay that height while rows reorder. (Only if 28px rows still don't fit, at about
+  1024×768, does it scroll.)
+- **AC23** At 375px the layout is unchanged: one column, 36px rows, no horizontal overflow. The
+  skeleton and the loaded player have the same tower layout, so nothing shifts when they swap.
 
 ## QA notes
 

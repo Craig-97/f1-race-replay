@@ -69,7 +69,11 @@ export const TowerRow = ({
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
       // Opaque, and the car gaining a place on top, so rows swapping don't print over each other
-      className={cn('relative rounded-md bg-row', flash?.kind === 'gain' && 'z-1')}>
+      className={cn(
+        // Desktop: rows share the tower's free height, between 28px and 36px each
+        'relative rounded-md bg-row lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
+        flash?.kind === 'gain' && 'z-1'
+      )}>
       <button
         type="button"
         aria-pressed={pinned}
@@ -83,7 +87,7 @@ export const TowerRow = ({
         onClick={() => togglePin(driver.number)}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
-          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40',
+          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
           highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
           pinned && 'bg-white/10',
           // Faint text is readable on the plain row only, not on a lit or pinned one

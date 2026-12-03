@@ -36,7 +36,7 @@ export const TimingTower = () => {
   useEscapeKey(unpin, { enabled: pinned !== null });
 
   return (
-    <div className="flex flex-col gap-3 p-3">
+    <div className="flex flex-1 flex-col gap-3 p-3">
       <SegmentedControl
         aria-label="Timing shown"
         value={gapMode}
@@ -47,7 +47,7 @@ export const TimingTower = () => {
         // radio sits halfway down its label, so it needs more room than a row)
         className="max-lg:[&_input]:scroll-mt-48"
       />
-      <ol aria-label="Running order" className="flex flex-col gap-0.5">
+      <ol aria-label="Running order" className="flex flex-col gap-0.5 lg:flex-1">
         {rows.map(row => (
           <TowerRow
             key={row.driver}
