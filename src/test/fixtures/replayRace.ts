@@ -113,7 +113,9 @@ export const intervals: Interval[] = [
   { time: at(5), driverNumber: 2, gapToLeader: 1.234, interval: 1.234 },
   { time: at(5), driverNumber: 3, gapToLeader: null, interval: null },
   { time: at(50), driverNumber: 3, gapToLeader: 30.04, interval: 30.04 },
-  { time: at(70), driverNumber: 3, gapToLeader: { laps: 1 }, interval: { laps: 1 } }
+  // Lapped, but OpenF1 still times the gap to the car ahead
+  { time: at(70), driverNumber: 3, gapToLeader: { laps: 1 }, interval: 7.072 },
+  { time: at(75), driverNumber: 3, gapToLeader: { laps: 1 }, interval: { laps: 1 } }
 ];
 
 export const stints: Stint[] = [

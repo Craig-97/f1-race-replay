@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { PrefetchReplayLink } from '~/components/replay';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
@@ -66,12 +66,13 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
           ) : null}
           {slug ? (
             <EntranceItem className="pt-1">
-              <Link
+              <PrefetchReplayLink
+                sessionKey={race.sessionKey}
                 href={ROUTES.replay(race.year, slug)}
                 className={buttonVariants({ variant: 'primary', size: 'lg' })}>
                 <PlayIcon />
                 Watch replay
-              </Link>
+              </PrefetchReplayLink>
             </EntranceItem>
           ) : null}
         </Entrance>

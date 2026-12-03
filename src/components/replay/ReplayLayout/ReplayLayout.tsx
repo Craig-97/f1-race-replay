@@ -1,0 +1,40 @@
+import { ReactNode } from 'react';
+import { ShortcutsDisclosure } from '../ShortcutsDisclosure';
+
+interface ReplayLayoutProps {
+  header: ReactNode;
+  /* Lap counter, race clock and track status, at the top bar's end */
+  status: ReactNode;
+  map: ReactNode;
+  controls: ReactNode;
+  tower: ReactNode;
+}
+
+/*
+ * The replay screen, shared by the skeleton, the loader and the player so nothing shifts as
+ * they swap. Desktop: one screen under the site header, the map, controls and shortcuts on the
+ * left and the 340px timing tower on the right. Phones: one column (top bar in two rows, map,
+ * controls, shortcuts, tower), with the controls sticking to the top while the tower scrolls
+ * under them.
+ */
+export const ReplayLayout = ({ header, status, map, controls, tower }: ReplayLayoutProps) => (
+  <div className="page-container flex flex-col gap-4 py-4 lg:grid lg:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-5 lg:py-5">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:col-span-2">
+      <div className="min-w-0 sm:flex-1">{header}</div>
+      {status}
+    </div>
+    {/* On phones its children join the page column, so the controls can stick across the tower */}
+    <div className="flex min-h-0 flex-col gap-3 max-lg:contents">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl panel p-3 sm:p-5">
+        {map}
+      </div>
+      <div className="z-10 rounded-xl max-lg:sticky max-lg:top-0 max-lg:bg-bg max-lg:shadow-[0_12px_24px_-12px_rgb(0_0_0/0.9)]">
+        <div className="rounded-xl panel">{controls}</div>
+      </div>
+      <ShortcutsDisclosure />
+    </div>
+    <section aria-label="Timing tower" className="min-h-0 overflow-y-auto rounded-xl panel">
+      {tower}
+    </section>
+  </div>
+);

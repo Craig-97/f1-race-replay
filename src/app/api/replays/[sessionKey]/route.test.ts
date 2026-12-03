@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { connection } from 'next/server';
 import { getLatestRace, getReplayTimeline, ReplayResult } from '~/lib/data';
-import { ReplayTimeline } from '~/lib/replay';
+import { REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { GET, generateStaticParams } from './route';
 
@@ -21,7 +21,7 @@ beforeEach(() => {
 
 describe('GET /api/replays/[sessionKey]', () => {
   it('sends the timeline', async () => {
-    const timeline = { version: 1, sessionKey: 11428 } as ReplayTimeline;
+    const timeline = { version: REPLAY_VERSION, sessionKey: 11428 } as ReplayTimeline;
     answer({ ok: true, timeline });
     const response = await get('11428');
 

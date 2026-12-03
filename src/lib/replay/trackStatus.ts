@@ -11,13 +11,18 @@ export interface TrackStatusPeriod {
 const isTrackFlag = (message: RaceControlMessage, flags: string[]) =>
   message.category === 'Flag' && message.scope === 'Track' && flags.includes(message.flag ?? '');
 
+// Race control wrote "VIRTUAL SAFETY CAR …" until 2025 and "VSC …" from 2026
+const VSC_DEPLOYED = /\b(VIRTUAL SAFETY CAR|VSC) DEPLOYED\b/;
+const VSC_ENDING = /\b(VIRTUAL SAFETY CAR|VSC) ENDING\b/;
+
 /*
  * Safety Car, Virtual Safety Car and red-flag periods from race control, between lights out
  * and the chequered flag (which closes anything still open).
- * - VSC: "VIRTUAL SAFETY CAR DEPLOYED" until "VIRTUAL SAFETY CAR ENDING".
+ * - VSC: "VIRTUAL SAFETY CAR DEPLOYED" or "VSC DEPLOYED" until "… ENDING".
  * - SC: "SAFETY CAR DEPLOYED" until the next green or "TRACK CLEAR" flag for the whole track.
  * - Red: a red track flag until the next green / clear flag or "SESSION STARTED".
- * A new period closes the one before it (a red flag during a Safety Car, say).
+ * A new period closes the one before it (a red flag during a Safety Car, or a VSC upgraded to a
+ * Safety Car without an ENDING message, like 2026 Kuala Lumpur's lap 43-45).
  */
 export const trackStatusPeriods = (
   messages: RaceControlMessage[],
@@ -45,9 +50,9 @@ export const trackStatusPeriods = (
       chequered = message.time;
     } else if (isTrackFlag(message, ['RED'])) {
       start(message.time, 'red');
-    } else if (message.category === 'SafetyCar' && text.includes('VIRTUAL SAFETY CAR DEPLOYED')) {
+    } else if (message.category === 'SafetyCar' && VSC_DEPLOYED.test(text)) {
       start(message.time, 'vsc');
-    } else if (message.category === 'SafetyCar' && text.includes('VIRTUAL SAFETY CAR ENDING')) {
+    } else if (message.category === 'SafetyCar' && VSC_ENDING.test(text)) {
       if (open?.kind === 'vsc') close(message.time);
     } else if (message.category === 'SafetyCar' && text.includes('SAFETY CAR DEPLOYED')) {
       start(message.time, 'sc');

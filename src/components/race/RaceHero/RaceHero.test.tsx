@@ -1,10 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { RaceHero } from './RaceHero';
+import { withQueryClient } from '~/test/queryClient';
 import { makeRace, squareOutline } from '~/test/races';
 
 describe('RaceHero', () => {
   it('shows round, date, name and circuit, and links to the season and the replay', () => {
-    render(<RaceHero race={makeRace()} outline={squareOutline} />);
+    render(<RaceHero race={makeRace()} outline={squareOutline} />, { wrapper: withQueryClient() });
     expect(screen.getByText('Round 24 · 7 Dec 2025')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Abu Dhabi Grand Prix' })
@@ -23,7 +24,9 @@ describe('RaceHero', () => {
   it.each(['upcoming', 'pending'] as const)(
     'says when the replay will be ready for a %s race',
     status => {
-      render(<RaceHero race={makeRace({ status, winner: undefined })} />);
+      render(<RaceHero race={makeRace({ status, winner: undefined })} />, {
+        wrapper: withQueryClient()
+      });
       expect(screen.getByText('Replay available a few hours after the race.')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Watch replay' })).not.toBeInTheDocument();
     }

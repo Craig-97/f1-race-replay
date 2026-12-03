@@ -1,6 +1,6 @@
 import { driverName, FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { TrackShape } from '~/lib/track';
-import { deltaEncode, toTenths } from './encode';
+import { deltaEncode, deltaEncodeGaps, toTenths } from './encode';
 import {
   Driver,
   Interval,
@@ -12,7 +12,13 @@ import {
   Stint
 } from './inputs';
 import { trackStatusPeriods } from './trackStatus';
-import { FinishStatus, PositionQuality, ReplayDriver, ReplayTimeline } from './types';
+import {
+  FinishStatus,
+  PositionQuality,
+  REPLAY_VERSION,
+  ReplayDriver,
+  ReplayTimeline
+} from './types';
 import { ReplayWindow } from './window';
 
 const GAP_STEP_MS = 4000;
@@ -122,23 +128,28 @@ const encodeGap = (gap: Interval['gapToLeader']) => {
   return typeof gap === 'number' ? Math.round(gap * 10) : -gap.laps;
 };
 
-/* Each car's gap to the leader every 4 s from t0 (the last value OpenF1 gave by then) */
+/*
+ * Each car's gap to the leader and to the car ahead every 4 s from t0 (the last row OpenF1 gave
+ * by then), delta-encoded
+ */
 const gapGrid = (
   intervals: Interval[],
   { window, seriesEnd }: { window: ReplayWindow; seriesEnd: number }
 ) => {
   const rows = intervals.toSorted((a, b) => a.time - b.time);
   const steps = Math.floor((window.end - window.t0) / GAP_STEP_MS) + 1;
-  const values: (number | null)[] = [];
+  const toLeader: (number | null)[] = [];
+  const toAhead: (number | null)[] = [];
   let next = 0;
-  let current: number | null = null;
+  let current: Interval | undefined;
   for (let step = 0; step < steps; step++) {
     const time = window.t0 + step * GAP_STEP_MS;
-    while (next < rows.length && rows[next].time <= time)
-      current = encodeGap(rows[next++].gapToLeader);
-    values.push(time > seriesEnd ? null : current);
+    while (next < rows.length && rows[next].time <= time) current = rows[next++];
+    const running = current !== undefined && time <= seriesEnd;
+    toLeader.push(running ? encodeGap(current!.gapToLeader) : null);
+    toAhead.push(running ? encodeGap(current!.interval) : null);
   }
-  return values;
+  return { toLeader: deltaEncodeGaps(toLeader), toAhead: deltaEncodeGaps(toAhead) };
 };
 
 const finishStatus = (result: SessionResult): FinishStatus => {
@@ -181,6 +192,12 @@ export const buildReplayTimeline = ({
   const numbers = replayDriverList.map(driver => driver.number);
   // The last second each car has a position for
   const seriesEnd = (driver: number) => t0 + ((progress[driver]?.length ?? 0) - 1) * 1000;
+  const gaps = new Map(
+    numbers.map(driver => [
+      driver,
+      gapGrid(intervalsByDriver.get(driver) ?? [], { window, seriesEnd: seriesEnd(driver) })
+    ])
+  );
   // Without a chequered flag message, the race ends when the winner finishes
   const winnerFinish =
     lapEnd(
@@ -188,7 +205,7 @@ export const buildReplayTimeline = ({
     ) ?? window.end;
 
   return {
-    version: 1,
+    version: REPLAY_VERSION,
     sessionKey,
     t0: new Date(t0).toISOString(),
     duration: Math.round((window.end - t0) / 1000),
@@ -212,12 +229,8 @@ export const buildReplayTimeline = ({
     positions: positionEvents(positions, window),
     gaps: {
       step: 40,
-      values: Object.fromEntries(
-        numbers.map(driver => [
-          driver,
-          gapGrid(intervalsByDriver.get(driver) ?? [], { window, seriesEnd: seriesEnd(driver) })
-        ])
-      )
+      values: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toLeader])),
+      intervals: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toAhead]))
     },
     stints: replayStints(stints, totalLaps),
     pits: pits

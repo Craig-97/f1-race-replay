@@ -53,3 +53,36 @@
   outline: 2px solid var(--color-text);
   outline-offset: -2px;
 }
+
+/*
+ * The replay scrubber: a native range input laid over its own drawn timeline and playhead, so
+ * its 6px thumb is invisible. `Scrubber` insets its timeline by half the thumb (3px) and makes
+ * the input h-11, so keep those in step.
+ */
+@utility scrubber-input {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+
+  &::-webkit-slider-runnable-track {
+    height: 100%;
+    background: transparent;
+  }
+  &::-moz-range-track {
+    background: transparent;
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 6px;
+    height: 28px;
+    /* Centred on the input's 44px (h-11) track */
+    margin-top: 8px;
+    background: transparent;
+  }
+  &::-moz-range-thumb {
+    width: 6px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+  }
+}
