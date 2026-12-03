@@ -144,8 +144,8 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
   `open` state: from t=0 (paused on the grid) until `L + 1`. It springs in on `y` and `opacity`
   (the gantry's springs) when the replay opens and springs away at `L + 1`, and it comes back
   whenever the replay is before `L + 1` again (seek or restart). When it is gone, `M` still
-  mutes. If it has keyboard focus when it would leave, it stays until it loses focus, so focus
-  never drops to `body`. Reduced motion: it appears and goes instantly.
+  mutes. If it has focus (from Tab or a click) when it would leave, it stays until focus moves
+  on (a window switch doesn't count), so focus never drops to `body`. Reduced motion: it appears and goes instantly.
 - Accessible name `Mute sound` (constant), `aria-pressed={muted}`, and
   `aria-describedby` pointing to sr-only text: "Start sounds play at 1× and 2×." A matching
   `title` for pointer users: "Mute sound" / "Unmute sound".
@@ -373,6 +373,6 @@ Added after QA, by the user:
 
 5. **Mute button visibility:** shown only while the start can play (t=0 to `L + 1`), springing in
    and away with the gantry, and back whenever the replay is before `L + 1` again. `M` still
-   mutes without it, and a keyboard-focused button stays until it loses focus.
+   mutes without it, and a focused button (Tab or click) stays until focus moves on.
 6. **Mute button size on phones:** drawn at 32px below `sm` with an invisible 44px tap area; 44px
    from `sm` up.

@@ -1,21 +1,18 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { GANTRY_ENTER_SPRING, GANTRY_EXIT_SPRING } from '~/constants';
-import { useStartLights } from '~/hooks';
-import { LIGHT_COUNT } from '~/lib/replay';
-import { useReplayStore } from '~/state/replay';
 import {
-  BAR_CLASS,
-  GANTRY_EXIT_FADE,
+  GANTRY_ENTER_SPRING,
+  GANTRY_EXIT_SPRING,
   GANTRY_FADE,
   GANTRY_OFFSCREEN,
-  HOUSING_CLASS,
-  INSTANT,
-  WRAPPER_CLASS
-} from './constants';
-import { forSpeed } from './forSpeed';
-import { StartLightsLamp } from './StartLightsLamp';
+  INSTANT
+} from '~/constants';
+import { useStartLights } from '~/hooks';
+import { forSpeed, LIGHT_COUNT } from '~/lib/replay';
+import { useReplayStore } from '~/state/replay';
+import { StartLightsLamp } from '../StartLightsLamp';
+import { BAR_CLASS, GANTRY_EXIT_FADE, HOUSING_CLASS, WRAPPER_CLASS } from './constants';
 
 const COLUMNS = Array.from({ length: LIGHT_COUNT }, (_, index) => index + 1);
 

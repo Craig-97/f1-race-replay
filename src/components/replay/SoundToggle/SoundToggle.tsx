@@ -3,19 +3,24 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SoundOffIcon, SoundOnIcon } from '~/components/ui';
-import { GANTRY_ENTER_SPRING, GANTRY_EXIT_SPRING, PLAY_ICON_SPRING } from '~/constants';
+import {
+  GANTRY_ENTER_SPRING,
+  GANTRY_EXIT_SPRING,
+  GANTRY_FADE,
+  GANTRY_OFFSCREEN,
+  INSTANT,
+  PLAY_ICON_SPRING
+} from '~/constants';
 import { useSoundMuted, useStartLights } from '~/hooks';
-
-const OFFSCREEN = { y: '-140%', opacity: 0 } as const;
-const FADE = { duration: 0.2, ease: 'easeOut' } as const;
-const INSTANT = { duration: 0 } as const;
+import { BUTTON_CLASS, SOUND_TOGGLE_CLASS } from './constants';
 
 /*
  * The mute button in the map panel's corner. Its name stays "Mute sound" and `aria-pressed` says
  * whether it is on, so a screen reader doesn't hear the name change under it. The setting is
  * saved and shared by every replay. It is shown while the start can still play (from the grid
  * until the gantry has left), springing in and away like the gantry; `M` mutes either way. If it
- * has keyboard focus when it would leave, it stays until focus moves on, so focus never drops.
+ * has focus when it would leave (keyboard or click), it stays until focus moves on, so focus
+ * never drops to the page.
  * Phones draw it at 32px with a 44px tap area.
  */
 export const SoundToggle = () => {
@@ -30,14 +35,14 @@ export const SoundToggle = () => {
       {open || focused ? (
         <motion.div
           key="sound"
-          initial={OFFSCREEN}
+          initial={GANTRY_OFFSCREEN}
           animate={{ y: 0, opacity: 1 }}
           exit={{
-            ...OFFSCREEN,
-            transition: reduceMotion ? INSTANT : { y: GANTRY_EXIT_SPRING, opacity: FADE }
+            ...GANTRY_OFFSCREEN,
+            transition: reduceMotion ? INSTANT : { y: GANTRY_EXIT_SPRING, opacity: GANTRY_FADE }
           }}
-          transition={reduceMotion ? INSTANT : { y: GANTRY_ENTER_SPRING, opacity: FADE }}
-          className="absolute top-2 right-2 sm:top-3 sm:right-3">
+          transition={reduceMotion ? INSTANT : { y: GANTRY_ENTER_SPRING, opacity: GANTRY_FADE }}
+          className={SOUND_TOGGLE_CLASS}>
           <button
             type="button"
             aria-label="Mute sound"
@@ -45,9 +50,12 @@ export const SoundToggle = () => {
             aria-describedby={noteId}
             title={muted ? 'Unmute sound' : 'Mute sound'}
             onClick={toggleMuted}
-            onFocus={event => setFocused(event.currentTarget.matches(':focus-visible'))}
-            onBlur={() => setFocused(false)}
-            className="relative grid size-8 cursor-pointer place-items-center rounded-full border border-line-strong bg-bg/80 text-muted backdrop-blur-md transition-colors before:absolute before:-inset-1.5 hover:text-text focus-visible:focus-ring-inset sm:size-11 sm:before:hidden">
+            onFocus={() => setFocused(true)}
+            onBlur={() => {
+              // Switching windows blurs the button without moving focus off it
+              if (document.hasFocus()) setFocused(false);
+            }}
+            className={BUTTON_CLASS}>
             <span className="grid size-5 place-items-center *:[grid-area:1/1]">
               <AnimatePresence initial={false}>
                 <motion.span

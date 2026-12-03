@@ -77,7 +77,7 @@ describe('SoundToggle', () => {
     expect(button()).toBeInTheDocument();
   });
 
-  it('stays while it has keyboard focus, and goes once focus moves on', async () => {
+  it('stays while it has focus, from Tab or a click, and goes once focus moves on', async () => {
     const user = userEvent.setup();
     const store = renderToggle();
     await user.tab();
@@ -90,5 +90,29 @@ describe('SoundToggle', () => {
 
     await user.tab();
     await gone();
+
+    act(() => store.getState().seek(8));
+    await user.click(button()!);
+    act(() => store.getState().seek(30));
+    await new Promise(resolve => setTimeout(resolve, 600));
+    expect(button()).toHaveFocus();
+  });
+
+  it('stays when the window loses focus, and goes once focus really moves on', async () => {
+    const user = userEvent.setup();
+    const store = renderToggle();
+    await user.tab();
+    act(() => store.getState().seek(30));
+
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    act(() => button()!.blur());
+    await new Promise(resolve => setTimeout(resolve, 600));
+    expect(button()).toBeInTheDocument();
+
+    hasFocus.mockReturnValue(true);
+    button()!.focus();
+    await user.tab();
+    await gone();
+    hasFocus.mockRestore();
   });
 });

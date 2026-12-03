@@ -37,6 +37,15 @@ export const GANTRY_EXIT_SPRING = {
   visualDuration: 0.4
 } satisfies Transition;
 
+/* Where the gantry and the mute button sit when they are off the top of the map panel */
+export const GANTRY_OFFSCREEN = { y: '-140%', opacity: 0 } as const;
+
+/* The gantry's and the mute button's opacity fade on the way in (seconds) */
+export const GANTRY_FADE = { duration: 0.2, ease: 'easeOut' } as const;
+
+/* Switching with no animation, for reduced motion */
+export const INSTANT = { duration: 0 } as const;
+
 /* A start light coming on: overshoots to about 1.08, then settles */
 export const LIGHT_ON_SPRING = {
   type: 'spring',

@@ -1,7 +1,8 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { LIGHT_ON_SPRING } from '~/constants';
+import { INSTANT, LIGHT_ON_SPRING } from '~/constants';
+import { forSpeed } from '~/lib/replay';
 import {
   CORE_CLASS,
   CORE_FADE,
@@ -9,14 +10,12 @@ import {
   GLOW_CLASS,
   GLOW_FADE,
   GLOW_ON,
-  INSTANT,
   LAMP_CLASS,
   LAMP_CORE_START,
   LAMP_GLOW_START,
   LAMP_OFF,
   LIGHTS_OUT_FADE
 } from './constants';
-import { forSpeed } from './forSpeed';
 
 interface StartLightsLampProps {
   lit: boolean;
