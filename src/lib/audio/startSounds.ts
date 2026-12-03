@@ -30,27 +30,23 @@ const TREMOLO_HZ = 18;
 const TREMOLO_DEPTH = 0.15;
 
 /*
- * The launch: a field of detuned engines off the line. The pitch climbs fast, steps down at two
- * upshifts and climbs again while the lowpass opens, then eases away. [seconds, value] pairs.
+ * The launch: a field of detuned engines off the line. The pitch climbs fast, steps down at one
+ * upshift and climbs again while the lowpass opens, then eases away. [seconds, value] pairs.
  */
-const LAUNCH_LENGTH = 2.4;
+const LAUNCH_LENGTH = 1.3;
 const LAUNCH_PITCH_HZ: [number, number][] = [
   [0, 75],
-  [0.4, 215],
-  [0.52, 160],
-  [1.05, 250],
-  [1.17, 190],
-  [1.75, 270],
-  [LAUNCH_LENGTH, 200]
+  [0.35, 215],
+  [0.45, 165],
+  [0.95, 245],
+  [LAUNCH_LENGTH, 190]
 ];
 const LAUNCH_CUTOFF_HZ: [number, number][] = [
   [0, 350],
-  [0.45, 1400],
-  [0.55, 900],
-  [1.1, 2000],
-  [1.2, 1200],
-  [1.75, 2200],
-  [LAUNCH_LENGTH, 700]
+  [0.4, 1400],
+  [0.48, 900],
+  [0.95, 2000],
+  [LAUNCH_LENGTH, 600]
 ];
 /* Each voice: waveform, pitch against the fundamental, and how far off it is tuned (cents) */
 const LAUNCH_VOICES: { type: OscillatorType; ratio: number; cents: number }[] = [
