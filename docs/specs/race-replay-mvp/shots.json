@@ -1,0 +1,199 @@
+{
+ "shots": [
+  {
+   "name": "home-desktop",
+   "path": "/",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "home-mobile",
+   "path": "/",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "home-fold-desktop",
+   "path": "/",
+   "viewport": "desktop",
+   "fullPage": false,
+   "motion": false
+  },
+  {
+   "name": "home-fold-mobile",
+   "path": "/",
+   "viewport": "mobile",
+   "fullPage": false,
+   "motion": false
+  },
+  {
+   "name": "calendar-2025-desktop",
+   "path": "/races/2025",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "calendar-2025-mobile",
+   "path": "/races/2025",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-abu-dhabi-desktop",
+   "path": "/races/2025/abu-dhabi",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-abu-dhabi-mobile",
+   "path": "/races/2025/abu-dhabi",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-las-vegas-dsq-desktop",
+   "path": "/races/2025/las-vegas",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-las-vegas-dsq-mobile",
+   "path": "/races/2025/las-vegas",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-sao-paulo-dnf-desktop",
+   "path": "/races/2024/sao-paulo",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-sao-paulo-dnf-mobile",
+   "path": "/races/2024/sao-paulo",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-upcoming-desktop",
+   "path": "/races/2026/abu-dhabi",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-upcoming-mobile",
+   "path": "/races/2026/abu-dhabi",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-race-desktop",
+   "path": "/races/2025/nope",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-race-mobile",
+   "path": "/races/2025/nope",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-year-desktop",
+   "path": "/races/1999",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-year-mobile",
+   "path": "/races/1999",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-root-desktop",
+   "path": "/nope",
+   "viewport": "desktop",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "notfound-root-mobile",
+   "path": "/nope",
+   "viewport": "mobile",
+   "fullPage": true,
+   "motion": false
+  },
+  {
+   "name": "race-tab-focus-desktop",
+   "path": "/races/2025/abu-dhabi",
+   "viewport": "desktop",
+   "fullPage": false,
+   "motion": false,
+   "steps": [
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    }
+   ]
+  },
+  {
+   "name": "home-tab-focus-mobile",
+   "path": "/",
+   "viewport": "mobile",
+   "fullPage": false,
+   "motion": false,
+   "steps": [
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    }
+   ]
+  },
+  {
+   "name": "calendar-2024-fold-desktop",
+   "path": "/races/2024",
+   "viewport": "desktop",
+   "fullPage": false
+  },
+  {
+   "name": "calendar-2024-fold-mobile",
+   "path": "/races/2024",
+   "viewport": "mobile",
+   "fullPage": false
+  }
+ ],
+ "out": "docs/specs/race-replay-mvp/screenshots"
+}

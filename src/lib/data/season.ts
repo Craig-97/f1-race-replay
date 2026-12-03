@@ -1,0 +1,102 @@
+import 'server-only';
+import { cacheLife, cacheTag } from 'next/cache';
+import { getDrivers, getMeetings, getSessionResults, getSessions } from '~/lib/openf1';
+import { FIRST_SEASON, pickLatestRace, Race } from '~/lib/season';
+import { buildSeason } from './buildSeason';
+
+const currentYear = () => new Date().getUTCFullYear();
+
+const isSettled = (race: Race) => race.status === 'finished' || race.status === 'cancelled';
+
+/*
+ * A season's races in calendar order with status and winner. Four OpenF1 requests: sessions and
+ * meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
+ * it is frozen into the entry: `max` once every race is settled, `hours` while any can change.
+ */
+export const getSeason = async (year: number): Promise<Race[]> => {
+  'use cache';
+  cacheTag(`season-${year}`);
+
+  const now = Date.now();
+  // Don't ask OpenF1 about years we never show (any number can arrive from a URL)
+  if (!Number.isInteger(year) || year < FIRST_SEASON || year > new Date(now).getUTCFullYear()) {
+    cacheLife('hours');
+    return [];
+  }
+
+  const [sessions, meetings] = await Promise.all([
+    getSessions({ year, sessionName: 'Race' }),
+    getMeetings({ year })
+  ]);
+  const endedKeys = sessions
+    .filter(session => !session.isCancelled && session.endTime <= now)
+    .map(session => session.sessionKey);
+  const [results, drivers] = await Promise.all([
+    getSessionResults({ sessionKey: endedKeys, position: 1 }),
+    getDrivers({ sessionKey: endedKeys })
+  ]);
+
+  const races = buildSeason({ year, sessions, meetings, results, drivers, now });
+  if (races.length > 0 && races.every(isSettled)) cacheLife('max');
+  else cacheLife('hours');
+  return races;
+};
+
+/* Seasons from 2023 to the current UTC year that have at least one race session */
+export const getSeasonYears = async (): Promise<number[]> => {
+  'use cache';
+  cacheLife('days');
+  cacheTag('seasons');
+
+  const years = Array.from(
+    { length: currentYear() - FIRST_SEASON + 1 },
+    (_, index) => FIRST_SEASON + index
+  );
+  const seasons = await Promise.all(years.map(year => getSeason(year)));
+  return years.filter((_, index) => seasons[index].length > 0);
+};
+
+/*
+ * The finished race with the greatest end time this season (or last season, before this one's
+ * first race is finished). Hourly, so a new race takes over 3–5 hours after the chequered flag.
+ */
+export const getLatestRace = async (): Promise<Race | null> => {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('latest-race');
+
+  const year = currentYear();
+  const [current, previous] = await Promise.all([getSeason(year), getSeason(year - 1)]);
+  return pickLatestRace({ current, previous }) ?? null;
+};
+
+/* The race with this slug in the season, or null. Finished races don't change: `max` */
+export const getRace = async (year: number, slug: string): Promise<Race | null> => {
+  'use cache';
+  cacheTag(`season-${year}`);
+
+  const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
+  if (race?.status === 'finished') cacheLife('max');
+  else cacheLife('hours');
+  return race;
+};
+
+/*
+ * The race with this session key in any season we show, or null. Searches the cached seasons
+ * newest first, so an unknown key costs OpenF1 nothing once they're cached. Its own lifetime
+ * (not the seasons'): `max` for a finished race, so a finished replay is kept for good; anything
+ * else is rechecked after a minute (the season itself refreshes hourly).
+ */
+export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+  'use cache';
+  cacheTag(`replay-${sessionKey}`);
+
+  let race: Race | null = null;
+  for (let year = currentYear(); year >= FIRST_SEASON && !race; year--) {
+    race = (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey) ?? null;
+  }
+  if (race) cacheTag(`season-${race.year}`);
+  if (race?.status === 'finished') cacheLife('max');
+  else cacheLife('minutes');
+  return race;
+};

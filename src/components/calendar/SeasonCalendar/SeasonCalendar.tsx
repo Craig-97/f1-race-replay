@@ -1,0 +1,48 @@
+import { ReactNode } from 'react';
+import { Entrance, EntranceItem } from '~/components/ui';
+import { getSeason, getSeasonYears } from '~/lib/data';
+import { getCircuitOutline } from '~/lib/track';
+import { RaceCard } from '../RaceCard';
+import { SeasonTabs } from '../SeasonTabs';
+import { GRID, INTRO } from './constants';
+
+interface SeasonCalendarProps {
+  year: number;
+  // Between the season switcher and the cards: the latest race hero on `/`
+  hero?: ReactNode;
+}
+
+/* A season's heading, the season switcher and a card per race in calendar order */
+export const SeasonCalendar = async ({ year, hero }: SeasonCalendarProps) => {
+  const [races, years] = await Promise.all([getSeason(year), getSeasonYears()]);
+
+  return (
+    <div className="page-container flex flex-col gap-8 pt-10 pb-16 sm:gap-10 sm:pt-14 sm:pb-24">
+      <div className="flex flex-col gap-6">
+        <Entrance className="flex flex-col gap-3">
+          <EntranceItem>
+            <h1 className="font-display text-5xl leading-none font-bold uppercase italic sm:text-7xl">
+              {year} Season
+            </h1>
+          </EntranceItem>
+          <EntranceItem>
+            <p className="text-lg text-pretty text-muted">{INTRO}</p>
+          </EntranceItem>
+        </Entrance>
+        {/* Outside the entrance: the tabs stay put between seasons while the underline slides */}
+        <SeasonTabs years={years} active={year} />
+      </div>
+      {hero}
+      <ol className={GRID}>
+        {races.map((race, index) => (
+          <RaceCard
+            key={race.sessionKey}
+            race={race}
+            outline={getCircuitOutline(race.circuitKey)}
+            index={index}
+          />
+        ))}
+      </ol>
+    </div>
+  );
+};

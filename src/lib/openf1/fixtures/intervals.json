@@ -1,0 +1,34 @@
+[
+  {
+    "date": "2025-12-07T12:05:11.220000+00:00",
+    "session_key": 9839,
+    "meeting_key": 1276,
+    "gap_to_leader": 0,
+    "interval": 0,
+    "driver_number": 1
+  },
+  {
+    "date": "2025-12-07T13:03:31.595000+00:00",
+    "session_key": 9839,
+    "meeting_key": 1276,
+    "gap_to_leader": 0.481,
+    "interval": 0.261,
+    "driver_number": 81
+  },
+  {
+    "date": "2025-12-07T13:03:35.819000+00:00",
+    "session_key": 9839,
+    "meeting_key": 1276,
+    "gap_to_leader": null,
+    "interval": null,
+    "driver_number": 81
+  },
+  {
+    "date": "2025-12-07T14:20:00.272000+00:00",
+    "session_key": 9839,
+    "gap_to_leader": "+1 LAP",
+    "interval": 7.072,
+    "driver_number": 43,
+    "meeting_key": 1276
+  }
+]

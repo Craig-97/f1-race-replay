@@ -1,0 +1,172 @@
+/*
+ * A tiny synthetic race for the replay builder: a 1 km circle, three cars, three laps.
+ * - Car 1 (Red, solid) leads from the front at 50 m/s and wins.
+ * - Car 2 (Red, ring) runs 45 m/s and stops on track 1,530 m in (DNF, lap 2).
+ * - Car 3 (Blue, no colour from OpenF1) runs 25 m/s and finishes a lap down.
+ * A VSC runs from 20 s to 30 s after lights out; the flag falls when car 1 finishes.
+ * Rows use our parsed OpenF1 types; samples are in decimetres like OpenF1's.
+ */
+import {
+  Driver,
+  Interval,
+  Lap,
+  LocationSample,
+  PitStop,
+  PositionChange,
+  RaceControlMessage,
+  SessionResult,
+  Stint
+} from '~/lib/openf1/schemas';
+import { replayWindow } from '~/lib/replay/window';
+import { buildOutline } from '~/lib/track/outline';
+import { circle } from '~/test/tracks';
+
+export const LIGHTS_OUT = Date.parse('2025-12-07T13:00:00Z');
+export const LAP_LENGTH = 1000;
+const track = circle(LAP_LENGTH);
+/* Epoch ms, `seconds` after lights out */
+export const at = (seconds: number) => LIGHTS_OUT + seconds * 1000;
+
+const cars = [
+  { number: 1, grid: -10, speed: 50, stopAt: Infinity, laps: 3 },
+  { number: 2, grid: -30, speed: 45, stopAt: 1530, laps: 2 },
+  { number: 3, grid: -50, speed: 25, stopAt: Infinity, laps: 2 }
+];
+
+/* Seconds after lights out when the car has covered `distance` metres from the line */
+const timeAt = (car: (typeof cars)[number], distance: number) => (distance - car.grid) / car.speed;
+
+// Car 1 takes the flag after 3 laps; car 3 finishes when it next crosses the line
+export const FINISH = timeAt(cars[0], 3 * LAP_LENGTH);
+const CAR3_FINISH = timeAt(cars[2], 2 * LAP_LENGTH);
+export const END = CAR3_FINISH;
+
+export const location: LocationSample[] = cars.flatMap(car => {
+  const samples: LocationSample[] = [];
+  for (let t = -12; t <= END + 12; t += 0.27) {
+    const distance = Math.min(car.grid + car.speed * Math.max(0, t), car.stopAt);
+    const [x, y] = track.at(distance);
+    samples.push({
+      time: at(t),
+      driverNumber: car.number,
+      x: Math.round(x * 10),
+      y: Math.round(y * 10),
+      z: 0
+    });
+  }
+  return samples;
+});
+
+// OpenF1 also lists the winner's slow lap after the flag, untimed
+const coolDownLap: Lap = {
+  driverNumber: 1,
+  lapNumber: 4,
+  startTime: at(timeAt(cars[0], 3 * LAP_LENGTH)),
+  duration: null,
+  isPitOutLap: false
+};
+
+const raceLaps: Lap[] = cars.flatMap(car =>
+  Array.from({ length: car.laps }, (_, index) => {
+    const lapNumber = index + 1;
+    const start = lapNumber === 1 ? 0 : timeAt(car, index * LAP_LENGTH);
+    const end = timeAt(car, lapNumber * LAP_LENGTH);
+    const finished = lapNumber * LAP_LENGTH <= car.stopAt;
+    return {
+      driverNumber: car.number,
+      lapNumber,
+      startTime: at(start),
+      duration: finished ? end - start : null,
+      isPitOutLap: false
+    };
+  })
+);
+
+export const laps = [...raceLaps, coolDownLap];
+
+export const drivers: Driver[] = [
+  { number: 1, code: 'AAA', name: 'Alice ALPHA', team: 'Red', colour: '#FF0000' },
+  { number: 2, code: 'BBB', name: 'Bob BRAVO', team: 'Red', colour: '#FF0000' },
+  { number: 3, code: 'CCC', name: 'Cat CHARLIE', team: 'Blue', colour: null }
+].map(d => ({
+  sessionKey: 1,
+  driverNumber: d.number,
+  code: d.code,
+  fullName: d.name,
+  lastName: null,
+  broadcastName: d.code,
+  teamName: d.team,
+  teamColour: d.colour
+}));
+
+export const positions: PositionChange[] = [
+  { time: at(-3600), driverNumber: 1, position: 1 },
+  { time: at(-3600), driverNumber: 2, position: 2 },
+  { time: at(-3600), driverNumber: 3, position: 3 },
+  // Car 2 stops; car 3 goes past
+  { time: at(45), driverNumber: 3, position: 2 },
+  { time: at(45), driverNumber: 2, position: 3 }
+];
+
+export const intervals: Interval[] = [
+  { time: at(5), driverNumber: 1, gapToLeader: 0, interval: 0 },
+  { time: at(5), driverNumber: 2, gapToLeader: 1.234, interval: 1.234 },
+  { time: at(5), driverNumber: 3, gapToLeader: null, interval: null },
+  { time: at(50), driverNumber: 3, gapToLeader: 30.04, interval: 30.04 },
+  { time: at(70), driverNumber: 3, gapToLeader: { laps: 1 }, interval: { laps: 1 } }
+];
+
+export const stints: Stint[] = [
+  { driverNumber: 1, stintNumber: 1, lapStart: 1, lapEnd: null, compound: 'medium' },
+  { driverNumber: 3, stintNumber: 1, lapStart: 1, lapEnd: 1, compound: 'soft' },
+  { driverNumber: 3, stintNumber: 2, lapStart: null, lapEnd: null, compound: 'hard' }
+];
+
+export const pits: PitStop[] = [
+  { time: at(40), driverNumber: 3, lapNumber: 1, laneDuration: 20.54 },
+  // Older sessions have no lane time: no PIT shown, and no reason to reject the race
+  { time: at(41), driverNumber: 1, lapNumber: 2, laneDuration: null }
+];
+
+const message = (seconds: number, fields: Partial<RaceControlMessage>): RaceControlMessage => ({
+  time: at(seconds),
+  category: 'Other',
+  flag: null,
+  scope: null,
+  message: '',
+  lapNumber: null,
+  driverNumber: null,
+  ...fields
+});
+
+export const raceControl: RaceControlMessage[] = [
+  message(-1800, { category: 'Flag', flag: 'GREEN', scope: 'Track', message: 'GREEN LIGHT' }),
+  message(20, { category: 'SafetyCar', message: 'VIRTUAL SAFETY CAR DEPLOYED' }),
+  message(30, { category: 'SafetyCar', message: 'VIRTUAL SAFETY CAR ENDING' }),
+  message(FINISH, {
+    category: 'Flag',
+    flag: 'CHEQUERED',
+    scope: 'Track',
+    message: 'CHEQUERED FLAG'
+  })
+];
+
+export const results: SessionResult[] = [
+  { driverNumber: 1, position: 1, laps: 3, dnf: false, duration: FINISH, gapToLeader: 0 },
+  { driverNumber: 3, position: 2, laps: 2, dnf: false, duration: null, gapToLeader: { laps: 1 } },
+  { driverNumber: 2, position: null, laps: 1, dnf: true, duration: null, gapToLeader: null }
+].map(result => ({ sessionKey: 1, points: 0, dns: false, dsq: false, ...result }));
+
+export const samplesOf = (driver: number) =>
+  location.filter(sample => sample.driverNumber === driver);
+export const lapsOf = (driver: number) => laps.filter(lap => lap.driverNumber === driver);
+export const resultOf = (driver: number) => results.find(r => r.driverNumber === driver);
+
+export const window = replayWindow({ laps, positions, sessionStart: at(-3600) });
+
+// From car 1's second lap, as the builder would pick it
+const outlineLap = lapsOf(1)[1];
+export const outline = buildOutline(samplesOf(1), {
+  startTime: outlineLap.startTime!,
+  duration: outlineLap.duration!
+});

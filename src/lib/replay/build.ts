@@ -1,0 +1,241 @@
+import { driverName, FALLBACK_TEAM_COLOUR } from '~/lib/season';
+import { TrackShape } from '~/lib/track';
+import { deltaEncode, toTenths } from './encode';
+import {
+  Driver,
+  Interval,
+  Lap,
+  PitStop,
+  PositionChange,
+  RaceControlMessage,
+  SessionResult,
+  Stint
+} from './inputs';
+import { trackStatusPeriods } from './trackStatus';
+import { FinishStatus, PositionQuality, ReplayDriver, ReplayTimeline } from './types';
+import { ReplayWindow } from './window';
+
+const GAP_STEP_MS = 4000;
+
+export interface ReplayInputs {
+  sessionKey: number;
+  window: ReplayWindow;
+  track: TrackShape;
+  drivers: Driver[];
+  laps: Lap[];
+  positions: PositionChange[];
+  intervals: Interval[];
+  stints: Stint[];
+  pits: PitStop[];
+  raceControl: RaceControlMessage[];
+  results: SessionResult[];
+  /* Metres once a second from t0 per car (from `driverProgress`), ending when it retires */
+  progress: Record<number, number[]>;
+  /* From `positionQuality` */
+  positionQuality: PositionQuality;
+}
+
+const groupByDriver = <T extends { driverNumber: number }>(rows: T[]) =>
+  Map.groupBy(rows, row => row.driverNumber);
+
+/*
+ * One entry per car (OpenF1 can list a driver twice). Teammates share a colour, so the team's
+ * higher car number gets a ring marker.
+ */
+const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
+  const sorted = [
+    ...new Map(drivers.map(driver => [driver.driverNumber, driver])).values()
+  ].toSorted((a, b) => a.driverNumber - b.driverNumber);
+  const teamsSeen = new Set<string>();
+  return sorted.map(driver => {
+    const team = driver.teamName ?? driver.code;
+    const marker = teamsSeen.has(team) ? 'ring' : 'solid';
+    teamsSeen.add(team);
+    return {
+      number: driver.driverNumber,
+      code: driver.code,
+      name: driverName(driver.fullName),
+      team: driver.teamName ?? '',
+      colour: driver.teamColour ?? FALLBACK_TEAM_COLOUR,
+      marker
+    };
+  });
+};
+
+/*
+ * Each lap's start (epoch ms), lap 1 first; a missing start is the previous start plus its time.
+ * Stops at the race's last lap: OpenF1 also lists the slow lap after the flag.
+ */
+const lapStarts = (
+  laps: Lap[],
+  { lightsOut, totalLaps }: { lightsOut: number; totalLaps: number }
+) => {
+  const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
+  const starts: number[] = [];
+  for (let number = 1; number <= totalLaps && byNumber.has(number); number++) {
+    const previous = byNumber.get(number - 1);
+    const start =
+      byNumber.get(number)!.startTime ??
+      (number === 1 ? lightsOut : undefined) ??
+      (previous?.duration != null ? starts[number - 2] + previous.duration * 1000 : undefined);
+    if (start === undefined) break;
+    starts.push(start);
+  }
+  return starts;
+};
+
+/* When a lap ended (epoch ms), if OpenF1 timed it */
+const lapEnd = (lap: Lap | undefined) =>
+  lap?.startTime != null && lap.duration != null ? lap.startTime + lap.duration * 1000 : undefined;
+
+/* The grid (each car's last position before lights out) at time 0, then every change */
+const positionEvents = (changes: PositionChange[], { t0, lightsOut }: ReplayWindow) => {
+  const sorted = changes.toSorted((a, b) => a.time - b.time);
+  const grid = new Map<number, number>();
+  sorted.filter(c => c.time < lightsOut).forEach(c => grid.set(c.driverNumber, c.position));
+  return [
+    ...[...grid]
+      .toSorted(([, a], [, b]) => a - b)
+      .map(([driver, position]): [number, number, number] => [0, driver, position]),
+    ...sorted
+      .filter(c => c.time >= lightsOut)
+      .map((c): [number, number, number] => [toTenths(c.time, t0), c.driverNumber, c.position])
+  ];
+};
+
+/* Stints with their lap range filled in where OpenF1 left it open */
+const replayStints = (stints: Stint[], totalLaps: number) =>
+  [...groupByDriver(stints)].flatMap(([driver, own]) => {
+    const sorted = own.toSorted((a, b) => a.stintNumber - b.stintNumber);
+    return sorted.map((stint, index): ReplayTimeline['stints'][number] => {
+      const before = sorted[index - 1];
+      const after = sorted[index + 1];
+      const lapStart = stint.lapStart ?? (before?.lapEnd != null ? before.lapEnd + 1 : 1);
+      const lapEnd = stint.lapEnd ?? (after?.lapStart != null ? after.lapStart - 1 : totalLaps);
+      return [driver, lapStart, lapEnd, stint.compound];
+    });
+  });
+
+/* Seconds → tenths; laps down → negative laps */
+const encodeGap = (gap: Interval['gapToLeader']) => {
+  if (gap === null) return null;
+  return typeof gap === 'number' ? Math.round(gap * 10) : -gap.laps;
+};
+
+/* Each car's gap to the leader every 4 s from t0 (the last value OpenF1 gave by then) */
+const gapGrid = (
+  intervals: Interval[],
+  { window, seriesEnd }: { window: ReplayWindow; seriesEnd: number }
+) => {
+  const rows = intervals.toSorted((a, b) => a.time - b.time);
+  const steps = Math.floor((window.end - window.t0) / GAP_STEP_MS) + 1;
+  const values: (number | null)[] = [];
+  let next = 0;
+  let current: number | null = null;
+  for (let step = 0; step < steps; step++) {
+    const time = window.t0 + step * GAP_STEP_MS;
+    while (next < rows.length && rows[next].time <= time)
+      current = encodeGap(rows[next++].gapToLeader);
+    values.push(time > seriesEnd ? null : current);
+  }
+  return values;
+};
+
+const finishStatus = (result: SessionResult): FinishStatus => {
+  if (result.dsq) return 'dsq';
+  if (result.dns) return 'dns';
+  if (result.dnf) return 'dnf';
+  return 'finished';
+};
+
+/*
+ * Steps 4 and 5: the tower data and the compact timeline the browser downloads. Times become
+ * tenths of a second from t0 and distances whole metres, delta-encoded.
+ */
+export const buildReplayTimeline = ({
+  sessionKey,
+  window,
+  track,
+  drivers,
+  laps,
+  positions,
+  intervals,
+  stints,
+  pits,
+  raceControl,
+  results,
+  progress,
+  positionQuality
+}: ReplayInputs): ReplayTimeline => {
+  const { t0 } = window;
+  const lapsByDriver = groupByDriver(laps);
+  const intervalsByDriver = groupByDriver(intervals);
+  const winner = results.find(result => result.position === 1);
+  // A result without a lap count from OpenF1 has `laps: 0`. Then count timed laps: OpenF1 also
+  // lists the slow lap after the flag, untimed
+  const totalLaps =
+    winner?.laps ||
+    Math.max(...laps.filter(lap => lap.duration !== null).map(lap => lap.lapNumber));
+  const { periods, chequered } = trackStatusPeriods(raceControl, window);
+  const replayDriverList = replayDrivers(drivers);
+  const numbers = replayDriverList.map(driver => driver.number);
+  // The last second each car has a position for
+  const seriesEnd = (driver: number) => t0 + ((progress[driver]?.length ?? 0) - 1) * 1000;
+  // Without a chequered flag message, the race ends when the winner finishes
+  const winnerFinish =
+    lapEnd(
+      lapsByDriver.get(winner?.driverNumber ?? -1)?.find(lap => lap.lapNumber === totalLaps)
+    ) ?? window.end;
+
+  return {
+    version: 1,
+    sessionKey,
+    t0: new Date(t0).toISOString(),
+    duration: Math.round((window.end - t0) / 1000),
+    lightsOut: Math.round((window.lightsOut - t0) / 1000),
+    totalLaps,
+    positionQuality,
+    track,
+    drivers: replayDriverList,
+    progress: Object.fromEntries(
+      numbers.map(driver => [driver, deltaEncode(progress[driver] ?? [])])
+    ),
+    laps: Object.fromEntries(
+      numbers.map(driver => [
+        driver,
+        lapStarts(lapsByDriver.get(driver) ?? [], {
+          lightsOut: window.lightsOut,
+          totalLaps
+        }).map(time => toTenths(time, t0))
+      ])
+    ),
+    positions: positionEvents(positions, window),
+    gaps: {
+      step: 40,
+      values: Object.fromEntries(
+        numbers.map(driver => [
+          driver,
+          gapGrid(intervalsByDriver.get(driver) ?? [], { window, seriesEnd: seriesEnd(driver) })
+        ])
+      )
+    },
+    stints: replayStints(stints, totalLaps),
+    pits: pits
+      .filter(pit => pit.laneDuration !== null && pit.time >= window.lightsOut)
+      .toSorted((a, b) => a.time - b.time)
+      .map(pit => [pit.driverNumber, toTenths(pit.time, t0), Math.round(pit.laneDuration! * 10)]),
+    trackStatus: periods.map(period => [
+      toTenths(period.from, t0),
+      toTenths(period.to, t0),
+      period.kind
+    ]),
+    chequered: toTenths(chequered ?? winnerFinish, t0),
+    classification: results
+      .toSorted((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
+      .map(result => ({
+        driver: result.driverNumber,
+        position: result.position,
+        status: finishStatus(result)
+      }))
+  };
+};

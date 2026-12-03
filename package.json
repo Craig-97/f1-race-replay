@@ -20,7 +20,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,mts,mjs}\"",
     "fix": "npm run format && npm run lint:fix",
     "typecheck": "next typegen && tsc --noEmit",
-    "shots": "tsx scripts/qa/shots.mts"
+    "shots": "tsx scripts/qa/shots.mts",
+    "data:circuits": "tsx --conditions=react-server scripts/data/circuits.mts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

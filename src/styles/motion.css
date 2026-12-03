@@ -1,0 +1,166 @@
+/*
+ * Easing curves, keyframes and the CSS entrances. Motion springs (JS) live in ~/constants/motion.
+ */
+@theme {
+  /* Strong ease-out for UI feedback (presses, colour changes) */
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  /*
+   * A critically damped spring sampled into linear(): the spec's page-entrance spring
+   * (bounce 0, visualDuration 0.45 s) over 0.6 s, so entrances can run before hydration
+   */
+  --ease-spring: linear(
+    0,
+    0.053,
+    0.169,
+    0.303,
+    0.434,
+    0.55,
+    0.648,
+    0.729,
+    0.793,
+    0.844,
+    0.883,
+    0.912,
+    0.935,
+    0.952,
+    0.965,
+    0.974,
+    0.981,
+    0.986,
+    0.99,
+    0.993,
+    0.995,
+    0.996,
+    0.997,
+    0.998,
+    1
+  );
+
+  /*
+   * A spring with a little overshoot (bounce 0.25, visualDuration 0.6 s) over 0.9 s: the
+   * podium cards rising into place
+   */
+  --ease-spring-bounce: linear(
+    0,
+    0.03,
+    0.104,
+    0.205,
+    0.318,
+    0.432,
+    0.541,
+    0.641,
+    0.728,
+    0.802,
+    0.864,
+    0.913,
+    0.951,
+    0.979,
+    1,
+    1.014,
+    1.022,
+    1.027,
+    1.028,
+    1.028,
+    1.026,
+    1.023,
+    1.02,
+    1.017,
+    1.014,
+    1.011,
+    1.008,
+    1.006,
+    1.004,
+    1.003,
+    1
+  );
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+}
+
+/*
+ * Page entrance (calendar heading, race hero, replay top bar). Plain CSS so it plays at first
+ * paint from the server HTML, without waiting for hydration. Children of `entrance` that are
+ * `entrance-item`s rise in turn, 60 ms apart; reduced motion fades them together in 0.2 s.
+ */
+@keyframes entrance-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes entrance-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility entrance {
+  --entrance-stagger: 60ms;
+
+  & > :nth-child(2) {
+    --entrance-index: 1;
+  }
+  & > :nth-child(3) {
+    --entrance-index: 2;
+  }
+  & > :nth-child(4) {
+    --entrance-index: 3;
+  }
+  & > :nth-child(5) {
+    --entrance-index: 4;
+  }
+  & > :nth-child(6) {
+    --entrance-index: 5;
+  }
+  & > :nth-child(n + 7) {
+    --entrance-index: 6;
+  }
+}
+
+@utility entrance-item {
+  animation: entrance-rise 0.6s var(--ease-spring) both;
+  animation-delay: calc(var(--entrance-index, 0) * var(--entrance-stagger, 60ms));
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: entrance-fade 0.2s ease-out both;
+  }
+}
+
+/*
+ * Race page podium: a card rises 40px into place with a little overshoot, before hydration.
+ * Set `--rise-delay` per card. Reduced motion: static.
+ */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@utility rise-in {
+  animation: rise-in 0.9s var(--ease-spring-bounce) both;
+  animation-delay: var(--rise-delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* Classification rows: a short fade, delayed by `--fade-delay`. Reduced motion: static. */
+@utility fade-in {
+  animation: entrance-fade 0.25s ease-out both;
+  animation-delay: var(--fade-delay, 0s);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

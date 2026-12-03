@@ -1,0 +1,100 @@
+'use client';
+
+import Link from 'next/link';
+import { motion } from 'motion/react';
+import { CircuitOutline } from '~/components/ui';
+import { ROUTES } from '~/constants';
+import { useScrollReveal } from '~/hooks';
+import { cn } from '~/lib/cn';
+import { formatLocalDate, Race } from '~/lib/season';
+import { CircuitOutline as CircuitShape } from '~/lib/track';
+import { RaceStatusBadge } from '../RaceStatusBadge';
+import { WinnerTag } from '../WinnerTag';
+import { CARD_HOVER, CARD_SURFACE, CARD_TEXT, MAX_COLUMNS, ROW_STAGGER } from './constants';
+
+const MotionLink = motion.create(Link);
+
+interface RaceCardProps {
+  race: Race;
+  // Undefined for a circuit not in circuits.json yet: the card shows no outline
+  outline?: CircuitShape;
+  // Place in the calendar, for the stagger along a row
+  index: number;
+}
+
+/*
+ * One round of the season. Finished races link to their race page; the others say why not.
+ * Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
+ * tints the circuit in the winner's team colour and sends a dot round it once.
+ */
+export const RaceCard = ({ race, outline, index }: RaceCardProps) => {
+  const { ref, opacity, y, draw } = useScrollReveal<HTMLLIElement>({
+    delay: (index % MAX_COLUMNS) * ROW_STAGGER
+  });
+  const { winner } = race;
+  const href = race.status === 'finished' && race.slug ? ROUTES.race(race.year, race.slug) : null;
+
+  const body = (
+    <>
+      {winner ? (
+        // The winner's team colour glows up from the bottom on hover / focus
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 ease-snap group-hover:opacity-100 group-focus-visible:opacity-100"
+          style={{
+            background: `radial-gradient(120% 70% at 50% 110%, color-mix(in srgb, ${winner.teamColour} 22%, transparent), transparent 70%)`
+          }}
+        />
+      ) : null}
+      <p className="relative flex items-baseline justify-between gap-3">
+        {race.round === null ? null : <span className="eyebrow">Round {race.round}</span>}
+        <span className={cn('num text-muted', CARD_TEXT.meta)}>
+          {formatLocalDate(race.localDate)}
+        </span>
+      </p>
+      <h2 className={cn('relative mt-3 text-balance', CARD_TEXT.title)}>{race.name}</h2>
+      <p className={cn('relative mt-1 text-pretty text-muted', CARD_TEXT.meta)}>
+        {race.circuit}, {race.country}
+      </p>
+      <div className="relative my-5 h-32">
+        {outline ? (
+          <CircuitOutline
+            outline={outline}
+            progress={draw}
+            teamColour={winner?.teamColour}
+            tint={href ? 'hover' : 'none'}
+            className="size-full overflow-visible"
+          />
+        ) : null}
+      </div>
+      <div className="relative mt-auto flex min-h-7 items-center">
+        {winner ? <WinnerTag winner={winner} /> : null}
+        {race.status === 'finished' ? null : <RaceStatusBadge status={race.status} />}
+      </div>
+    </>
+  );
+
+  return (
+    <motion.li ref={ref} style={{ opacity, y }}>
+      {href ? (
+        <MotionLink
+          href={href}
+          aria-label={`${race.name}, Round ${race.round}, winner ${winner?.code}`}
+          initial="rest"
+          animate="rest"
+          whileHover="active"
+          whileFocus="active"
+          variants={CARD_HOVER.variants}
+          transition={CARD_HOVER.transition}
+          className={cn(
+            CARD_SURFACE,
+            'group transition-colors duration-200 ease-snap hover:border-line-strong focus-visible:border-line-strong'
+          )}>
+          {body}
+        </MotionLink>
+      ) : (
+        <div className={cn(CARD_SURFACE, race.status === 'cancelled' && 'opacity-55')}>{body}</div>
+      )}
+    </motion.li>
+  );
+};

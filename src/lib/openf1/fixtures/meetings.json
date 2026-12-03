@@ -1,0 +1,42 @@
+[
+  {
+    "meeting_key": 1253,
+    "meeting_name": "Pre-Season Testing",
+    "meeting_official_name": "FORMULA 1 ARAMCO PRE-SEASON TESTING 2025",
+    "location": "Sakhir",
+    "country_key": 36,
+    "country_code": "BRN",
+    "country_name": "Bahrain",
+    "country_flag": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Flags%2016x9/bahrain-flag.png",
+    "circuit_key": 63,
+    "circuit_short_name": "Sakhir",
+    "circuit_type": "Permanent",
+    "circuit_info_url": "https://api.multiviewer.app/api/v1/circuits/63/2025",
+    "circuit_image": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Track%20icons%204x3/Bahrain%20carbon.png",
+    "gmt_offset": "03:00:00",
+    "date_start": "2025-02-26T07:00:00+00:00",
+    "date_end": "2025-02-28T16:00:00+00:00",
+    "year": 2025,
+    "is_cancelled": false
+  },
+  {
+    "meeting_key": 1276,
+    "meeting_name": "Abu Dhabi Grand Prix",
+    "meeting_official_name": "FORMULA 1 ETIHAD AIRWAYS ABU DHABI GRAND PRIX 2025",
+    "location": "Yas Island",
+    "country_key": 21,
+    "country_code": "UAE",
+    "country_name": "United Arab Emirates",
+    "country_flag": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Flags%2016x9/united-arab-emirates-flag.png",
+    "circuit_key": 70,
+    "circuit_short_name": "Yas Marina Circuit",
+    "circuit_type": "Permanent",
+    "circuit_info_url": "https://api.multiviewer.app/api/v1/circuits/70/2025",
+    "circuit_image": "https://media.formula1.com/content/dam/fom-website/2018-redesign-assets/Track%20icons%204x3/Abu Dhabi%20carbon.png",
+    "gmt_offset": "04:00:00",
+    "date_start": "2025-12-05T09:30:00+00:00",
+    "date_end": "2025-12-07T15:00:00+00:00",
+    "year": 2025,
+    "is_cancelled": false
+  }
+]

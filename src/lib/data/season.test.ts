@@ -1,0 +1,185 @@
+// @vitest-environment node
+import { cacheLife, cacheTag } from 'next/cache';
+import { getDrivers, getMeetings, getSessionResults, getSessions, Session } from '~/lib/openf1';
+import { getLatestRace, getRace, getRaceBySessionKey, getSeason, getSeasonYears } from './season';
+
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+vi.mock('~/lib/openf1', () => ({
+  getSessions: vi.fn(),
+  getMeetings: vi.fn(),
+  getSessionResults: vi.fn(),
+  getDrivers: vi.fn()
+}));
+
+const hours = (n: number) => n * 60 * 60 * 1000;
+const now = Date.parse('2026-12-02T12:00:00Z');
+
+const race = (sessionKey: number, endTime: number): Session => ({
+  sessionKey,
+  meetingKey: sessionKey,
+  circuitKey: 1,
+  circuitShortName: 'Circuit',
+  countryName: 'Country',
+  countryCode: 'CTY',
+  location: `Town ${sessionKey}`,
+  startTime: endTime - hours(2),
+  endTime,
+  gmtOffset: '00:00:00',
+  isCancelled: false
+});
+
+/* OpenF1 by year: sessions, and the session keys that have a P1 result */
+const seasons: Record<number, { sessions: Session[]; winners: number[] }> = {
+  2025: {
+    sessions: [
+      race(9850, Date.parse('2025-11-30T18:00:00Z')),
+      race(9839, Date.parse('2025-12-07T15:00:00Z'))
+    ],
+    winners: [9850, 9839]
+  },
+  2026: {
+    sessions: [
+      race(11428, Date.parse('2026-11-29T18:00:00Z')),
+      // Ended 4 h ago, but OpenF1 has no result yet
+      race(11430, now - hours(4)),
+      race(11436, Date.parse('2026-12-06T15:00:00Z'))
+    ],
+    winners: [11428]
+  }
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(now);
+  vi.clearAllMocks();
+  vi.mocked(getSessions).mockImplementation(async ({ year }) => seasons[year]?.sessions ?? []);
+  vi.mocked(getMeetings).mockImplementation(async ({ year }) =>
+    (seasons[year]?.sessions ?? []).map(s => ({
+      meetingKey: s.meetingKey,
+      meetingName: `Race ${s.sessionKey} Grand Prix`,
+      location: s.location,
+      countryName: s.countryName,
+      circuitShortName: s.circuitShortName
+    }))
+  );
+  vi.mocked(getSessionResults).mockImplementation(async ({ sessionKey }) =>
+    [sessionKey]
+      .flat()
+      .filter(key => Object.values(seasons).some(season => season.winners.includes(key)))
+      .map(key => ({
+        sessionKey: key,
+        position: 1,
+        driverNumber: 1,
+        laps: 58,
+        points: 25,
+        dnf: false,
+        dns: false,
+        dsq: false,
+        duration: 5000,
+        gapToLeader: 0
+      }))
+  );
+  vi.mocked(getDrivers).mockResolvedValue([]);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('getSeason', () => {
+  it('asks for P1 results and drivers of ended races only', async () => {
+    await getSeason(2026);
+
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+    expect(getSessionResults).toHaveBeenCalledWith({ sessionKey: [11428, 11430], position: 1 });
+    expect(getDrivers).toHaveBeenCalledWith({ sessionKey: [11428, 11430] });
+  });
+
+  it('caches a live season for hours, tagged by year', async () => {
+    const races = await getSeason(2026);
+
+    expect(races.map(r => r.status)).toEqual(['finished', 'pending', 'upcoming']);
+    expect(cacheLife).toHaveBeenCalledWith('hours');
+    expect(cacheTag).toHaveBeenCalledWith('season-2026');
+  });
+
+  it('caches a season for good once every race is finished or cancelled', async () => {
+    await getSeason(2025);
+
+    expect(cacheLife).toHaveBeenCalledWith('max');
+  });
+
+  it('returns no races without asking OpenF1 for years outside 2023 to now', async () => {
+    await expect(getSeason(2022)).resolves.toEqual([]);
+    await expect(getSeason(2027)).resolves.toEqual([]);
+    expect(getSessions).not.toHaveBeenCalled();
+    expect(cacheLife).toHaveBeenCalledWith('hours');
+  });
+});
+
+describe('getSeasonYears', () => {
+  it('lists 2023 to the current year, keeping years with races', async () => {
+    await expect(getSeasonYears()).resolves.toEqual([2025, 2026]);
+    expect(cacheLife).toHaveBeenCalledWith('days');
+  });
+});
+
+describe('getLatestRace', () => {
+  it('skips a race without a result and picks the latest finished one', async () => {
+    await expect(getLatestRace()).resolves.toMatchObject({ sessionKey: 11428, slug: 'race-11428' });
+    expect(cacheLife).toHaveBeenCalledWith('hours');
+    expect(cacheTag).toHaveBeenCalledWith('latest-race');
+  });
+
+  it('falls back to last season before this season has a finished race', async () => {
+    vi.setSystemTime(Date.parse('2026-01-15T12:00:00Z'));
+
+    await expect(getLatestRace()).resolves.toMatchObject({ sessionKey: 9839, year: 2025 });
+  });
+});
+
+describe('getRace', () => {
+  it('finds a finished race by slug and caches it for good', async () => {
+    await expect(getRace(2026, 'race-11428')).resolves.toMatchObject({ status: 'finished' });
+    expect(cacheLife).toHaveBeenLastCalledWith('max');
+  });
+
+  it('caches a race that can still change for hours', async () => {
+    await expect(getRace(2026, 'race-11436')).resolves.toMatchObject({ status: 'upcoming' });
+    expect(cacheLife).toHaveBeenLastCalledWith('hours');
+  });
+
+  it('is null for an unknown slug', async () => {
+    await expect(getRace(2026, 'nowhere')).resolves.toBeNull();
+  });
+});
+
+describe('getRaceBySessionKey', () => {
+  it('finds a race in this season without asking about older ones', async () => {
+    await expect(getRaceBySessionKey(11428)).resolves.toMatchObject({
+      year: 2026,
+      slug: 'race-11428'
+    });
+    expect(getSessions).toHaveBeenCalledTimes(1);
+    expect(cacheLife).toHaveBeenLastCalledWith('max');
+    expect(cacheTag).toHaveBeenCalledWith('season-2026');
+  });
+
+  it('keeps an older season’s finished race for good', async () => {
+    await expect(getRaceBySessionKey(9850)).resolves.toMatchObject({ year: 2025 });
+    expect(cacheLife).toHaveBeenLastCalledWith('max');
+  });
+
+  it('rechecks a race that isn’t finished after a minute', async () => {
+    await expect(getRaceBySessionKey(11430)).resolves.toMatchObject({ status: 'pending' });
+    expect(cacheLife).toHaveBeenLastCalledWith('minutes');
+  });
+
+  it('is null for an unknown key, searching only 2023 to now', async () => {
+    await expect(getRaceBySessionKey(99)).resolves.toBeNull();
+    expect(vi.mocked(getSessions).mock.calls.map(([{ year }]) => year)).toEqual([
+      2026, 2025, 2024, 2023
+    ]);
+    expect(cacheLife).toHaveBeenLastCalledWith('minutes');
+  });
+});

@@ -53,6 +53,9 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   that matches the final layout (no layout shift).
 - No `Date.now()`, `Math.random()` or `new Date()` during render without `connection()` or
   `'use cache'`; the dev overlay flags it.
+- Data the page needs is loaded in Server Components. The browser only fetches our own route
+  handlers (the replay timeline), through TanStack Query (`useQuery` with shared query options);
+  never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
 - Before using a Next.js API, read its page in `node_modules/next/dist/docs/` (see AGENTS.md).
@@ -62,10 +65,26 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Import from `motion/react` in client components (`motion/react-client` for `motion.*`
   elements in a server component). Never install `framer-motion` alongside it.
 - Animate `transform` and `opacity` only; layout changes go through `layout` / `layoutId`.
+- Exception: Motion's `pathLength` may draw small SVG outlines (cards, race hero, loader); nothing
+  else animates stroke or layout properties.
 - The root wraps the app in `<MotionConfig reducedMotion="user">`; anything Motion doesn't
   cover (CSS keyframes, canvas playback) checks `useReducedMotion` itself.
 - Springs for things that move (`type: 'spring'`, set `bounce` and `visualDuration`), short
   ease-out tweens for fades. Entrances never use `ease-in`.
+
+## Styles
+
+- `src/styles/index.css` is the entry point only: `@import 'tailwindcss'` and the partials below,
+  in that order. Prettier's class sorting reads it (`tailwindStylesheet`).
+- `tokens.css`: the `@theme` design tokens (colours, fonts; add radii or breakpoints here).
+- `base.css`: `@layer base` element defaults (page colours and grid, focus ring, reduced motion).
+- `utilities.css`: shared `@utility` classes (`num`, `eyebrow`, `panel`, `page-container`,
+  `focus-ring`, `focus-ring-inset`).
+- `motion.css`: easing tokens, keyframes and CSS animation utilities (`entrance`, `rise-in`,
+  `fade-in`: anything that plays on load, so it doesn't wait for hydration). Motion springs for
+  client components live in `~/constants/motion`.
+- One-off styling stays as Tailwind classes in the component. Variants shared between components
+  are typed helpers beside them (`buttonVariants`), not new global CSS.
 
 ## UX
 

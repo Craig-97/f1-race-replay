@@ -1,0 +1,67 @@
+[
+  {
+    "meeting_key": 1276,
+    "session_key": 9839,
+    "date": "2025-12-07T12:20:00+00:00",
+    "driver_number": null,
+    "lap_number": 1,
+    "category": "Flag",
+    "flag": "GREEN",
+    "scope": "Track",
+    "sector": null,
+    "qualifying_phase": null,
+    "message": "GREEN LIGHT - PIT EXIT OPEN"
+  },
+  {
+    "meeting_key": 1276,
+    "session_key": 9839,
+    "date": "2025-12-07T12:51:46+00:00",
+    "driver_number": null,
+    "lap_number": 1,
+    "category": "Flag",
+    "flag": "DOUBLE YELLOW",
+    "scope": "Sector",
+    "sector": 14,
+    "qualifying_phase": null,
+    "message": "DOUBLE YELLOW IN TRACK SECTOR 14"
+  },
+  {
+    "meeting_key": 1272,
+    "session_key": 9877,
+    "date": "2025-10-26T21:39:16+00:00",
+    "driver_number": null,
+    "lap_number": 70,
+    "category": "SafetyCar",
+    "flag": null,
+    "scope": null,
+    "sector": null,
+    "qualifying_phase": null,
+    "message": "VIRTUAL SAFETY CAR DEPLOYED"
+  },
+  {
+    "meeting_key": 1272,
+    "session_key": 9877,
+    "date": "2025-10-26T21:40:44+00:00",
+    "driver_number": null,
+    "lap_number": 71,
+    "category": "SafetyCar",
+    "flag": null,
+    "scope": null,
+    "sector": null,
+    "qualifying_phase": null,
+    "message": "VIRTUAL SAFETY CAR ENDING"
+  },
+  {
+    "meeting_key": 1276,
+    "session_key": 9839,
+    "date": "2025-12-07T14:29:35+00:00",
+    "driver_number": null,
+    "lap_number": 58,
+    "category": "Flag",
+    "flag": "CHEQUERED",
+    "scope": "Track",
+    "sector": null,
+    "qualifying_phase": null,
+    "message": "CHEQUERED FLAG"
+  }
+]

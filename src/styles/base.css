@@ -1,0 +1,53 @@
+/* Element defaults: page colours and the carbon grid, the focus ring, reduced motion */
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  /*
+   * The carbon grid: hairlines every 32px at 4%, fading out down the page, plus a faint cool
+   * glow from the top, like a studio set behind the graphics. Fixed, so it doesn't repaint on
+   * scroll.
+   */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 50% 0%, rgb(255 255 255 / 0.06), transparent 70%),
+      linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
+    background-position: center top;
+    mask-image: linear-gradient(to bottom, black 0%, rgb(0 0 0 / 0.35) 70%, rgb(0 0 0 / 0.2));
+  }
+
+  ::selection {
+    background-color: rgb(255 255 255 / 0.2);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
+
+  /* CSS animations handle reduced motion themselves (entrance-item fades, shimmer hides) */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s !important;
+    }
+  }
+}
