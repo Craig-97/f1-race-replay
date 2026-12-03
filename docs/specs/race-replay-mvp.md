@@ -820,3 +820,8 @@ Answers to the open questions (2 Dec 2026):
   the replay timeline (retries, loading states, reuse between races, hover prefetch). Server
   data stays in Server Components with `'use cache'`; no TanStack Query for it, because moving
   that fetching to the client would lose the static shell, ISR and streaming.
+- **Outline orientation (3 Dec 2026):** familiar orientation. A per-circuit rotation/flip table
+  (keyed by `circuit_key`) turns each outline to match its usual broadcast map, applied in one
+  place in `src/lib/track` so `circuits.json`, race pages and the replay map agree. Checked by
+  regenerating `circuits.json` and reviewing a rendered contact sheet of all circuits. Circuits
+  not in the table keep the principal-axis fit.
