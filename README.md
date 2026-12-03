@@ -1,12 +1,115 @@
 # F1 Race Replay
 
-Rewatch Formula 1 races as live telemetry: every car on a track map drawn from real position
-data, a broadcast-style timing tower, tyre strategy and gaps, with playback and scrubbing.
+Rewatch any Formula 1 Grand Prix since 2023 as live timing: every car moving round a track map
+drawn from real position data, a broadcast-style timing tower that reshuffles as overtakes
+happen, tyres, gaps, Safety Car periods, and playback with speed control and a scrubber.
 
-Built with Next.js 16 (App Router, Cache Components, React Compiler), Motion and Tailwind CSS,
-using data from [OpenF1](https://openf1.org).
+**[Watch the latest race](https://f1-race-replay-xi.vercel.app/races/latest/replay)** ·
+[Home](https://f1-race-replay-xi.vercel.app)
 
-> Work in progress.
+Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, Tailwind CSS 4,
+Motion, Zustand and TanStack Query, using data from [OpenF1](https://openf1.org). No database
+and no API keys: everything is fetched from OpenF1 and cached by Next.js.
+
+## Features
+
+- **Season calendar** for 2023 to the current season, with a card per round, the winner, and the
+  circuit outline drawing itself as the card scrolls in.
+- **Race page** with the podium and full classification.
+- **Replay player**:
+  - Track map with every car in its team colour, placed on the drawn racing line.
+  - Timing tower: position, interval or gap to the leader, tyre compound, PIT and OUT. Rows
+    slide to their new places when the order changes.
+  - Lap counter, race clock, and a track status chip (Green, Safety Car, Virtual Safety Car, Red
+    flag, Chequered flag).
+  - Play/pause, six speeds (1× to 60×), and a scrubber with a tick per lap and coloured bands
+    for Safety Car, VSC and red-flag periods.
+  - Hover, focus or click a driver in the tower to pick out their car on the map.
+  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`.
+- Works at 375px wide. Every control works by keyboard, and reduced motion is respected.
+
+## How it's rendered
+
+Every route uses Cache Components: a static shell is sent straight away, cached data
+(`'use cache'` with `cacheLife`) fills it in, and anything that waits on the URL streams in
+behind `<Suspense>` with a skeleton the same shape as the content.
+
+| Route                         | How it's rendered                                                                                                                                                                                                                                                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                           | Fully static: the latest-race hero and the current season's calendar are cached data, so the whole page is in the build. It refreshes hourly without a redeploy.                                                                                                                                                    |
+| `/races/[year]`               | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                      |
+| `/races/[year]/[slug]`        | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                       |
+| `/races/[year]/[slug]/replay` | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the page starts that download with `preload()` so it doesn't wait for hydration.                                                                                                    |
+| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. The latest race's timeline is built during the build; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet. |
+| `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race when the hourly lookup refreshes: about 3–5 hours after the chequered flag (a race counts as finished 3 hours after it ends, once OpenF1 has its result).               |
+| `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                  |
+
+Why the timeline comes from a route handler, not page props: at about 450 KB it would bloat every
+page payload and prefetch. As a separate URL it is cached once for everyone and fetched only by
+the player.
+
+A first build can fail when OpenF1 is busy. The route then returns an error that is never stored
+(a 500, or a 503 when the route is rendered on demand), and the player retries it 3 times over
+about 2 minutes before showing **Try again**. A 404 or 409 is never retried.
+
+## The replay data pipeline
+
+OpenF1 gives raw car positions at about 3.7 Hz with noisy timestamps, about 2.5 MB per car per
+race. The server turns that into one small timeline per race (`src/lib/data/assembleTimeline.ts`,
+pure helpers in `src/lib/replay` and `src/lib/track`):
+
+1. **Fetch.** Laps, positions, intervals, stints, pit stops, race control and results, then
+   location for the race window only, 5 drivers per request. About 13 OpenF1 requests per race.
+2. **Project.** The track outline comes from the quickest lap with good data, resampled every
+   5 m. Each car's position samples are projected onto it and unwrapped into distance covered
+   in the race. The search window around the last position stops cars jumping across hairpins
+   or crossovers like Suzuka's.
+3. **Anchor.** At the start of each lap the distance is pinned to exactly (lap − 1) × track
+   length, so cars line up with the official lap timing.
+4. **1 Hz.** The distance is smoothed, kept from ever going backwards, and resampled to one
+   value a second.
+5. **Encode.** Plain JSON with whole numbers: distances delta-encoded in metres, times and gaps
+   in tenths of a second. A version field lets the player reject an old shape.
+
+Sizes from real races: 2026 Qatar is 445 KB of JSON and about 132 KB gzipped; 2025 Mexico City
+is 460 KB and 137 KB. Only timelines that pass a completeness check are cached.
+
+In the browser, a car's position at any moment comes from monotone cubic interpolation of the 1
+Hz series (smooth, never runs backwards), placed on the 5 m outline. So cars stay on the drawn
+line through corners, even though the timeline holds one sample a second.
+
+## The player's state
+
+Each kind of state lives where it changes at its own rate:
+
+- **TanStack Query** loads the timeline (`useReplayTimeline`). It decodes it once into typed
+  arrays, keeps it for 10 minutes after you leave the page, and owns the retry policy above.
+- **A Motion value** holds replay time. One `requestAnimationFrame` loop (`useReplayClock`)
+  moves it on by frame time × speed. Car markers, the scrubber's playhead and the race clock
+  are transforms of it, so playback re-renders nothing in React per frame.
+- **Zustand** holds everything the controls change: playing, speed, gap mode, the highlighted
+  and pinned driver, and the tower view. The store is created per page (keyed by race), never
+  at module level. The frame loop hands it a new tower view 4 times a second, and the store only
+  updates when something visible changed.
+
+Next.js keeps a visited page alive but hidden (React `<Activity>`). Leaving a replay resets its
+store and stops the clock, so coming back opens it paused on the grid. The keyboard shortcuts
+only listen while the page is shown.
+
+## OpenF1 call budget
+
+OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go through one client
+(`src/lib/openf1`) that runs at most 3 at once, starts them at least 350 ms apart, keeps to 30
+in any minute, and retries 429s and server errors with backoff. Raw responses are never cached,
+only the processed results.
+
+- **Build:** about 4 requests per season for the calendars, plus about 13 to build the latest
+  race's replay. `experimental.cpus: 1` in `next.config.ts` keeps the build to one worker, so
+  there is one throttle and one budget.
+- **At runtime:** about 13 requests for each race replayed for the first time, which takes about
+  14–23 seconds on its own (longer when several first builds share the budget). After that the
+  replay is served from cache. The current season's data refreshes at most hourly and past
+  seasons' daily, and only when someone visits.
 
 ## Getting started
 
@@ -19,16 +122,17 @@ npm run dev        # http://localhost:3000
 
 ## Scripts
 
-| Script                 | What it does                                            |
-| ---------------------- | ------------------------------------------------------- |
-| `npm run dev`          | Development server on port 3000                         |
-| `npm run build`        | Production build (also checks prerendering and caching) |
-| `npm run start`        | Serves the production build                             |
-| `npm test`             | Vitest in watch mode (`npx vitest run` for one run)     |
-| `npm run typecheck`    | Generates route types, then `tsc --noEmit`              |
-| `npm run lint`         | ESLint                                                  |
-| `npm run format:check` | Prettier                                                |
-| `npm run shots`        | Screenshots for visual QA (`scripts/qa/shots.mts`)      |
+| Script                  | What it does                                                        |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm run dev`           | Development server on port 3000                                     |
+| `npm run build`         | Production build (also checks prerendering and caching)             |
+| `npm run start`         | Serves the production build                                         |
+| `npm test`              | Vitest in watch mode (`npx vitest run` for one run)                 |
+| `npm run typecheck`     | Generates route types, then `tsc --noEmit`                          |
+| `npm run lint`          | ESLint                                                              |
+| `npm run format:check`  | Prettier                                                            |
+| `npm run shots`         | Screenshots for visual QA (`scripts/qa/shots.mts`)                  |
+| `npm run data:circuits` | Rebuilds the calendar's circuit outlines (`src/data/circuits.json`) |
 
 ## Disclaimer
 
