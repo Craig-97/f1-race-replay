@@ -118,20 +118,26 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
 
 - Made in `src/lib/audio/` with the Web Audio API. Nothing is sampled or copied from broadcast or
   official audio, and no audio files ship.
-  - **Beep** (each light coming on): a 740 Hz triangle tone, 5 ms attack, exponential decay over
-    140 ms.
-  - **Engine rev** (from the gantry entering to lights out): a sawtooth at `f` plus a square at
-    `f / 2`, through a soft-clip `WaveShaperNode` and a low-pass `BiquadFilterNode` (cutoff
-    `2.5 × f`), with an 18 Hz tremolo (depth 0.15). `f` and its gain follow
-    `revLevelAt(timing, t)`, which goes 0 → 1 from `F − 0.6` to `L` with an ease-in curve:
-    `f = 55 + 135 × level` Hz, gain `0.5 × level`. These are set every clock change with
-    `setTargetAtTime` (time constant 0.08 s), so the rev follows pauses, seeks and speed changes
-    by itself.
-  - **Launch** (at lights out): a new voice of its own. Pitch jumps from 190 to 260 Hz over
-    0.25 s, then falls to 120 Hz over 1.6 s while its gain fades to 0. With it comes a 0.6 s
-    white-noise burst through a 800 Hz band-pass. It plays in wall time. At that moment the
-    engine-rev voice drops to 0.
-  - Master gain 0.35. Muting ramps it to 0 over 80 ms; unmuting ramps it back.
+  - **Beep** (each light coming on): a soft, rounded tone, not a beep: a 360 Hz sine plus a
+    quieter 180 Hz sine (40% level) through a 900 Hz low-pass, 10 ms attack, exponential decay
+    to silence over 0.18 s, at a peak gain of 0.28 (well under the rev's 0.5).
+  - **Engine rev** (from the gantry entering to lights out): two detuned sawtooths at `f`
+    (0 and +17 cents) plus a square at `f / 2` (−8 cents), through a soft-clip `WaveShaperNode`
+    and a low-pass `BiquadFilterNode` (cutoff `2.5 × f`), with a low rumble (looping white noise
+    through a 400 Hz low-pass, gain 0.3) added under them and an 18 Hz tremolo (depth 0.15) over
+    the lot. `f` and its gain follow `revLevelAt(timing, t)`, which goes 0 → 1 from `F − 0.6` to
+    `L` with an ease-in curve: `f = 55 + 135 × level` Hz, gain `0.5 × level`. These are set
+    every clock change with `setTargetAtTime` (time constant 0.08 s), so the rev follows pauses,
+    seeks and speed changes by itself.
+  - **Launch** (at lights out): an engine roar off the line, 1.3 s, fading out smoothly. Five
+    detuned voices (three sawtooths at −14, +11 and +26 cents, two squares an octave down at −6
+    and +9 cents) through the soft clip and a low-pass. The pitch climbs fast (75 → 215 Hz in
+    0.35 s), steps down at one upshift (165 Hz at 0.45 s), climbs again (245 Hz at 0.95 s) and
+    eases to 190 Hz, while the low-pass opens (350 Hz → 1.4 kHz, back to 900 Hz at the upshift,
+    2 kHz, then 600 Hz). Under it, a low rumble (noise through a 400 Hz low-pass, gain 0.5) and
+    a faint wheelspin hiss (noise through a 2.5 kHz band-pass, gain 0.06, 0.3 s, soft attack).
+    It plays in wall time, and a pause waits for it to finish before the context is suspended.
+    At that moment the engine-rev voice drops to 0.  - Master gain 0.35. Muting ramps it to 0 over 80 ms; unmuting ramps it back.
 - **When it is audible:** sound on (not muted) **and** speed 1× or 2× **and** `playing` **and**
   not `scrubbing`. If any of these stops being true, the rev fades out within 0.1 s. A launch
   voice that has already started keeps going unless the visitor mutes.
@@ -143,7 +149,7 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
   Play or turns sound on (`playing` false → true, or muted → unmuted). The store and preference
   subscriptions run synchronously inside that click or keydown, so the browser treats the
   context as user-started. Later Play presses call `resume()`. While paused the context is
-  suspended, and it is closed on unmount (`useResetReplayOnHide` already runs on hide). Nothing
+  suspended, and once the replay plays on past the start (the gantry has left) it is suspended too, until the clock goes back before it. It is closed on unmount (`useResetReplayOnHide` already runs on hide). Nothing
   is ever created on page load.
 - Reduced motion doesn't change the sound.
 
@@ -328,9 +334,11 @@ inside the replay time it stands for. Put this in a small helper beside the comp
 - **AC20** `npm run typecheck`, `lint`, `format:check`, `npx vitest run` and `npm run build` pass.
 - **AC21** A pit stop shows PIT from `exit − lane time` through the exit time, and not after it
   (decode and tower tests); a timeline built before this fix is corrected with no rebuild.
-- **AC22** At 1920×911 and 1920×947 the tower has no scrollbar with 20 or 22 cars: the tower
-  column starts at the top beside the header, and rows are between 28px and 36px, all the same
-  height, and stay that height while rows reorder. (Only if 28px rows still don't fit, at about
+- **AC22** At 1920×911 and 1920×947 the tower has no scrollbar with 20 or 22 cars (shortcuts
+  closed): the tower column starts at the top beside the header and its bottom edge lines up with
+  the controls bar's bottom edge (the shortcuts row sits under both), and rows are between 28px
+  and 36px, all the same height, and stay that height while rows reorder. Opening the shortcuts
+  grows the bottom row, so the map and the tower shrink together and stay aligned. (Only if 28px rows still don't fit, at about
   1024×768, does it scroll.)
 - **AC23** At 375px the layout is unchanged: one column, 36px rows, no horizontal overflow. The
   skeleton and the loaded player have the same tower layout, so nothing shifts when they swap.

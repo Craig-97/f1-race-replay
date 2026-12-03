@@ -199,6 +199,20 @@ describe('useStartSounds', () => {
     expect(FakeAudioContext.instances).toHaveLength(0);
   });
 
+  it('suspends the context once the start is over while playing, and wakes it if the replay goes back', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+    });
+    for (let time = 0.25; time <= 11.5; time += 0.25) advance(time);
+    act(() => vi.advanceTimersByTime(3000));
+    expect(context().state).toBe('suspended');
+
+    act(() => store.getState().seek(5));
+    expect(context().state).toBe('running');
+  });
+
   it('closes the context on unmount', () => {
     const { store, unmount } = setup();
     act(() => store.getState().play());

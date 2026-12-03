@@ -32,9 +32,9 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
 - **Replay player**:
   - Track map with every car in its team colour, placed on the drawn racing line.
   - Timing tower: position, interval or gap to the leader, tyre compound, PIT and OUT. Rows
-    slide to their new places when the order changes. On desktop the tower runs the full height
-    beside the top bar and its rows shrink (36px down to 28px) so a full grid fits without
-    scrolling.
+    slide to their new places when the order changes. On desktop the tower runs beside the top bar,
+    map and controls, ending level with the controls bar, and its rows shrink (36px down to
+    28px) so a full grid fits without scrolling.
   - Lap counter, race clock, and a track status chip (Green, Safety Car, Virtual Safety Car, Red
     flag, Chequered flag).
   - Play/pause, six speeds (1× to 60×), and a scrubber with a tick per lap and coloured bands

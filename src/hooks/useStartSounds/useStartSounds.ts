@@ -24,6 +24,8 @@ export const useStartSounds = () => {
     const audio = createStartAudio();
     let muted = getSoundSnapshot() === 'off';
     let previous = clock.get();
+    /* The start is over and the context is suspended while the replay plays on */
+    let idle = false;
     audio.setMuted(muted);
 
     const audible = ({ playing, scrubbing, speed }: ReplayState) =>
@@ -43,10 +45,23 @@ export const useStartSounds = () => {
         }
       }
       followRev();
+
+      // Nothing more to play once the gantry has left, so stop the audio processing
+      const playing = store.getState().playing;
+      if (playing && !idle && time >= timing.leave) {
+        idle = true;
+        audio.suspend();
+      } else if (idle && time < timing.leave) {
+        idle = false;
+        if (playing) audio.unlock();
+      }
     };
 
     const onStore = (state: ReplayState, last: ReplayState) => {
-      if (state.playing && !last.playing) audio.unlock();
+      if (state.playing && !last.playing) {
+        idle = false;
+        audio.unlock();
+      }
       if (!state.playing && last.playing) audio.suspend();
       if (
         state.playing !== last.playing ||
