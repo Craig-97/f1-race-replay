@@ -4,12 +4,25 @@ Rewatch any Formula 1 Grand Prix since 2023 as live timing: every car moving rou
 drawn from real position data, a broadcast-style timing tower that reshuffles as overtakes
 happen, tyres, gaps, Safety Car periods, and playback with speed control and a scrubber.
 
-**[Watch the latest race](https://f1-race-replay-xi.vercel.app/races/latest/replay)** ·
-[Home](https://f1-race-replay-xi.vercel.app)
+**Live site: [f1-race-replay-xi.vercel.app](https://f1-race-replay-xi.vercel.app)** ·
+**[Watch the latest race](https://f1-race-replay-xi.vercel.app/races/latest/replay)**
+
+![The replay player: cars on the track map beside the timing tower during a Virtual Safety Car](docs/images/replay.png)
 
 Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, Tailwind CSS 4,
 Motion, Zustand and TanStack Query, using data from [OpenF1](https://openf1.org). No database
 and no API keys: everything is fetched from OpenF1 and cached by Next.js.
+
+## Screenshots
+
+| Season calendar                                                      | Race page                                                              |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Home page with the latest race and calendar](docs/images/home.png) | ![Race page with the circuit outline and podium](docs/images/race.png) |
+
+<p align="center">
+  <img src="docs/images/replay-mobile.png" width="300" alt="The replay on a phone">
+  <img src="docs/images/tower-mobile.png" width="300" alt="The timing tower on a phone, with the controls held at the top">
+</p>
 
 ## Features
 
