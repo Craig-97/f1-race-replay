@@ -84,6 +84,9 @@ Each kind of state lives where it changes at its own rate:
 
 - **TanStack Query** loads the timeline (`useReplayTimeline`). It decodes it once into typed
   arrays, keeps it for 10 minutes after you leave the page, and owns the retry policy above.
+  Pointing at, touching or focusing a **Watch replay** link prefetches it, so the player
+  usually opens with the timeline already in the cache. The prefetch makes the same `preload()`
+  as the replay page first, so the browser downloads the timeline only once.
 - **A Motion value** holds replay time. One `requestAnimationFrame` loop (`useReplayClock`)
   moves it on by frame time × speed. Car markers, the scrubber's playhead and the race clock
   are transforms of it, so playback re-renders nothing in React per frame.

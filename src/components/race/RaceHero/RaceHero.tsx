@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { PrefetchReplayLink } from '~/components/replay';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
@@ -47,12 +48,13 @@ export const RaceHero = ({ race, outline }: RaceHeroProps) => {
           </EntranceItem>
           <EntranceItem className="pt-2">
             {replaySlug ? (
-              <Link
+              <PrefetchReplayLink
+                sessionKey={race.sessionKey}
                 href={ROUTES.replay(race.year, replaySlug)}
                 className={buttonVariants({ variant: 'primary', size: 'lg' })}>
                 <PlayIcon />
                 Watch replay
-              </Link>
+              </PrefetchReplayLink>
             ) : (
               <p className="rounded-lg border border-line bg-panel px-4 py-3 text-pretty text-muted">
                 Replay available a few hours after the race.
