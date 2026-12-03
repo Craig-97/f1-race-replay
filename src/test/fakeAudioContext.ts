@@ -39,6 +39,8 @@ export class FakeNode {
   buffer: unknown = null;
   gain = new FakeParam();
   frequency = new FakeParam();
+  detune = new FakeParam();
+  loop = false;
   started = false;
   constructor(readonly kind: string) {}
   connect = () => undefined;

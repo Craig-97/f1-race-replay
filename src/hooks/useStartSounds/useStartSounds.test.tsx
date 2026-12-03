@@ -30,8 +30,12 @@ const setup = () => {
 };
 
 const context = () => FakeAudioContext.instances.at(-1)!;
-const beeps = () => context().oscillators('triangle').length;
-const launches = () => context().oscillators('sawtooth').length - 1; // minus the rev's carrier
+const beeps = () =>
+  context()
+    .oscillators('sine')
+    .filter(node => node.frequency.value === 360).length;
+/* Each launch makes two noise sources (rumble, wheelspin); the rev has one looping one */
+const launches = () => (context().nodes.filter(node => node.kind === 'source').length - 1) / 2;
 
 describe('useStartSounds', () => {
   beforeEach(() => {
@@ -120,7 +124,7 @@ describe('useStartSounds', () => {
       store.getState().play();
     });
     advance(6);
-    const rev = () => context().nodes.filter(node => node.kind === 'gain')[3].gain;
+    const rev = () => context().nodes.filter(node => node.kind === 'gain')[1].gain;
     expect(rev().target).toBeGreaterThan(0);
 
     act(() => store.getState().pause());
@@ -209,7 +213,7 @@ describe('useStartSounds', () => {
       store.getState().play();
     });
     advance(6);
-    const rev = () => context().nodes.filter(node => node.kind === 'gain')[3].gain;
+    const rev = () => context().nodes.filter(node => node.kind === 'gain')[1].gain;
     expect(rev().target).toBeGreaterThan(0);
 
     act(() => setSoundMuted(true));
