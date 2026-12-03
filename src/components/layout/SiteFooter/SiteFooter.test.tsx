@@ -12,4 +12,12 @@ describe('SiteFooter', () => {
       'https://openf1.org'
     );
   });
+
+  it('credits the author with a link to their GitHub', () => {
+    render(<SiteFooter />);
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Designed and built by Craig');
+    const github = screen.getByRole('link', { name: 'Craig on GitHub' });
+    expect(github).toHaveAttribute('href', 'https://github.com/Craig-97');
+    expect(github).toHaveAttribute('target', '_blank');
+  });
 });
