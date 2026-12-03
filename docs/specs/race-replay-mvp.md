@@ -854,3 +854,25 @@ Stage 5 (3 Dec 2026), from testing on real races:
 - The replay outline comes from the quickest lap with fresh data by any driver.
 - Long races (Monaco, São Paulo) are ~525 KB raw but under 160 KB gzipped; the gzipped target is
   the one that matters.
+
+Stage 6 (3 Dec 2026):
+
+- `ReplayResult` gains `'failed'` (OpenF1 errors or the 50 s cache-fill limit) → 503 with
+  `connection()` so it isn't cached; the client retries it. Incomplete data is a value cached for
+  a few minutes, then rechecked; a finished timeline is cached `max`.
+- `next.config.ts` sets `experimental.cpus: 1`: one build worker, so one OpenF1 throttle, so the
+  build stays inside 30 requests a minute and the latest replay prerenders (~17 s).
+- Orientation table: `src/lib/track/orientation.ts` (`MAP_ROTATION`, rotation only, values from
+  MultiViewer's published per-circuit map rotations). Madring (153) isn't in it and keeps the
+  principal-axis fit. Some viewBoxes are taller than wide; size outlines from `viewBox`.
+- The position-quality note shows on the replay page only: the race page can't know the quality
+  without building the timeline.
+- OpenF1 returned 422 under load on 5-driver location requests: retried like 5xx, and a batch
+  that fails twice is split into single-driver requests.
+- **Cold builds (user decision):** the player retries a 503 automatically (3 tries over ~2 min)
+  with "Lots of people are building replays right now. Retrying…", then **Try again** (stage 10,
+  PR 2). Plus a daily **Vercel Cron** (`vercel.json`, Hobby allows one daily job) that pre-builds
+  the newest finished races' replays by requesting our own `/api/replays/<key>` URLs one at a
+  time, newest first, inside `maxDuration` and the OpenF1 budget, so they land in the route's
+  response cache. The cron route checks `Authorization: Bearer ${CRON_SECRET}`; the user sets
+  `CRON_SECRET` in Vercel. Each deploy clears built replays until the next run.
