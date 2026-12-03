@@ -13,7 +13,7 @@ interface TimingLabel {
 
 /*
  * The row's timing column: PIT / OUT / DSQ; the leader's "Leader" (interval mode) or lap
- * (leader mode); otherwise the interval or the gap, a dash while there is none (on the grid)
+ * (leader mode); otherwise the interval or the gap, a dash when there is none
  */
 export const gapLabel = (
   row: TowerRow,
@@ -23,5 +23,6 @@ export const gapLabel = (
   if (row.position === 1)
     return { text: mode === 'interval' ? 'Leader' : `Lap ${lap}`, tag: false };
   const gap = formatGap(mode === 'interval' ? row.interval : row.gap);
-  return gap ? { text: gap, tag: false } : { text: '–', tag: false, spoken: 'No gap yet' };
+  if (gap) return { text: gap, tag: false };
+  return { text: '–', tag: false, spoken: mode === 'interval' ? 'No interval' : 'No gap' };
 };

@@ -101,6 +101,24 @@ describe('Scrubber', () => {
     await waitFor(() => expect(playhead.style.transform).toBe('translateX(75%)'));
   });
 
+  it.each(['contextMenu', 'blur'] as const)('lets go when the release is lost to %s', type => {
+    const { store } = renderScrubber();
+    act(() => store.getState().play());
+    fireEvent.pointerDown(slider(), { button: 0 });
+
+    fireEvent[type](window);
+
+    expect(store.getState().scrubbing).toBe(false);
+  });
+
+  it('does not take hold on Ctrl + click, which opens a menu', () => {
+    const { store } = renderScrubber();
+
+    fireEvent.pointerDown(slider(), { button: 0, ctrlKey: true });
+
+    expect(store.getState().scrubbing).toBe(false);
+  });
+
   it('holds the clock while the pointer holds it, and lets go on release', () => {
     const { store } = renderScrubber();
     act(() => store.getState().play());

@@ -58,6 +58,23 @@ describe('ReplayStoreProvider', () => {
     expect(seen.size).toBe(1);
   });
 
+  it('creates its store when the timeline arrives, and keeps it if a new one is passed', () => {
+    const seen = new Set<ReplayStore>();
+    const player = (loaded?: typeof timeline) => (
+      <ReplayStoreProvider timeline={loaded}>
+        {loaded ? <Speed label="Late" onStore={store => seen.add(store)} /> : <p>Loading</p>}
+      </ReplayStoreProvider>
+    );
+    const { rerender } = render(player());
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+
+    rerender(player(timeline));
+    rerender(player(decodeTimeline(sampleTimeline)));
+
+    expect(screen.getByText('Late: 10×')).toBeInTheDocument();
+    expect(seen.size).toBe(1);
+  });
+
   it('starts fresh when keyed by another race', () => {
     const seen: ReplayStore[] = [];
     const player = (sessionKey: number) => (

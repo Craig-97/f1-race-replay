@@ -11,8 +11,8 @@ const MAX_FRAME = 250;
 /*
  * Runs the replay: while the store says `playing` (and the scrubber isn't held), one
  * animation-frame loop moves the store's clock motion value on by the frame's time × `speed`,
- * and 4 times a second hands the tower's new view to `syncTower`. It never re-renders: it reads the store with `getState` and `subscribe`.
- * Playback pauses when the tab is hidden and stops at the end. Mount it once, under
+ * and 4 times a second hands the tower's new view to `syncTower`. It never re-renders: it reads
+ * the store with `getState` and `subscribe`. Playback pauses when the tab is hidden and stops at the end. Mount it once, under
  * `ReplayStoreProvider`.
  */
 export const useReplayClock = () => {

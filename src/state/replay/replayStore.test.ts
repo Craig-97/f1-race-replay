@@ -269,4 +269,36 @@ describe('createReplayStore', () => {
       expect(store.getState().jumped).toBe(false);
     });
   });
+
+  describe('scrubbing and the reported moment', () => {
+    it('reports the moment it was grabbed, and lets playback start again if never released', () => {
+      const { store, clock } = setup();
+      store.getState().play();
+      clock.set(42);
+
+      store.getState().grab();
+      expect(store.getState()).toMatchObject({ scrubbing: true, reported: { time: 42 } });
+
+      store.getState().play();
+      expect(store.getState().scrubbing).toBe(false);
+
+      store.getState().grab();
+      store.getState().restart();
+      expect(store.getState()).toMatchObject({ scrubbing: false, reported: { time: 0 } });
+    });
+
+    it('reports the end, the start again, and the grid after a reset', () => {
+      const { store } = setup();
+      store.getState().finish();
+      expect(store.getState().reported.time).toBe(timeline.duration);
+
+      store.getState().play();
+      expect(store.getState().reported.time).toBe(0);
+
+      store.getState().seek(55);
+      store.getState().grab();
+      store.getState().reset();
+      expect(store.getState()).toMatchObject({ scrubbing: false, reported: { time: 0 } });
+    });
+  });
 });

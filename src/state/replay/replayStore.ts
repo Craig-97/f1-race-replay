@@ -186,7 +186,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       ...opening(),
       play: () => {
         if (get().ended) jumpTo(0);
-        set({ playing: true });
+        set({ playing: true, scrubbing: false });
       },
       pause: () => settle({ playing: false }),
       toggle: () => (get().playing ? get().pause() : get().play()),
@@ -207,7 +207,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       unpin: () => set({ pinned: null }),
       restart: () => {
         jumpTo(0);
-        set({ playing: true });
+        set({ playing: true, scrubbing: false });
       },
       finish: () => {
         clock.set(timeline.duration);

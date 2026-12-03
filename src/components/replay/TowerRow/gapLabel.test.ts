@@ -43,11 +43,12 @@ describe('gapLabel', () => {
     );
   });
 
-  it('shows a dash, said in words, while the gap is unknown (on the grid)', () => {
+  it('shows a dash, said in words, while the interval is unknown', () => {
     expect(gapLabel(row({ interval: null }), { mode: 'interval', lap: 1 })).toEqual({
       text: '–',
       tag: false,
-      spoken: 'No gap yet'
+      spoken: 'No interval'
     });
+    expect(gapLabel(row({ gap: null }), { mode: 'leader', lap: 1 }).spoken).toBe('No gap');
   });
 });

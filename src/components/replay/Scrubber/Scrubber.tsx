@@ -34,17 +34,18 @@ export const Scrubber = () => {
   // A share of the playhead layer's own width, which is the track's
   const playhead = useTransform(clock, t => `${(t / duration) * 100}%`);
 
-  // The clock waits while the pointer holds the slider
+  // The clock waits while the pointer holds the slider. A release the page never hears about
+  // (a context menu or another window taking the pointer) must still let go.
   const startDrag = (event: PointerEvent) => {
-    if (event.button !== 0) return;
+    // Ctrl + click opens the context menu on macOS
+    if (event.button !== 0 || event.ctrlKey) return;
     grab();
+    const releases = ['pointerup', 'pointercancel', 'contextmenu', 'blur'] as const;
     const end = () => {
       release();
-      window.removeEventListener('pointerup', end);
-      window.removeEventListener('pointercancel', end);
+      for (const type of releases) window.removeEventListener(type, end);
     };
-    window.addEventListener('pointerup', end);
-    window.addEventListener('pointercancel', end);
+    for (const type of releases) window.addEventListener(type, end);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
