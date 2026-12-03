@@ -3,7 +3,6 @@ import {
   getDrivers,
   getIntervals,
   getLaps,
-  getLocation,
   getPitStops,
   getPositions,
   getRaceControl,
@@ -24,10 +23,7 @@ import {
   trackStatusPeriods
 } from '~/lib/replay';
 import { buildOutline } from '~/lib/track';
-
-// Drivers per location request: ~2.5 MB each, and far fewer requests against OpenF1's
-// 30-a-minute limit than one per driver
-const DRIVERS_PER_REQUEST = 5;
+import { getRaceLocation } from './raceLocation';
 
 type TimedLap = Lap & { startTime: number; duration: number };
 
@@ -52,11 +48,6 @@ const lapPositionRate = (samples: LocationSample[], lap: TimedLap) => {
   ).length;
   return distinct / lap.duration;
 };
-
-const chunk = <T>(items: T[], size: number) =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size)
-  );
 
 /*
  * Fetches a race from OpenF1 (~13 requests) and builds its replay timeline. Throws
@@ -94,17 +85,14 @@ export const assembleTimeline = async ({
   // All location first (~2.5 MB a car, in a few requests), so the outline can come from the
   // quickest lap with fresh data whoever drove it
   const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
-  const batches = await Promise.all(
-    chunk(numbers, DRIVERS_PER_REQUEST).map(driverNumbers =>
-      getLocation({
-        sessionKey,
-        driverNumber: driverNumbers,
-        // Only the replay's window: the formation lap and the drive to the grid aren't needed
-        time: { gte: new Date(window.t0), lte: new Date(window.end) }
-      })
-    )
-  );
-  const samplesByDriver = Map.groupBy(batches.flat(), sample => sample.driverNumber);
+  const location = await getRaceLocation({
+    sessionKey,
+    driverNumbers: numbers,
+    // Only the replay's window: the formation lap and the drive to the grid aren't needed
+    from: window.t0,
+    to: window.end
+  });
+  const samplesByDriver = Map.groupBy(location, sample => sample.driverNumber);
 
   const outlineLap = bestLaps(laps).find(
     lap => lapPositionRate(samplesByDriver.get(lap.driverNumber) ?? [], lap) >= MIN_POSITION_RATE

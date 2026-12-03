@@ -38,7 +38,8 @@ interface ClientOptions {
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
-const isRetryable = (status: number) => status === 429 || status >= 500;
+// OpenF1 also answers 422 to large requests while it's busy (the same request succeeds later)
+const isRetryable = (status: number) => status === 429 || status === 422 || status >= 500;
 
 /* Honours `Retry-After` (seconds or an HTTP date), otherwise backs off 1 s, 2 s, 4 s */
 const retryDelay = (retryAfter: string | null, attempt: number) => {
@@ -68,7 +69,7 @@ const isNoResults = (response: RawResponse) => {
 };
 
 /*
- * Builds an OpenF1 fetcher: throttled (shared by every call through it), retrying 429 and 5xx,
+ * Builds an OpenF1 fetcher: throttled (shared by every call through it), retrying 429, 422 and 5xx,
  * and parsing each endpoint's rows into our types. Tests create their own; the app uses
  * `openf1Fetch` below.
  */

@@ -66,6 +66,16 @@ describe('openf1Fetch', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('retries a 422, which OpenF1 sends for large requests while busy', async () => {
+    const { openf1Fetch, fetchMock } = setup();
+    fetchMock
+      .mockResolvedValueOnce(json({ detail: 'Unprocessable' }, { status: 422 }))
+      .mockResolvedValueOnce(json([]));
+
+    await expect(openf1Fetch('pit', { session_key: 9839 })).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('does not retry other client errors', async () => {
     const { openf1Fetch, fetchMock } = setup(json({ detail: 'Bad request' }, { status: 400 }));
 
