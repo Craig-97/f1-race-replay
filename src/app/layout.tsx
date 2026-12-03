@@ -1,8 +1,7 @@
 import { Metadata, Viewport } from 'next';
 import { Barlow_Semi_Condensed, Geist, Geist_Mono } from 'next/font/google';
 import { SiteFooter, SiteHeader } from '~/components/layout';
-import { QueryProvider } from '~/components/providers';
-import { MotionProvider } from '~/components/ui';
+import { MotionProvider, QueryProvider } from '~/components/providers';
 import { cn } from '~/lib/cn';
 import '~/styles/index.css';
 
