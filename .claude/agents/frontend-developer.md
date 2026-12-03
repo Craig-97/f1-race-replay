@@ -2,7 +2,7 @@
 name: frontend-developer
 description: Builds the client side (React client components, Tailwind styling, Motion animation, replay playback UI, Vitest + Testing Library tests) of one stage of an approved F1 Race Replay spec, leaving typecheck, lint, format, tests and build passing. Also fixes client-side findings from QA, visual QA and code review. Use in the /feature workflow for any stage marked app.
 tools: Read, Grep, Glob, Bash, PowerShell, Write, Edit, Skill
-model: opus
+model: sonnet
 skills:
   - vercel-react-best-practices
   - motion
