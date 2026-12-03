@@ -1,0 +1,105 @@
+import { act, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { decodeTimeline } from '~/lib/replay';
+import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
+import { TimingTower } from './TimingTower';
+import { sampleTimeline } from '~/test/fixtures/replayTimeline';
+
+const timeline = decodeTimeline(sampleTimeline);
+
+const renderTower = () => {
+  let store: ReplayStore | undefined;
+  const Capture = () => {
+    store = useReplayStoreApi();
+    return null;
+  };
+  render(
+    <ReplayStoreProvider timeline={timeline}>
+      <TimingTower />
+      <Capture />
+    </ReplayStoreProvider>
+  );
+  return store!;
+};
+
+const rows = () =>
+  within(screen.getByRole('list', { name: 'Running order' }))
+    .getAllByRole('button')
+    .map(button => button.textContent);
+
+describe('TimingTower', () => {
+  it('lists every car in grid order, with the leader marked', () => {
+    renderTower();
+
+    expect(rows()).toEqual([
+      '1D1Driver 1LeaderMMedium tyres',
+      '2D2Driver 2?Unknown tyres',
+      '3D3Driver 3SSoft tyres',
+      '4D4Driver 4?Unknown tyres'
+    ]);
+  });
+
+  it('follows the store’s tower: order, intervals, PIT and OUT', () => {
+    const store = renderTower();
+
+    act(() => store.getState().seek(52));
+
+    expect(rows()).toEqual([
+      '1D1Driver 1LeaderMMedium tyres',
+      '2D3Driver 3PITHHard tyres',
+      '3D4Driver 4?Unknown tyres',
+      '4D2Driver 2OUT?Unknown tyres'
+    ]);
+  });
+
+  it('switches between interval and gap to the leader', async () => {
+    const store = renderTower();
+    act(() => store.getState().seek(4));
+    expect(rows()[2]).toContain('+0.8');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Leader' }));
+
+    expect(store.getState().gapMode).toBe('leader');
+    expect(rows()[0]).toContain('Lap 1');
+    expect(rows()[2]).toContain('+2.0');
+  });
+
+  it('shows the classification at the flag, with DSQ', () => {
+    const store = renderTower();
+
+    act(() => store.getState().seek(90));
+
+    expect(rows().map(text => text?.slice(0, 3))).toEqual(['1D1', '2D3', '3D2', '4D4']);
+    expect(rows()[3]).toContain('DSQ');
+  });
+
+  it('highlights a car on hover and focus, and pins it on click until Escape', async () => {
+    const store = renderTower();
+    const user = userEvent.setup();
+    const car3 = screen.getByRole('button', { name: /D3/ });
+
+    await user.hover(car3);
+    expect(store.getState().highlighted).toBe(3);
+    await user.unhover(car3);
+    expect(store.getState().highlighted).toBeNull();
+
+    await user.click(car3);
+    expect(store.getState().pinned).toBe(3);
+    expect(car3).toHaveAttribute('aria-pressed', 'true');
+    expect(store.getState().highlighted).toBe(3);
+
+    await user.keyboard('{Escape}');
+    expect(store.getState().pinned).toBeNull();
+    expect(car3).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('unpins on a second click', async () => {
+    const store = renderTower();
+    const car2 = screen.getByRole('button', { name: /D2/ });
+
+    await userEvent.click(car2);
+    await userEvent.click(car2);
+
+    expect(store.getState().pinned).toBeNull();
+  });
+});

@@ -52,6 +52,8 @@ export interface ReplayState {
   restart: () => void;
   /* The clock reached the end: stop there */
   finish: () => void;
+  /* Everything back to how the page opened (paused on the grid at 10×), for leaving the page */
+  reset: () => void;
   /* A new tower view from the clock; ignored unless something visible changed */
   syncTower: (view: TowerView) => void;
 }
@@ -128,17 +130,21 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       }));
     };
 
-    return {
-      timeline,
-      clock,
+    const opening = () => ({
       playing: false,
-      speed: 10,
-      gapMode: 'interval',
+      speed: 10 as Speed,
+      gapMode: 'interval' as GapMode,
       highlighted: null,
       pinned: null,
       ended: false,
       tower: towerAt(timeline, 0),
-      jumped: false,
+      jumped: false
+    });
+
+    return {
+      timeline,
+      clock,
+      ...opening(),
       play: () => {
         if (get().ended) jumpTo(0);
         set({ playing: true });
@@ -169,6 +175,13 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
           ended: true,
           playing: false
         }));
+      },
+      reset: () => {
+        clock.set(0);
+        set(s => {
+          const fresh = opening();
+          return { ...fresh, tower: shareTower(s.tower, fresh.tower), jumped: true };
+        });
       },
       syncTower: view => {
         const current = get().tower;

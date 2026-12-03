@@ -1,0 +1,128 @@
+'use client';
+
+import { motion, useReducedMotion } from 'motion/react';
+import { TOWER_REORDER_SPRING } from '~/constants';
+import { usePositionFlash } from '~/hooks';
+import { cn } from '~/lib/cn';
+import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
+import { GapMode, useReplayStore } from '~/state/replay';
+import { TyreBadge } from '../TyreBadge';
+import { gapLabel } from './gapLabel';
+
+interface TowerRowProps {
+  row: Row;
+  driver: ReplayDriver;
+  mode: GapMode;
+  lap: number;
+  /* Under the pointer or focused, or pinned: the car is emphasised on the map */
+  highlighted: boolean;
+  pinned: boolean;
+  /* False for a long seek: the row jumps to its place */
+  animate: boolean;
+}
+
+const FLASH_COLOURS = { gain: 'bg-gain', loss: 'bg-loss' };
+
+const TAG = 'rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
+
+/* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
+const timingClass = ({
+  tag,
+  status,
+  leads
+}: {
+  tag: boolean;
+  status: Row['status'];
+  leads: boolean;
+}) => {
+  if (!tag) return cn('num', leads ? 'text-text' : 'text-muted');
+  return cn(TAG, status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong text-faint');
+};
+
+/*
+ * One car in the timing tower. A button: hovering or focusing it emphasises the car on the
+ * map, clicking pins that (click again, or Escape, to unpin). Slides to its new place when the
+ * order changes, with a green or red flash on the position for a place gained or lost.
+ */
+export const TowerRow = ({
+  row,
+  driver,
+  mode,
+  lap,
+  highlighted,
+  pinned,
+  animate
+}: TowerRowProps) => {
+  const reduceMotion = useReducedMotion();
+  const highlight = useReplayStore(s => s.highlight);
+  const togglePin = useReplayStore(s => s.togglePin);
+  const gone = row.status === 'out' || row.status === 'dsq';
+  const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
+  const timing = gapLabel(row, { mode, lap });
+  const ring = driver.marker === 'ring';
+
+  return (
+    <motion.li
+      layout={animate && !reduceMotion ? 'position' : false}
+      transition={TOWER_REORDER_SPRING}
+      className="relative">
+      <button
+        type="button"
+        aria-pressed={pinned}
+        onPointerEnter={() => highlight(driver.number)}
+        onPointerLeave={() => highlight(null)}
+        onFocus={() => highlight(driver.number)}
+        onBlur={() => highlight(null)}
+        onClick={() => togglePin(driver.number)}
+        className={cn(
+          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset',
+          highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
+          pinned && 'bg-white/10',
+          gone && 'text-faint'
+        )}>
+        <span className="relative text-right font-display text-base leading-none font-bold italic">
+          {flash ? (
+            <motion.span
+              key={flash.id}
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0.6, 0] }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+              className={cn(
+                'absolute -inset-x-1 -inset-y-1.5 rounded-sm',
+                FLASH_COLOURS[flash.kind]
+              )}
+            />
+          ) : null}
+          <span className="relative">{row.position}</span>
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn('size-2.5 rounded-full', ring && 'border-2 bg-bg')}
+          style={ring ? { borderColor: driver.colour } : { backgroundColor: driver.colour }}
+        />
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="font-display text-base leading-none font-semibold tracking-[0.04em]">
+            {driver.code}
+          </span>
+          <span className="sr-only">{driver.name}</span>
+        </span>
+        <span
+          className={cn(
+            'text-right text-sm leading-none',
+            timingClass({ tag: timing.tag, status: row.status, leads: row.position === 1 })
+          )}>
+          {timing.text}
+        </span>
+        <TyreBadge compound={row.compound} />
+      </button>
+      {pinned ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-1 left-0 w-0.5 rounded-full"
+          style={{ backgroundColor: driver.colour }}
+        />
+      ) : null}
+    </motion.li>
+  );
+};

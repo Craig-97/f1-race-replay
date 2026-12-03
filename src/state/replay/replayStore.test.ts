@@ -161,6 +161,31 @@ describe('createReplayStore', () => {
     });
   });
 
+  it('resets to how the page opened', () => {
+    const { store, setClock } = setup();
+    const state = store.getState();
+    state.setSpeed(60);
+    state.setGapMode('leader');
+    state.togglePin(3);
+    state.highlight(2);
+    state.seek(70);
+    state.play();
+
+    store.getState().reset();
+
+    expect(setClock).toHaveBeenLastCalledWith(0);
+    expect(store.getState()).toMatchObject({
+      playing: false,
+      speed: 10,
+      gapMode: 'interval',
+      highlighted: null,
+      pinned: null,
+      ended: false,
+      jumped: true,
+      tower: towerAt(timeline, 0)
+    });
+  });
+
   it('switches the gap mode', () => {
     const { store } = setup();
 

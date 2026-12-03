@@ -3,6 +3,7 @@ export * from './completeness';
 export * from './decode';
 export * from './driverProgress';
 export * from './encode';
+export * from './format';
 export * from './interpolate';
 export * from './quality';
 export * from './status';

@@ -22,6 +22,8 @@ export const TrackMap = ({ raceName }: { raceName: string }) => {
   const track = useReplayStore(s => s.timeline.track);
   const drivers = useReplayStore(s => s.timeline.drivers);
   const progress = useReplayStore(s => s.timeline.progress);
+  // The emphasised car is drawn last, on top of the others
+  const focus = useReplayStore(s => s.highlighted ?? s.pinned);
   const unit = useViewBoxScale(ref, track.viewBox);
   const tick = startTick({
     name: raceName,
@@ -45,6 +47,7 @@ export const TrackMap = ({ raceName }: { raceName: string }) => {
       <line {...tick} stroke="var(--color-text)" strokeWidth={3} {...LINE} />
       {drivers
         .filter(driver => (progress[driver.number]?.length ?? 0) > 0)
+        .toSorted((a, b) => Number(a.number === focus) - Number(b.number === focus))
         .map(driver => (
           <CarMarker key={driver.number} driver={driver} unit={unit} />
         ))}

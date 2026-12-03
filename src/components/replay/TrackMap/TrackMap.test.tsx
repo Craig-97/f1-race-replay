@@ -58,4 +58,16 @@ describe('TrackMap', () => {
     expect(marker(container, 'D2').querySelectorAll('circle')).toHaveLength(1);
     expect(marker(container, 'D2').querySelector('circle')).toHaveAttribute('stroke', '#FF0000');
   });
+
+  it('draws the highlighted car on top, labelled with its code, the others faded back', async () => {
+    const { container, store } = renderMap();
+
+    act(() => store.getState().highlight(3));
+
+    const markers = [...container.querySelectorAll<SVGGElement>('[data-driver]')];
+    expect(markers.at(-1)).toHaveAttribute('data-driver', 'D3');
+    expect(marker(container, 'D3').querySelector('text')).toHaveTextContent('D3');
+    await waitFor(() => expect(Number(marker(container, 'D1').style.opacity)).toBeLessThan(0.5));
+    expect(Number(marker(container, 'D3').style.opacity || 1)).toBe(1);
+  });
 });

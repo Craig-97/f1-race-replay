@@ -1,11 +1,11 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { useReplayClock } from '~/hooks';
+import { useReplayClock, useResetReplayOnHide } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
 import { PlayButton } from '../PlayButton';
 import { ReplayLayout } from '../ReplayLayout';
-import { TowerSkeleton } from '../TowerSkeleton';
+import { TimingTower } from '../TimingTower';
 import { TrackMap } from '../TrackMap';
 
 interface ReplayStageProps {
@@ -13,9 +13,13 @@ interface ReplayStageProps {
   raceName: string;
 }
 
-/* The loaded replay: runs the clock and lays out the map, controls and tower */
+/*
+ * The loaded replay: runs the clock, resets when its page is hidden, and lays out the map,
+ * controls and tower
+ */
 export const ReplayStage = ({ header, raceName }: ReplayStageProps) => {
   useReplayClock();
+  useResetReplayOnHide();
   const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
 
   return (
@@ -32,8 +36,7 @@ export const ReplayStage = ({ header, raceName }: ReplayStageProps) => {
         </>
       }
       controls={<PlayButton />}
-      // The timing tower lands in stage 12
-      tower={<TowerSkeleton />}
+      tower={<TimingTower />}
     />
   );
 };
