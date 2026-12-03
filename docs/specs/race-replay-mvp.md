@@ -340,8 +340,11 @@ memory stays low): `drivers`, `laps`, `position`, `intervals`, `stints`, `pit`, 
    ~300 points, 1 decimal) for drawing, the viewBox, track length in metres, and a start/finish
    tick angle.
 3. **Car progress.** For each driver, project every location sample onto the outline: nearest
-   segment, searching only within ±300 m of the previous sample's projection (so circuits that
-   run close to themselves, like Suzuka's crossover, don't jump). Unwrap to cumulative race
+   segment, searching from 50 m behind to max(300 m, 100 m/s × time since the last sample) ahead
+   of the previous sample's projection (so hairpins and circuits that run close to themselves,
+   like Suzuka's crossover, don't jump; ±300 m snapped to the wrong side of a hairpin in tests).
+   Measured lengths run ~1% short of official ones; anchoring uses our own length. A grid slot
+   can sit ahead of the timing line, so lap 1 isn't always a full length. Unwrap to cumulative race
    distance: add one track length each time the projection wraps past the line. Anchor to the
    timing data: at lap *n*'s `date_start` (n ≥ 2) the cumulative distance is exactly
    (n − 1) × length; spread the correction linearly between anchors. Enforce non-decreasing
