@@ -1,3 +1,4 @@
+export * from './circuits';
 export { buildOutline, fastestLap } from './outline';
 export * from './progress';
 export * from './project';

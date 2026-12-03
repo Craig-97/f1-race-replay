@@ -104,6 +104,25 @@ export const toView = (frame: TrackFrame, sample: Pick<LocationPoint, 'x' | 'y'>
   metresToView(frame, toMetres(sample));
 
 /*
+ * A closed SVG path through outline points ([x0, y0, x1, y1, …]), simplified to at most
+ * `maxPoints` points and rounded to `decimals`. It starts at the first point (the timing line).
+ */
+export const outlinePath = (
+  points: number[],
+  { maxPoints, decimals }: { maxPoints: number; decimals: number }
+) => {
+  const pairs = Array.from({ length: points.length / 2 }, (_, index): Point => [
+    points[index * 2],
+    points[index * 2 + 1]
+  ]);
+  const factor = 10 ** decimals;
+  const round = (value: number) => Math.round(value * factor) / factor;
+  const kept = simplifyTo([...pairs, pairs[0]], maxPoints + 1).slice(0, -1);
+  const commands = kept.map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${round(x)} ${round(y)}`);
+  return `${commands.join('')}Z`;
+};
+
+/*
  * The track outline from one clean lap of location samples: smoothed, closed, resampled every
  * 5 m from the timing line (the car's position at the lap's start), turned so its long side is
  * horizontal and scaled into a 1000-unit-wide viewBox. `samples` may extend past the lap; only
@@ -132,17 +151,14 @@ export const buildOutline = (
 
   const { frame, height } = fitToView(resampled);
   const view = resampled.map(point => metresToView(frame, point));
-  const pathPoints = simplifyTo([...view, view[0]], MAX_PATH_POINTS + 1).slice(0, -1);
-  const path = `${pathPoints
-    .map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${round1(x)} ${round1(y)}`)
-    .join('')}Z`;
+  const points = view.flatMap(([x, y]) => [round1(x), round1(y)]);
   const [[x0, y0], [x1, y1]] = view;
 
   return {
     length: round1(length),
     step: STEP,
-    points: view.flatMap(([x, y]) => [round1(x), round1(y)]),
-    path,
+    points,
+    path: outlinePath(points, { maxPoints: MAX_PATH_POINTS, decimals: 1 }),
     viewBox: [0, 0, VIEW_WIDTH, height],
     startAngle: round1((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI),
     frame

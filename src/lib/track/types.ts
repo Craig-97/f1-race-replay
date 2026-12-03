@@ -25,6 +25,20 @@ export interface TrackShape {
   startAngle: number;
 }
 
+/* A circuit's outline for cards and the race hero (from src/data/circuits.json) */
+export interface CircuitOutline {
+  /* "Yas Marina Circuit" */
+  name: string;
+  /* Closed SVG path, whole viewBox units */
+  path: string;
+  /* [0, 0, 1000, height] */
+  viewBox: [number, number, number, number];
+  /* The timing line, where the start/finish tick goes */
+  start: [number, number];
+  /* Direction of travel at the line in degrees, SVG axes; the tick is drawn across it */
+  startAngle: number;
+}
+
 /* How OpenF1 coordinates map onto the outline's viewBox */
 export interface TrackFrame {
   cos: number;

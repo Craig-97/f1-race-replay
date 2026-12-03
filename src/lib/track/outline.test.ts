@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { buildOutline, fastestLap, toView } from './outline';
+import { buildOutline, fastestLap, outlinePath, toView } from './outline';
 import { Outline } from './types';
 import abuDhabiLap from '~/test/fixtures/abu-dhabi-lap.json';
 import { circle, drive, polygon } from '~/test/tracks';
@@ -115,5 +115,22 @@ describe('fastestLap', () => {
     ];
     expect(fastestLap(laps)?.lapNumber).toBe(5);
     expect(fastestLap([])).toBeUndefined();
+  });
+});
+
+describe('outlinePath', () => {
+  // A 100-point circle
+  const points = Array.from({ length: 100 }, (_, index) => [
+    500 + 400 * Math.cos((index / 100) * 2 * Math.PI),
+    500 + 400 * Math.sin((index / 100) * 2 * Math.PI)
+  ]).flat();
+
+  it('starts at the first point, keeps at most maxPoints and rounds to whole units', () => {
+    const path = outlinePath(points, { maxPoints: 40, decimals: 0 });
+
+    expect(path.startsWith('M900 500L')).toBe(true);
+    expect(path.endsWith('Z')).toBe(true);
+    expect((path.match(/[ML]/g) ?? []).length).toBeLessThanOrEqual(40);
+    expect(path).toMatch(/^M\d+ \d+(L\d+ \d+)+Z$/);
   });
 });
