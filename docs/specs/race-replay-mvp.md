@@ -1,6 +1,6 @@
 # Race Replay MVP
 
-Status: Approved
+Status: Stages 1-9 built (PR 1); stages 10-14 in PR 2
 Branch: `feature/race-replay-mvp`
 
 ## Why
