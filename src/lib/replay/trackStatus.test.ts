@@ -67,6 +67,34 @@ describe('trackStatusPeriods', () => {
     ]);
   });
 
+  it('reads the 2026 wording, "VSC DEPLOYED" until "VSC ENDING"', () => {
+    // 2026 Qatar (session 11428), laps 11-12
+    const { periods } = trackStatusPeriods(
+      [safetyCar(2000, 'VSC DEPLOYED'), safetyCar(2034, 'VSC ENDING')],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 2000, to: 2034, kind: 'vsc' }]);
+  });
+
+  it('ends a "VSC DEPLOYED" with no ENDING where the Safety Car takes over', () => {
+    // 2026 Kuala Lumpur (session 11731), laps 43-51: VSC, then SC, then TRACK CLEAR
+    const { periods } = trackStatusPeriods(
+      [
+        safetyCar(2000, 'VSC DEPLOYED'),
+        safetyCar(2325, 'SAFETY CAR DEPLOYED'),
+        safetyCar(3093, 'SAFETY CAR IN THIS LAP'),
+        trackFlag(3239, 'CLEAR')
+      ],
+      window
+    );
+
+    expect(periods).toEqual([
+      { from: 2000, to: 2325, kind: 'vsc' },
+      { from: 2325, to: 3239, kind: 'sc' }
+    ]);
+  });
+
   it('closes a period still open at the chequered flag, or at the end without one', () => {
     const withFlag = trackStatusPeriods(
       [safetyCar(8000, 'SAFETY CAR DEPLOYED'), trackFlag(9000, 'CHEQUERED')],

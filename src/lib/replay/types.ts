@@ -22,12 +22,15 @@ export interface ReplayDriver {
   marker: 'solid' | 'ring';
 }
 
+/* The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded */
+export const REPLAY_VERSION = 2;
+
 /*
  * Everything the replay player needs, built on the server from OpenF1. Times are tenths of a
  * second from `t0` unless noted; distances are metres.
  */
 export interface ReplayTimeline {
-  version: 1;
+  version: typeof REPLAY_VERSION;
   sessionKey: number;
   /* ISO time of replay t = 0, 10 s before lights out */
   t0: string;
@@ -46,8 +49,16 @@ export interface ReplayTimeline {
   laps: Record<number, number[]>;
   /* [time, driver, position]; the grid order comes first at time 0 */
   positions: [number, number, number][];
-  /* Gap to the leader every `step` tenths, in tenths; negative = laps down; null = unknown */
-  gaps: { step: 40; values: Record<number, (number | null)[]> };
+  /*
+   * OpenF1's gap to the leader (`values`) and to the car ahead (`intervals`) every `step`
+   * tenths, in tenths; negative = laps down; null = unknown. Delta-encoded run by run
+   * (`deltaEncodeGaps`): a null stays null and the value after it is written in full
+   */
+  gaps: {
+    step: 40;
+    values: Record<number, (number | null)[]>;
+    intervals: Record<number, (number | null)[]>;
+  };
   /* [driver, first lap, last lap, compound] */
   stints: [number, number, number, TyreCompound][];
   /* [driver, pit entry time, tenths in the pit lane] */

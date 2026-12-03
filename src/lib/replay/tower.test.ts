@@ -33,19 +33,56 @@ describe('towerAt', () => {
     expect(order(30.5)).toEqual([1, 3, 2, 4]);
   });
 
-  it('keeps the car that held a place first ahead while two report it', () => {
+  it('keeps the order from before a swap while only the car moving up has reported', () => {
     // Car 3 reports P2 at 30 s; car 2 still reports P2 until 30.5 s
     expect(order(30)).toEqual([1, 2, 3, 4]);
     expect(order(30.4)).toEqual([1, 2, 3, 4]);
   });
 
-  it('shows the leader at no gap and the others by gap and interval', () => {
+  it('keeps the order from before a swap while only the car moving down has reported', () => {
+    // Mirrored: car 2 reports P3 at 30 s; car 3 still reports P3 until 30.5 s
+    const downFirst = decodeTimeline({
+      ...sampleTimeline,
+      positions: [...sampleTimeline.positions.slice(0, 4), [300, 2, 3], [305, 3, 2]]
+    });
+    const orderAt = (time: number) => towerAt(downFirst, time).rows.map(r => r.driver);
+
+    expect(orderAt(30)).toEqual([1, 2, 3, 4]);
+    expect(orderAt(30.2)).toEqual([1, 2, 3, 4]);
+    expect(orderAt(30.5)).toEqual([1, 3, 2, 4]);
+  });
+
+  it('shows the leader at no gap and the others by gap and OpenF1’s interval', () => {
     // The gap grid's second value, from 4 s
     expect(row(4, 1)).toMatchObject({ gap: { seconds: 0 }, interval: null });
     expect(row(4, 2)).toMatchObject({ gap: { seconds: 1.2 }, interval: { seconds: 1.2 } });
     expect(row(4, 3)).toMatchObject({ gap: { seconds: 2 }, interval: { seconds: 0.8 } });
     expect(row(7.9, 2).gap).toEqual({ seconds: 1.2 });
     expect(row(8, 2).gap).toEqual({ seconds: 1.5 });
+  });
+
+  it('takes the interval from OpenF1, not from the two cars’ gaps to the leader', () => {
+    // From 32 s car 2 (gap 1.5 s) runs behind car 3 (gap 2.0 s): the gaps would say +0.0
+    expect(order(32)).toEqual([1, 3, 2, 4]);
+    expect(row(32, 2).interval).toEqual({ seconds: 0.5 });
+  });
+
+  it('works the interval out from the gaps where OpenF1 has none, if they agree on the order', () => {
+    const noIntervals = decodeTimeline({
+      ...sampleTimeline,
+      gaps: {
+        ...sampleTimeline.gaps,
+        intervals: { 1: [], 2: [], 3: [], 4: [] }
+      }
+    });
+    const rowAt = (time: number, driver: number) =>
+      towerAt(noIntervals, time).rows.find(r => r.driver === driver)!;
+
+    expect(rowAt(4, 3).interval).toEqual({ seconds: 0.8 });
+    // Car 2's gap (1.5 s) is smaller than car 3's (2.0 s) ahead of it: unknown, never +0.0
+    expect(rowAt(32, 2).interval).toBeNull();
+    // Behind a lapped car
+    expect(rowAt(44, 2).interval).toBeNull();
   });
 
   it('has no gap before the first one arrives', () => {
@@ -56,7 +93,7 @@ describe('towerAt', () => {
     expect(row(40, 3)).toMatchObject({ gap: { laps: 1 }, interval: { laps: 1 } });
   });
 
-  it('has no interval behind a lapped car', () => {
+  it('has no interval behind a lapped car when OpenF1 gives none', () => {
     // Car 4 (35 tenths) runs behind car 3 (a lap down) after car 2 retires
     expect(order(52)).toEqual([1, 3, 4, 2]);
     expect(row(52, 4)).toMatchObject({ gap: { seconds: 3.5 }, interval: null });

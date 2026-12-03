@@ -1,5 +1,6 @@
 'use client';
 
+import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion } from 'motion/react';
 import { TOWER_REORDER_SPRING } from '~/constants';
 import { usePositionFlash } from '~/hooks';
@@ -36,7 +37,8 @@ const timingClass = ({
   leads: boolean;
 }) => {
   if (!tag) return cn('num', leads ? 'text-text' : 'text-muted');
-  return cn(TAG, status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong text-faint');
+  // OUT and DSQ take the row's text colour
+  return cn(TAG, status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong');
 };
 
 /*
@@ -54,8 +56,9 @@ export const TowerRow = ({
   animate
 }: TowerRowProps) => {
   const reduceMotion = useReducedMotion();
-  const highlight = useReplayStore(s => s.highlight);
-  const togglePin = useReplayStore(s => s.togglePin);
+  const { highlight, togglePin } = useReplayStore(
+    useShallow(s => ({ highlight: s.highlight, togglePin: s.togglePin }))
+  );
   const gone = row.status === 'out' || row.status === 'dsq';
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
   const timing = gapLabel(row, { mode, lap });
@@ -65,7 +68,8 @@ export const TowerRow = ({
     <motion.li
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
-      className="relative">
+      // Opaque, and the car gaining a place on top, so rows swapping don't print over each other
+      className={cn('relative rounded-md bg-row', flash?.kind === 'gain' && 'z-1')}>
       <button
         type="button"
         aria-pressed={pinned}
@@ -78,10 +82,12 @@ export const TowerRow = ({
         onBlur={() => highlight(null)}
         onClick={() => togglePin(driver.number)}
         className={cn(
-          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset',
+          // On phones, focus scrolls a row clear of the controls stuck to the top
+          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40',
           highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
           pinned && 'bg-white/10',
-          gone && 'text-faint'
+          // Faint text is readable on the plain row only, not on a lit or pinned one
+          gone && (highlighted || pinned ? 'text-muted' : 'text-faint')
         )}>
         <span className="relative text-right font-display text-base leading-none font-bold italic">
           {flash ? (
@@ -115,7 +121,14 @@ export const TowerRow = ({
             'text-right text-sm leading-none',
             timingClass({ tag: timing.tag, status: row.status, leads: row.position === 1 })
           )}>
-          {timing.text}
+          {timing.spoken ? (
+            <>
+              <span aria-hidden="true">{timing.text}</span>
+              <span className="sr-only">{timing.spoken}</span>
+            </>
+          ) : (
+            timing.text
+          )}
         </span>
         <TyreBadge compound={row.compound} />
       </button>

@@ -36,5 +36,9 @@ describe('loaderCopy', () => {
     expect(loaderCopy({ phase: 'error', errorKind: 'not-replayable', seconds: 0 }).detail).toMatch(
       /isn’t complete enough/
     );
+    // An unexpected refusal says nothing about the race's data
+    expect(
+      loaderCopy({ phase: 'error', errorKind: 'rejected', seconds: 0 }).detail
+    ).toBeUndefined();
   });
 });

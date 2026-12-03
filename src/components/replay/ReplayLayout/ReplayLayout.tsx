@@ -13,13 +13,14 @@ interface ReplayLayoutProps {
 /*
  * The replay screen, shared by the skeleton, the loader and the player so nothing shifts as
  * they swap. Desktop: one screen under the site header, the map, controls and shortcuts on the
- * left and the 340px timing tower on the right. Phones: one column (top bar, map, controls,
- * shortcuts, tower), with the controls sticking to the top while the tower scrolls under them.
+ * left and the 340px timing tower on the right. Phones: one column (top bar in two rows, map,
+ * controls, shortcuts, tower), with the controls sticking to the top while the tower scrolls
+ * under them.
  */
 export const ReplayLayout = ({ header, status, map, controls, tower }: ReplayLayoutProps) => (
   <div className="page-container flex flex-col gap-4 py-4 lg:grid lg:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-5 lg:py-5">
-    <div className="flex items-start justify-between gap-3 sm:items-center lg:col-span-2">
-      <div className="min-w-0 flex-1">{header}</div>
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:col-span-2">
+      <div className="min-w-0 sm:flex-1">{header}</div>
       {status}
     </div>
     {/* On phones its children join the page column, so the controls can stick across the tower */}

@@ -42,6 +42,27 @@ describe('ReplayPlayer', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
   });
 
+  it('keeps the header and shortcuts mounted, focused and open, as the replay arrives', async () => {
+    const { promise, resolve: arrive } = Promise.withResolvers<Response>();
+    fetchMock.mockReturnValue(promise);
+    render(
+      <ReplayPlayer sessionKey={42} raceName="Test Grand Prix" header={<a href="#back">Back</a>} />,
+      { wrapper }
+    );
+    const back = screen.getByRole('link', { name: 'Back' });
+    const summary = screen.getByText('Keyboard shortcuts');
+    await userEvent.click(summary);
+    back.focus();
+
+    arrive(json(sampleTimeline));
+    await screen.findByRole('img', { name: /Track map/ });
+
+    expect(screen.getByRole('link', { name: 'Back' })).toBe(back);
+    expect(back).toHaveFocus();
+    expect(screen.getByText('Keyboard shortcuts')).toBe(summary);
+    expect(summary.closest('details')).toHaveAttribute('open');
+  });
+
   it('plays and pauses', async () => {
     fetchMock.mockImplementation(async () => json(sampleTimeline));
     renderPlayer();

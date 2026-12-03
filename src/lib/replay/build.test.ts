@@ -2,7 +2,8 @@
 import { FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { buildReplayTimeline, ReplayInputs } from './build';
 import { driverProgress } from './driverProgress';
-import { deltaDecode } from './encode';
+import { deltaDecode, deltaDecodeGaps } from './encode';
+import { REPLAY_VERSION } from './types';
 import { replayWindow } from './window';
 import {
   at,
@@ -53,6 +54,12 @@ const inputs: ReplayInputs = {
 };
 const timeline = buildReplayTimeline(inputs);
 
+/* A payload gap grid per car, delta encoding undone */
+const decodeGaps = (grid: Record<number, (number | null)[]>) =>
+  Object.fromEntries(
+    Object.entries(grid).map(([driver, deltas]) => [driver, deltaDecodeGaps(deltas)])
+  );
+
 /* Tenths of a second after t0, from seconds after lights out */
 const tenths = (seconds: number) => Math.round((at(seconds) - window.t0) / 100);
 
@@ -78,7 +85,7 @@ describe('replayWindow', () => {
 describe('buildReplayTimeline', () => {
   it('describes the race in whole seconds from t0', () => {
     expect(timeline).toMatchObject({
-      version: 1,
+      version: REPLAY_VERSION,
       sessionKey: 1,
       t0: new Date(at(-10)).toISOString(),
       duration: 102,
@@ -132,7 +139,8 @@ describe('buildReplayTimeline', () => {
   });
 
   it('samples the gap to the leader every 4 s: tenths, laps down as negatives', () => {
-    const { step, values } = timeline.gaps;
+    const { step } = timeline.gaps;
+    const values = decodeGaps(timeline.gaps.values);
     const at4s = (seconds: number) => (seconds + 10) / 4;
 
     expect(step).toBe(40);
@@ -143,6 +151,22 @@ describe('buildReplayTimeline', () => {
     expect(values[3][at4s(6)]).toBeNull();
     expect(values[3][at4s(50)]).toBe(300);
     expect(values[3][at4s(70)]).toBe(-1);
+  });
+
+  it('samples OpenF1’s interval to the car ahead on the same steps and in the same units', () => {
+    const values = decodeGaps(timeline.gaps.values);
+    const intervals = decodeGaps(timeline.gaps.intervals);
+    const at4s = (seconds: number) => (seconds + 10) / 4;
+
+    expect(Object.keys(intervals)).toEqual(Object.keys(values));
+    expect(intervals[1][at4s(6)]).toBe(0);
+    expect(intervals[2][at4s(6)]).toBe(12);
+    expect(intervals[2][at4s(50)]).toBeNull();
+    expect(intervals[3][at4s(6)]).toBeNull();
+    expect(intervals[3][at4s(50)]).toBe(300);
+    // A lapped car's interval stays a time until OpenF1 says "+1 LAP"
+    expect(intervals[3][at4s(70)]).toBe(71);
+    expect(intervals[3][at4s(78)]).toBe(-1);
   });
 
   it('fills open stint ranges and drops pit stops without a lane time', () => {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useViewBoxScale } from '~/hooks';
 import { startTick } from '~/lib/track';
 import { useReplayStore } from '~/state/replay';
@@ -19,11 +20,15 @@ const LINE = {
  */
 export const TrackMap = ({ raceName }: { raceName: string }) => {
   const ref = useRef<SVGSVGElement>(null);
-  const track = useReplayStore(s => s.timeline.track);
-  const drivers = useReplayStore(s => s.timeline.drivers);
-  const progress = useReplayStore(s => s.timeline.progress);
-  // The emphasised car is drawn last, on top of the others
-  const focus = useReplayStore(s => s.highlighted ?? s.pinned);
+  const { track, drivers, progress, focus } = useReplayStore(
+    useShallow(s => ({
+      track: s.timeline.track,
+      drivers: s.timeline.drivers,
+      progress: s.timeline.progress,
+      // The emphasised car is drawn last, on top of the others
+      focus: s.highlighted ?? s.pinned
+    }))
+  );
   const unit = useViewBoxScale(ref, track.viewBox);
   const tick = startTick({
     name: raceName,

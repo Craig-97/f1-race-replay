@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import { REPLAY_VERSION } from '~/lib/replay';
 import { ReplayPlayer } from './ReplayPlayer';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
@@ -58,7 +59,9 @@ describe('ReplayPlayer failures', () => {
   });
 
   it('asks for a reload on a payload of another version, without retrying', async () => {
-    fetchMock.mockImplementation(async () => json({ ...sampleTimeline, version: 2 }));
+    fetchMock.mockImplementation(async () =>
+      json({ ...sampleTimeline, version: REPLAY_VERSION + 1 })
+    );
     renderPlayer();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load this replay.');

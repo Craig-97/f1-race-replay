@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
-import { decodeTimeline, ReplayTimeline } from '~/lib/replay';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { decodeTimeline, ReplayTimeline, towerAt } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
 import { Scrubber } from './Scrubber';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
@@ -56,6 +56,60 @@ describe('Scrubber', () => {
     expect(red[0].style.width).toBe('20%');
     // A 0.5 s VSC is under 1% of the bar: it keeps a minimum width so it can still be seen
     expect(yellow[1]).toHaveClass('min-w-1');
+  });
+
+  it('holds its value and value text during playback, then reports where it paused', () => {
+    const { store } = renderScrubber();
+
+    act(() => {
+      store.getState().play();
+      store.getState().clock.set(52);
+      store.getState().syncTower(towerAt(store.getState().timeline, 52));
+    });
+    expect(slider()).toHaveValue('0');
+    expect(slider()).toHaveAttribute('aria-valuetext', 'Lap 1 of 3, Lights out in 0:10');
+
+    act(() => store.getState().pause());
+
+    expect(slider()).toHaveValue('52');
+    expect(slider()).toHaveAttribute('aria-valuetext', 'Lap 2 of 3, 0:00:42');
+  });
+
+  it('updates on a key step during playback', () => {
+    const { store } = renderScrubber();
+    act(() => {
+      store.getState().play();
+      store.getState().clock.set(42);
+    });
+
+    fireEvent.keyDown(slider(), { key: 'ArrowRight' });
+
+    expect(store.getState().playing).toBe(true);
+    expect(slider()).toHaveValue('52');
+    expect(slider()).toHaveAttribute('aria-valuetext', 'Lap 2 of 3, 0:00:42');
+  });
+
+  it('moves the drawn playhead with the clock, without the store', async () => {
+    const { store, container } = renderScrubber();
+    const playhead = container.querySelector<HTMLElement>('[data-playhead]')!;
+
+    act(() => {
+      store.getState().play();
+      store.getState().clock.set(75);
+    });
+
+    await waitFor(() => expect(playhead.style.transform).toBe('translateX(75%)'));
+  });
+
+  it('holds the clock while the pointer holds it, and lets go on release', () => {
+    const { store } = renderScrubber();
+    act(() => store.getState().play());
+
+    fireEvent.pointerDown(slider(), { button: 0 });
+    expect(store.getState()).toMatchObject({ playing: true, scrubbing: true });
+
+    fireEvent.pointerUp(window);
+    expect(store.getState()).toMatchObject({ playing: true, scrubbing: false });
   });
 
   it('has no bands in a race without a Safety Car', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
-import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
+import { NotReplayableError, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { assembleTimeline } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
@@ -12,7 +12,7 @@ vi.mock('./assembleTimeline', () => ({ assembleTimeline: vi.fn() }));
 
 const days = (n: number) => n * 24 * 60 * 60 * 1000;
 const now = Date.parse('2026-12-03T12:00:00Z');
-const timeline = { version: 1, sessionKey: 11428 } as ReplayTimeline;
+const timeline = { version: REPLAY_VERSION, sessionKey: 11428 } as ReplayTimeline;
 
 const race = (sessionKey: number, { status = 'finished', endedAgo = days(4) } = {}) =>
   ({

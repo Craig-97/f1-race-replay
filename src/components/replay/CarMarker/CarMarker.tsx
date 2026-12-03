@@ -1,5 +1,6 @@
 'use client';
 
+import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion, useTransform } from 'motion/react';
 import { CAR_HIGHLIGHT_SPRING } from '~/constants';
 import { CarStatus, distanceAt, pointAt, ReplayDriver } from '~/lib/replay';
@@ -25,6 +26,11 @@ const OPACITY: Record<CarStatus, number> = { running: 1, pit: 0.4, out: 0, dsq: 
 type Emphasis = 'focused' | 'dimmed' | 'normal';
 const EMPHASIS_OPACITY: Record<Emphasis, number> = { focused: 1, dimmed: 0.35, normal: 1 };
 
+const emphasisOf = (driver: number, focus: number | null): Emphasis => {
+  if (focus === null) return 'normal';
+  return focus === driver ? 'focused' : 'dimmed';
+};
+
 /*
  * One car on the track map, in its team colour (the team's second car is a ring). It moves
  * every frame with the replay clock through a motion value, so React never re-renders for it;
@@ -33,18 +39,16 @@ const EMPHASIS_OPACITY: Record<Emphasis, number> = { focused: 1, dimmed: 0.35, n
  */
 export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
   const reduceMotion = useReducedMotion();
-  const clock = useReplayStore(s => s.clock);
-  const series = useReplayStore(s => s.timeline.progress[driver.number]);
-  const track = useReplayStore(s => s.timeline.track);
-  const status = useReplayStore(
-    s => s.tower.rows.find(row => row.driver === driver.number)?.status ?? 'out'
+  const { clock, series, track, status, leads, emphasis } = useReplayStore(
+    useShallow(s => ({
+      clock: s.clock,
+      series: s.timeline.progress[driver.number],
+      track: s.timeline.track,
+      status: s.tower.rows.find(row => row.driver === driver.number)?.status ?? 'out',
+      leads: s.tower.rows[0]?.driver === driver.number,
+      emphasis: emphasisOf(driver.number, s.highlighted ?? s.pinned)
+    }))
   );
-  const leads = useReplayStore(s => s.tower.rows[0]?.driver === driver.number);
-  const emphasis = useReplayStore((s): Emphasis => {
-    const focus = s.highlighted ?? s.pinned;
-    if (focus === null) return 'normal';
-    return focus === driver.number ? 'focused' : 'dimmed';
-  });
   const focused = emphasis === 'focused';
   const transform = useTransform(clock, time => {
     const { x, y } = pointAt(track, distanceAt(series, time) ?? 0);

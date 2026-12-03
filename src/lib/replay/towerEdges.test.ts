@@ -69,9 +69,13 @@ describe('towerAt edges', () => {
 
   it('turns "+1 Lap" back into a time when a lapped car unlaps itself', () => {
     // Car 3 is a lap down from 40 s; at 60 s (the 16th gap value) it is 3.0 s behind the leader
-    const gaps = { ...sampleTimeline.gaps.values };
-    gaps[3] = gaps[3].map((value, index) => (index >= 15 ? 30 : value));
-    const unlapped = decode({ gaps: { step: 40, values: gaps } });
+    const fromSixty = (series: (number | null)[]) =>
+      series.map((value, index) => (index >= 15 ? 30 : value));
+    const unlapped = {
+      ...timeline,
+      gaps: { ...timeline.gaps, 3: fromSixty(timeline.gaps[3]) },
+      intervals: { ...timeline.intervals, 3: fromSixty(timeline.intervals[3]) }
+    };
     const row3 = (time: number) => towerAt(unlapped, time).rows.find(r => r.driver === 3)!;
 
     // Car 3 pits 45 s to 55 s, so read it on either side of that

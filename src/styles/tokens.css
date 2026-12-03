@@ -14,6 +14,8 @@
   --color-panel-hover: rgb(255 255 255 / 0.07);
   --color-line: rgb(255 255 255 / 0.08);
   --color-line-strong: rgb(255 255 255 / 0.16);
+  /* A panel's colour made solid, for rows that slide past each other */
+  --color-row: #141415;
 
   /* Text. All pass 4.5:1 on bg (muted 9.6:1, faint 5.5:1) */
   --color-text: #f4f4f5;

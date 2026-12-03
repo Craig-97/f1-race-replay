@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export interface PositionFlash {
+interface PositionFlash {
   kind: 'gain' | 'loss';
   /* Changes with every flash, as a key to replay its animation */
   id: number;

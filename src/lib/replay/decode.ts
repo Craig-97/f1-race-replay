@@ -1,5 +1,5 @@
 import { TrackShape } from '~/lib/track';
-import { deltaDecode } from './encode';
+import { deltaDecode, deltaDecodeGaps } from './encode';
 import {
   FinishStatus,
   PositionQuality,
@@ -10,7 +10,7 @@ import {
 } from './types';
 
 /* A car's position changes, oldest first: `positions[i]` from `times[i]` (seconds) */
-export interface PositionEvents {
+interface PositionEvents {
   times: number[];
   positions: number[];
 }
@@ -22,12 +22,12 @@ export interface StintSpan {
 }
 
 /* From and to, in seconds from t0 */
-export interface Span {
+interface Span {
   from: number;
   to: number;
 }
 
-export interface TrackStatusSpan extends Span {
+interface TrackStatusSpan extends Span {
   kind: TrackStatusKind;
 }
 
@@ -53,6 +53,8 @@ export interface DecodedTimeline {
   positions: Record<number, PositionEvents>;
   /* Gap to the leader every `gapStep` seconds from t0, in tenths; negative = laps down */
   gaps: Record<number, (number | null)[]>;
+  /* OpenF1's gap to the car ahead, on the same steps and in the same units as `gaps` */
+  intervals: Record<number, (number | null)[]>;
   gapStep: number;
   stints: Record<number, StintSpan[]>;
   /* Time in the pit lane */
@@ -115,7 +117,8 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     laps,
     leaderLaps: leaderLapStarts(laps),
     positions,
-    gaps: perDriver(driver => timeline.gaps.values[driver] ?? []),
+    gaps: perDriver(driver => deltaDecodeGaps(timeline.gaps.values[driver] ?? [])),
+    intervals: perDriver(driver => deltaDecodeGaps(timeline.gaps.intervals[driver] ?? [])),
     gapStep: seconds(timeline.gaps.step),
     stints,
     pits,

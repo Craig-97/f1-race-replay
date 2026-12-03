@@ -1,47 +1,58 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { useReplayClock, useReplayShortcuts, useResetReplayOnHide } from '~/hooks';
-import { useReplayStore } from '~/state/replay';
+import { AnimatePresence, motion } from 'motion/react';
+import { useReplayStoreReady } from '~/state/replay';
+import { ControlsSkeleton } from '../ControlsSkeleton';
 import { PlaybackControls } from '../PlaybackControls';
-import { PlayOverlay } from '../PlayOverlay';
+import { ReplayEngine } from '../ReplayEngine';
 import { ReplayLayout } from '../ReplayLayout';
+import { ReplayMap } from '../ReplayMap';
 import { ReplayStatus } from '../ReplayStatus';
+import { StatusSkeleton } from '../StatusSkeleton';
 import { TimingTower } from '../TimingTower';
-import { TrackMap } from '../TrackMap';
+import { TowerSkeleton } from '../TowerSkeleton';
 
 interface ReplayStageProps {
   header: ReactNode;
   raceName: string;
+  /* The map panel's content until the replay's store is ready */
+  loader?: ReactNode;
 }
 
 /*
- * The loaded replay: runs the clock and the keyboard shortcuts, resets when its page is hidden,
- * and lays out the status, map, controls and tower
+ * The replay screen, before and after its timeline arrives. There is one `ReplayLayout` for
+ * both, and only what is inside its slots swaps, so the header and the keyboard shortcuts stay
+ * mounted (no second entrance; focus and the open disclosure are kept). The loader fades out
+ * before the map comes in.
  */
-export const ReplayStage = ({ header, raceName }: ReplayStageProps) => {
-  useReplayClock();
-  useReplayShortcuts();
-  useResetReplayOnHide();
-  const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
+export const ReplayStage = ({ header, raceName, loader }: ReplayStageProps) => {
+  const ready = useReplayStoreReady();
 
   return (
-    <ReplayLayout
-      header={header}
-      status={<ReplayStatus />}
-      map={
-        <>
-          <TrackMap raceName={raceName} />
-          {approximate ? (
-            <p className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] rounded-md bg-bg/80 px-3 py-2 text-sm text-pretty text-muted">
-              Approximate positions: this race&rsquo;s tracking data is limited.
-            </p>
-          ) : null}
-          <PlayOverlay />
-        </>
-      }
-      controls={<PlaybackControls />}
-      tower={<TimingTower />}
-    />
+    <>
+      <ReplayLayout
+        header={header}
+        status={ready ? <ReplayStatus /> : <StatusSkeleton />}
+        map={
+          <AnimatePresence mode="wait" initial={false}>
+            {ready ? (
+              <ReplayMap key="map" raceName={raceName} />
+            ) : (
+              <motion.div
+                key="loader"
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className="w-full lg:h-full">
+                {loader}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        }
+        controls={ready ? <PlaybackControls /> : <ControlsSkeleton />}
+        tower={ready ? <TimingTower /> : <TowerSkeleton />}
+      />
+      {ready ? <ReplayEngine /> : null}
+    </>
   );
 };

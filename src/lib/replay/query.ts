@@ -1,24 +1,25 @@
 import { queryOptions } from '@tanstack/react-query';
 import { ROUTES } from '~/constants';
 import { decodeTimeline } from './decode';
-import { ReplayTimeline } from './types';
+import { REPLAY_VERSION, ReplayTimeline } from './types';
 
 /*
  * The browser's side of the replay route handler. Kept out of the `~/lib/replay` barrel, which
  * the server's data layer imports, so TanStack Query stays out of the server's replay modules.
  */
 
-const REPLAY_VERSION = 1;
-
 /*
  * Why a timeline didn't load:
  * - `not-found`: no such race (404)
  * - `not-replayable`: not finished, or OpenF1's data is incomplete (409)
- * - `building`: the first build failed or ran out of time (5xx; ISR can only answer 500)
+ * - `building`: the first build failed or ran out of time (5xx; ISR can only answer 500), or we
+ *   were told to slow down (429)
  * - `network`: the request or its body didn't arrive
  * - `version`: the payload is a shape this player doesn't read
+ * - `rejected`: refused for a reason we don't expect (any other 4xx)
  */
-export type ReplayErrorKind = 'not-found' | 'not-replayable' | 'building' | 'network' | 'version';
+export type ReplayErrorKind =
+  'not-found' | 'not-replayable' | 'building' | 'network' | 'version' | 'rejected';
 
 export class ReplayRequestError extends Error {
   readonly kind: ReplayErrorKind;
@@ -33,8 +34,9 @@ export class ReplayRequestError extends Error {
 const kindOfStatus = (status: number): ReplayErrorKind => {
   if (status === 404) return 'not-found';
   if (status === 409) return 'not-replayable';
-  // Other 4xx won't change on a retry either
-  return status >= 500 ? 'building' : 'not-replayable';
+  if (status === 429 || status >= 500) return 'building';
+  // Other 4xx won't change on a retry
+  return 'rejected';
 };
 
 const fetchReplayTimeline = async (sessionKey: number) => {
@@ -54,8 +56,8 @@ const fetchReplayTimeline = async (sessionKey: number) => {
 const RETRY_DELAYS = [20_000, 40_000, 60_000];
 
 /*
- * Worth asking again: the build failed or the connection dropped. 404, 409 and a version
- * mismatch won't change within the visit.
+ * Worth asking again: the build failed, we were told to slow down, or the connection dropped.
+ * 404, 409, other 4xx and a version mismatch won't change within the visit.
  */
 export const isRetryable = (error: unknown) =>
   error instanceof ReplayRequestError && (error.kind === 'building' || error.kind === 'network');

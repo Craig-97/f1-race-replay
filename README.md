@@ -44,7 +44,7 @@ behind `<Suspense>` with a skeleton the same shape as the content.
 | `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race when the hourly lookup refreshes: about 3–5 hours after the chequered flag (a race counts as finished 3 hours after it ends, once OpenF1 has its result).               |
 | `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                  |
 
-Why the timeline comes from a route handler, not page props: at about 450 KB it would bloat every
+Why the timeline comes from a route handler, not page props: at about 480 KB it would bloat every
 page payload and prefetch. As a separate URL it is cached once for everyone and fetched only by
 the player.
 
@@ -68,11 +68,12 @@ pure helpers in `src/lib/replay` and `src/lib/track`):
    length, so cars line up with the official lap timing.
 4. **1 Hz.** The distance is smoothed, kept from ever going backwards, and resampled to one
    value a second.
-5. **Encode.** Plain JSON with whole numbers: distances delta-encoded in metres, times and gaps
-   in tenths of a second. A version field lets the player reject an old shape.
+5. **Encode.** Plain JSON with whole numbers: distances delta-encoded in metres, times in tenths
+   of a second, and OpenF1's gap to the leader and interval to the car ahead every 4 s, in
+   tenths and delta-encoded too. A version field lets the player reject an old shape.
 
-Sizes from real races: 2026 Qatar is 445 KB of JSON and about 132 KB gzipped; 2025 Mexico City
-is 460 KB and 137 KB. Only timelines that pass a completeness check are cached.
+Sizes from real races: 2026 Qatar is 476 KB of JSON and about 136 KB gzipped. Only timelines
+that pass a completeness check are cached.
 
 In the browser, a car's position at any moment comes from monotone cubic interpolation of the 1
 Hz series (smooth, never runs backwards), placed on the 5 m outline. So cars stay on the drawn

@@ -995,5 +995,38 @@ Stages 11-13 (PR 2, 3 Dec 2026):
   the tower's gap toggle; the DOM order follows the layout.
 - The Play button keeps a minimum width, so "Replay from start" widens it once at the end.
   Below `lg` the race clock sits under the scrubber.
-- At 375px the skeleton's map is 5:3; the real map follows the circuit's shape, so the map
-  height can change once when the replay loads (the static shell can't know the circuit).
+- At 375px the skeleton and every loader state use a fixed 282px map panel; the real map
+  follows the circuit's shape, so the height can change once when the replay loads (the static
+  shell can't know the circuit).
+
+PR 2 fix loop, UI side (3 Dec 2026):
+
+- Desktop: the player fills the screen under the header and the footer sits just below it, so
+  the page scrolls a little (supersedes "one screen, no page scroll"; AC32 keeps the footer on
+  every page).
+- One `ReplayLayout` stays mounted from loader to player; the store is created when the
+  timeline arrives (the page, not `ReplayPlayer`, keys the player by session).
+- The scrubber's value and value text hold during playback and update on pause, seek and key
+  steps (screen readers); a drawn playhead follows the clock, and the clock waits while the
+  pointer holds the slider.
+- Below `sm` the top bar is two rows; the status chip and race clock have fixed widths. Tower
+  rows are opaque and carry a scroll margin so keyboard focus clears the sticky controls.
+- An unexpected 4xx other than 404/409 is an error without the incomplete-data copy; 429 is
+  retried like a build in progress.
+
+PR 2 fix loop, server side (3 Dec 2026):
+
+- Race control writes "VSC DEPLOYED" / "VSC ENDING" from 2026 (26 deployments in 15 races were
+  missed); both wordings are read. A VSC with no ENDING closes when the next period starts:
+  2026 Kuala Lumpur's lap-43 VSC turns into a Safety Car on lap 45, which a TRACK CLEAR ends.
+- Tower intervals are OpenF1's `interval`, not the difference of two leader gaps (AC20). The
+  payload is **version 2**: `gaps.intervals` beside `gaps.values` on the same 4 s steps, both
+  delta-encoded run by run (`deltaEncodeGaps`; a null stays null). The player reads
+  `REPLAY_VERSION` from `~/lib/replay/types`. Where OpenF1 has no interval, the tower uses the
+  difference of the two leader gaps when both are times and the car behind has the larger one,
+  else shows none (never "+0.0"). A lapped car's interval follows OpenF1: a time, or "+1 Lap".
+  2026 Qatar: 97.9% of intervals within 0.2 s of OpenF1 (was 85%; the rest is the 4 s step),
+  476 KB raw and 136 KB gzipped (was 445 KB / 132 KB).
+- Tower ties (two cars reporting the same place) keep the order from before the later of the
+  two reports, whichever car reports first. The few remaining order differences against
+  `position` are events a few milliseconds off the tenth they are rounded to.

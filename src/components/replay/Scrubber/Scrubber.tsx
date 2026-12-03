@@ -1,8 +1,8 @@
 'use client';
 
-import { KeyboardEvent, useRef } from 'react';
+import { KeyboardEvent, PointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { motion, useMotionValueEvent, useTransform } from 'motion/react';
+import { motion, useTransform } from 'motion/react';
 import { cn } from '~/lib/cn';
 import { formatRaceClock } from '~/lib/replay';
 import { useReplayStore, useReplayStoreApi } from '~/state/replay';
@@ -11,36 +11,35 @@ import { scrubKey } from './scrubKeys';
 /*
  * The replay's timeline: a native range slider over the whole race, drawn as a bar with a tick
  * at each of the leader's lap starts, yellow bands for Safety Car and VSC periods and red for red
- * flags. Dragging or clicking seeks (playback carries on from there); keys step 10 s, a lap, or
- * to either end. The playhead and the played part follow the clock motion value without React
- * rendering; the value text ("Lap 23 of 58, 0:41:07") follows the store's tower view.
+ * flags. Dragging or clicking seeks (playback carries on from there once the pointer lets go);
+ * keys step 10 s, a lap, or to either end. The drawn playhead and played part follow the clock
+ * motion value without React rendering. The slider's own value and value text ("Lap 23 of 58,
+ * 0:41:07") hold still during playback, or a screen reader on it would never stop talking: they
+ * update on a seek and on pause (the store's `reported` moment).
  */
 export const Scrubber = () => {
   const store = useReplayStoreApi();
-  const { clock, timeline, seek, lap, time } = useReplayStore(
+  const { clock, timeline, seek, grab, release, reported } = useReplayStore(
     useShallow(s => ({
       clock: s.clock,
       timeline: s.timeline,
       seek: s.seek,
-      lap: s.tower.lap,
-      time: s.tower.clock
+      grab: s.grab,
+      release: s.release,
+      reported: s.reported
     }))
   );
   const { duration, totalLaps, leaderLaps, trackStatus } = timeline;
-  const input = useRef<HTMLInputElement>(null);
-  const dragging = useRef(false);
   const played = useTransform(clock, t => t / duration);
+  // A share of the playhead layer's own width, which is the track's
+  const playhead = useTransform(clock, t => `${(t / duration) * 100}%`);
 
-  // The playhead, unless the pointer is holding it
-  useMotionValueEvent(clock, 'change', t => {
-    if (input.current && !dragging.current) input.current.value = String(t);
-  });
-
-  const startDrag = () => {
-    dragging.current = true;
+  // The clock waits while the pointer holds the slider
+  const startDrag = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    grab();
     const end = () => {
-      dragging.current = false;
-      if (input.current) input.current.value = String(clock.get());
+      release();
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
     };
@@ -82,7 +81,8 @@ export const Scrubber = () => {
             ))}
           </svg>
         </div>
-        {/* Taller than the bar, and never thinner than 4px, so a short VSC still shows */}
+        {/* Taller than the bar and the playhead, and never thinner than 4px, so a short VSC
+            still shows with the playhead on it */}
         {trackStatus.map(({ from, to, kind }) => (
           <span
             key={from}
@@ -91,21 +91,32 @@ export const Scrubber = () => {
               width: `${((to - from) / duration) * 100}%`
             }}
             className={cn(
-              'absolute top-1/2 h-5 min-w-1 -translate-y-1/2 rounded-xs',
+              'absolute top-1/2 h-7 min-w-1 -translate-y-1/2 rounded-xs',
               kind === 'red' ? 'bg-flag-red' : 'bg-flag-yellow'
             )}
           />
         ))}
+        {/*
+         * The playhead, drawn here rather than as the input's thumb, which holds still during
+         * playback. Its layer slides across the track, so it is clipped (5px wider each side,
+         * for the playhead at either end) or it would make the page scroll sideways.
+         */}
+        <div className="absolute -inset-x-[5px] inset-y-0 overflow-hidden">
+          <div className="absolute inset-x-[5px] inset-y-0">
+            <motion.div data-playhead style={{ x: playhead }} className="absolute inset-0">
+              <span className="absolute top-1/2 -left-[3px] h-[1.125rem] w-1.5 -translate-y-1/2 rounded-full bg-text shadow-[0_0_0_2px_var(--color-bg)]" />
+            </motion.div>
+          </div>
+        </div>
       </div>
       <input
-        ref={input}
         type="range"
         aria-label="Timeline"
-        aria-valuetext={`Lap ${lap} of ${totalLaps}, ${formatRaceClock(time)}`}
+        aria-valuetext={`Lap ${reported.lap} of ${totalLaps}, ${formatRaceClock(reported.clock)}`}
         min={0}
         max={duration}
         step="any"
-        defaultValue={clock.get()}
+        value={reported.time}
         onChange={event => seek(Number(event.currentTarget.value))}
         onPointerDown={startDrag}
         onKeyDown={onKeyDown}

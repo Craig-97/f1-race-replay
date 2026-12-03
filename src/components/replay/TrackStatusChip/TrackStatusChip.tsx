@@ -26,7 +26,8 @@ export const TrackStatusChip = () => {
     <p
       role="status"
       className={cn(
-        'inline-flex h-7 items-center rounded-full px-3 font-display text-xs font-semibold tracking-[0.08em] whitespace-nowrap uppercase transition-colors duration-200 ease-out',
+        // From sm, wide enough for the longest status, so a change moves nothing beside it
+        'inline-flex h-7 items-center justify-center rounded-full px-3 font-display text-xs font-semibold tracking-[0.08em] whitespace-nowrap uppercase transition-colors duration-200 ease-out sm:w-40',
         COLOURS[status]
       )}>
       <span className="sr-only">Track status: </span>

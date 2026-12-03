@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { QueryClient } from '@tanstack/react-query';
 import { ReplayRequestError, replayTimelineQuery } from './query';
+import { REPLAY_VERSION } from './types';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 const json = (body: unknown, status = 200) =>
@@ -49,7 +50,9 @@ describe('replayTimelineQuery', () => {
 
   it.each([
     [404, 'not-found'],
-    [409, 'not-replayable']
+    [409, 'not-replayable'],
+    [400, 'rejected'],
+    [403, 'rejected']
   ])('never retries a %i', async (status, kind) => {
     fetchMock.mockImplementation(async () => json({ error: 'nope' }, status));
 
@@ -59,7 +62,7 @@ describe('replayTimelineQuery', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([500, 503, 504])(
+  it.each([429, 500, 503, 504])(
     'retries a %i 3 times over about 2 minutes, then fails',
     async status => {
       fetchMock.mockResolvedValue(new Response(null, { status }));
@@ -103,7 +106,9 @@ describe('replayTimelineQuery', () => {
   });
 
   it('fails a payload of another version without retrying', async () => {
-    fetchMock.mockImplementation(async () => json({ ...sampleTimeline, version: 2 }));
+    fetchMock.mockImplementation(async () =>
+      json({ ...sampleTimeline, version: REPLAY_VERSION + 1 })
+    );
 
     const { error } = await settle(client);
 

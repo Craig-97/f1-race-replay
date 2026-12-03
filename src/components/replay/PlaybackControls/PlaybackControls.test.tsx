@@ -101,12 +101,11 @@ describe('PlaybackControls', () => {
     expect(await screen.findByText('0:00:42')).toBeInTheDocument();
   });
 
-  it('moves the playhead and clock with playback, without the store', async () => {
+  it('moves the race clock with playback, without the store', async () => {
     const { store } = renderControls();
 
     act(() => store.getState().clock.set(75.4));
 
-    expect(scrubber()).toHaveValue('75.4');
     expect(await screen.findByText('0:01:05')).toBeInTheDocument();
   });
 

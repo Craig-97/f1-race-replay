@@ -38,6 +38,13 @@ export interface ReplayState {
   tower: TowerView;
   /* The last tower change was a long seek: rows jump instead of animating */
   jumped: boolean;
+  /*
+   * The moment the scrubber reports: moved by a seek, a pause, the end or a reset, never by
+   * playback, so a screen reader on it isn't talked at while the replay runs
+   */
+  reported: { time: number; lap: number; clock: number };
+  /* The pointer is holding the scrubber: the clock waits, even while `playing` */
+  scrubbing: boolean;
   play: () => void;
   pause: () => void;
   toggle: () => void;
@@ -49,6 +56,9 @@ export interface ReplayState {
   seekBy: (seconds: number) => void;
   /* To the next lap's start, or the current lap's (the previous one's near its start) */
   seekLap: (direction: 1 | -1) => void;
+  /* The pointer takes hold of the scrubber, and lets go of it */
+  grab: () => void;
+  release: () => void;
   setGapMode: (mode: GapMode) => void;
   highlight: (driver: number | null) => void;
   togglePin: (driver: number) => void;
@@ -101,6 +111,12 @@ const shareTower = (current: TowerView, next: TowerView) => {
   return { ...next, rows: sameRows ? current.rows : rows };
 };
 
+const momentOf = (tower: TowerView, time: number) => ({
+  time,
+  lap: tower.lap,
+  clock: tower.clock
+});
+
 const clamp = (time: number, duration: number) => Math.min(Math.max(time, 0), duration);
 
 /* Where Shift + ← / → goes from `time`, using the leader's lap starts */
@@ -127,24 +143,42 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       const from = clock.get();
       clock.set(target);
       const ended = target >= timeline.duration;
-      set(s => ({
-        tower: shareTower(s.tower, towerAt(timeline, target)),
-        jumped: Math.abs(target - from) > JUMP_SECONDS,
-        ended,
-        playing: s.playing && !ended
-      }));
+      set(s => {
+        const tower = shareTower(s.tower, towerAt(timeline, target));
+        return {
+          tower,
+          reported: momentOf(tower, target),
+          jumped: Math.abs(target - from) > JUMP_SECONDS,
+          ended,
+          playing: s.playing && !ended
+        };
+      });
     };
 
-    const opening = () => ({
-      playing: false,
-      speed: 10 as Speed,
-      gapMode: 'interval' as GapMode,
-      highlighted: null,
-      pinned: null,
-      ended: false,
-      tower: towerAt(timeline, 0),
-      jumped: false
-    });
+    /* Shows and reports wherever the clock has got to, with the changes that stopped it there */
+    const settle = (changes: Partial<ReplayState>) => {
+      const time = clock.get();
+      set(s => {
+        const tower = shareTower(s.tower, towerAt(timeline, time));
+        return { tower, reported: momentOf(tower, time), jumped: false, ...changes };
+      });
+    };
+
+    const opening = () => {
+      const tower = towerAt(timeline, 0);
+      return {
+        playing: false,
+        speed: 10 as Speed,
+        gapMode: 'interval' as GapMode,
+        highlighted: null,
+        pinned: null,
+        ended: false,
+        tower,
+        jumped: false,
+        reported: momentOf(tower, 0),
+        scrubbing: false
+      };
+    };
 
     return {
       timeline,
@@ -154,7 +188,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
         if (get().ended) jumpTo(0);
         set({ playing: true });
       },
-      pause: () => set({ playing: false }),
+      pause: () => settle({ playing: false }),
       toggle: () => (get().playing ? get().pause() : get().play()),
       setSpeed: speed => set({ speed }),
       stepSpeed: direction =>
@@ -165,6 +199,8 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       seek: time => jumpTo(time),
       seekBy: seconds => jumpTo(clock.get() + seconds),
       seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
+      grab: () => settle({ scrubbing: true }),
+      release: () => set({ scrubbing: false }),
       setGapMode: gapMode => set({ gapMode }),
       highlight: driver => set({ highlighted: driver }),
       togglePin: driver => set(s => ({ pinned: s.pinned === driver ? null : driver })),
@@ -175,12 +211,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       },
       finish: () => {
         clock.set(timeline.duration);
-        set(s => ({
-          tower: shareTower(s.tower, towerAt(timeline, timeline.duration)),
-          jumped: false,
-          ended: true,
-          playing: false
-        }));
+        settle({ ended: true, playing: false });
       },
       reset: () => {
         clock.set(0);

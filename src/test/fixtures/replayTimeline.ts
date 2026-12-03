@@ -9,23 +9,28 @@
  * - Car 4 runs last and is disqualified.
  * A Safety Car runs from 20 to 30 s.
  */
-import { ReplayTimeline } from '~/lib/replay';
+import { deltaEncodeGaps, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 
 /* 1 Hz progress `seconds + 1` samples long at `speed` m/s, delta-encoded */
 const steady = ({ speed, seconds }: { speed: number; seconds: number }) =>
   Array.from({ length: seconds + 1 }, (_, index) => (index === 0 ? 0 : speed));
 
-/* Gap every 4 s from t0 (26 values for 100 s) from `values` by index, else the last given */
+/*
+ * Gap every 4 s from t0 (26 values for 100 s) from `values` by index, else the last given;
+ * delta-encoded like the payload
+ */
 const gapSeries = (values: Record<number, number | null>) => {
   let current: number | null = null;
-  return Array.from({ length: 26 }, (_, index) => {
-    if (index in values) current = values[index];
-    return current;
-  });
+  return deltaEncodeGaps(
+    Array.from({ length: 26 }, (_, index) => {
+      if (index in values) current = values[index];
+      return current;
+    })
+  );
 };
 
 export const sampleTimeline: ReplayTimeline = {
-  version: 1,
+  version: REPLAY_VERSION,
   sessionKey: 42,
   t0: '2025-12-07T12:59:50.000Z',
   duration: 100,
@@ -76,6 +81,13 @@ export const sampleTimeline: ReplayTimeline = {
       2: gapSeries({ 0: null, 1: 12, 2: 15, 13: null }),
       3: gapSeries({ 0: null, 1: 20, 10: -1 }),
       4: gapSeries({ 0: null, 1: 35 })
+    },
+    // To the car ahead in OpenF1's order (car 3 ahead of car 2 from the 9th value, 32 s)
+    intervals: {
+      1: gapSeries({ 0: null, 1: 0 }),
+      2: gapSeries({ 0: null, 1: 12, 2: 15, 8: 5, 10: null }),
+      3: gapSeries({ 0: null, 1: 8, 2: 5, 8: 20, 10: -1 }),
+      4: gapSeries({ 0: null, 1: 15, 8: 20, 13: null })
     }
   },
   stints: [

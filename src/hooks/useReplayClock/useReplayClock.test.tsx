@@ -56,6 +56,21 @@ describe('useReplayClock', () => {
     expect(store.getState().clock.get()).toBeCloseTo(6, 0);
   });
 
+  it('waits while the scrubber is held, then carries on without a jump', () => {
+    const { store } = mountClock();
+    act(() => store.getState().play());
+    advance(1000);
+    act(() => store.getState().grab());
+    const held = store.getState().clock.get();
+
+    advance(5000);
+    expect(store.getState().clock.get()).toBe(held);
+    act(() => store.getState().release());
+    advance(1000);
+
+    expect(store.getState().clock.get()).toBeCloseTo(held + 10, 0);
+  });
+
   it('changes speed without a jump', () => {
     const { store } = mountClock();
     act(() => store.getState().play());

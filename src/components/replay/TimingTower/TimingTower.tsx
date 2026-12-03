@@ -43,6 +43,9 @@ export const TimingTower = () => {
         onValueChange={setGapMode}
         options={GAP_MODES}
         fullWidth
+        // Clear of the controls stuck to the top on phones when focus scrolls here (the hidden
+        // radio sits halfway down its label, so it needs more room than a row)
+        className="max-lg:[&_input]:scroll-mt-48"
       />
       <ol aria-label="Running order" className="flex flex-col gap-0.5">
         {rows.map(row => (

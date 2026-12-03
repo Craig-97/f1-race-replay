@@ -23,6 +23,17 @@ describe('ReplayLoader', () => {
     );
   });
 
+  it('inserts a new alert element on failure rather than changing the status’s role', () => {
+    const { rerender } = render(<ReplayLoader phase="loading" onRetry={vi.fn()} />);
+    const status = screen.getByRole('status');
+
+    rerender(<ReplayLoader phase="error" onRetry={vi.fn()} />);
+
+    expect(screen.getByRole('alert')).not.toBe(status);
+    expect(status).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('shows the retry notice', () => {
     render(<ReplayLoader phase="retrying" errorKind="network" onRetry={vi.fn()} />);
 

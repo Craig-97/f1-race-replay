@@ -2,6 +2,7 @@
 import { buildReplayTimeline } from './build';
 import { decodeTimeline } from './decode';
 import { driverProgress } from './driverProgress';
+import { deltaDecodeGaps } from './encode';
 import {
   drivers,
   intervals,
@@ -60,7 +61,8 @@ describe('decodeTimeline', () => {
         progress[driver].map(value => Math.round(value) + 0)
       );
       expect(decoded.laps[driver].map(tenths)).toEqual(encoded.laps[driver]);
-      expect(decoded.gaps[driver]).toEqual(encoded.gaps.values[driver]);
+      expect(decoded.gaps[driver]).toEqual(deltaDecodeGaps(encoded.gaps.values[driver]));
+      expect(decoded.intervals[driver]).toEqual(deltaDecodeGaps(encoded.gaps.intervals[driver]));
     });
     const decodedEvents = Object.entries(decoded.positions).flatMap(([driver, own]) =>
       own.times.map((time, index) => [tenths(time), Number(driver), own.positions[index]])

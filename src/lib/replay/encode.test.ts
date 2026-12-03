@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { deltaDecode, deltaEncode, toTenths } from './encode';
+import { deltaDecode, deltaDecodeGaps, deltaEncode, deltaEncodeGaps, toTenths } from './encode';
 
 describe('deltaEncode', () => {
   it('rounds to whole numbers and keeps the first value, then the differences', () => {
@@ -11,6 +11,28 @@ describe('deltaEncode', () => {
     const values = [0, 51.2, 103.9, 1000.49, 2999.5];
 
     expect([...deltaDecode(deltaEncode(values))]).toEqual(values.map(Math.round));
+  });
+});
+
+describe('deltaEncodeGaps', () => {
+  it('delta-encodes each run between nulls, starting every run in full', () => {
+    expect(deltaEncodeGaps([null, 12, 15, 15, null, 30, -1, 40])).toEqual([
+      null,
+      12,
+      3,
+      0,
+      null,
+      30,
+      -31,
+      41
+    ]);
+    expect(deltaEncodeGaps([])).toEqual([]);
+  });
+
+  it('round-trips through deltaDecodeGaps, laps down included', () => {
+    const values = [null, null, 0, 12, 8, -1, -1, -2, 35, null, 7];
+
+    expect(deltaDecodeGaps(deltaEncodeGaps(values))).toEqual(values);
   });
 });
 

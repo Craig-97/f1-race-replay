@@ -14,7 +14,7 @@ export interface TowerRow {
   position: number;
   /* To the leader; `{ seconds: 0 }` for the leader */
   gap: Gap;
-  /* To the car ahead; null for the leader and when either gap is unknown */
+  /* To the car ahead (OpenF1's interval); null for the leader and when unknown */
   interval: Gap;
   compound: TyreCompound;
   status: CarStatus;
@@ -34,7 +34,9 @@ interface Car {
   position: number;
   /* When the car took its current position */
   since: number;
+  /* Tenths; negative = laps down */
   gap: number | null;
+  interval: number | null;
   compound: TyreCompound;
   status: CarStatus;
 }
@@ -44,13 +46,14 @@ const isGone = (car: { status: CarStatus }) => car.status === 'out' || car.statu
 
 const UNKNOWN_POSITION = { position: Infinity, since: Infinity };
 
-/* The car's last reported position at `time` */
+/* The car's last reported position at `time`, or (`before`) its last report before it */
 const positionOf = (
   timeline: DecodedTimeline,
-  { driver, time }: { driver: number; time: number }
+  { driver, time, before = false }: { driver: number; time: number; before?: boolean }
 ) => {
   const events = timeline.positions[driver];
-  const index = events ? lastAtOrBefore(events.times, time) : -1;
+  let index = events ? lastAtOrBefore(events.times, time) : -1;
+  while (before && index >= 0 && events.times[index] >= time) index--;
   if (index < 0) return UNKNOWN_POSITION;
   return { position: events.positions[index], since: events.times[index] };
 };
@@ -87,21 +90,34 @@ const carAt = (timeline: DecodedTimeline, { driver, time }: { driver: number; ti
     driver,
     ...positionOf(timeline, { driver, time }),
     gap: gaps[gapIndex] ?? null,
+    interval: timeline.intervals[driver]?.[gapIndex] ?? null,
     compound: compoundOf(timeline.stints[driver] ?? [], lap),
     status: statusOf(timeline, { driver, time })
   };
 };
 
+// How far back a tie looks for an order before giving up (cars tied report by report)
+const MAX_TIE_STEPS = 5;
+
 /*
- * Running cars by their last reported position; a tie (one car's update has arrived, the
- * other's not yet) keeps the car that held the place first ahead, so the order before the tie
- * stands. Retired cars go to the bottom.
+ * Two cars on the same reported place: one car's update has arrived and the other's not yet.
+ * The order from before the later of their two reports stands, whichever car reported first, so
+ * they swap once both have. Looks further back while they still tie.
  */
-const byPosition = (a: Car, b: Car) =>
-  Number(isGone(a)) - Number(isGone(b)) ||
-  a.position - b.position ||
-  a.since - b.since ||
-  a.driver - b.driver;
+const tieBreak = (timeline: DecodedTimeline, { a, b }: { a: Car; b: Car }) => {
+  let time = Math.max(a.since, b.since);
+  for (let step = 0; step < MAX_TIE_STEPS && Number.isFinite(time); step++) {
+    const earlierA = positionOf(timeline, { driver: a.driver, time, before: true });
+    const earlierB = positionOf(timeline, { driver: b.driver, time, before: true });
+    if (earlierA.position !== earlierB.position) return earlierA.position - earlierB.position;
+    time = Math.max(earlierA.since, earlierB.since);
+  }
+  return a.driver - b.driver;
+};
+
+/* Running cars by their last reported position, ties as `tieBreak`; retired cars at the bottom */
+const byPosition = (timeline: DecodedTimeline) => (a: Car, b: Car) =>
+  Number(isGone(a)) - Number(isGone(b)) || a.position - b.position || tieBreak(timeline, { a, b });
 
 /* After the chequered flag: the official classification */
 const byClassification = (timeline: DecodedTimeline) => {
@@ -116,18 +132,21 @@ const toGap = (tenths: number | null): Gap => {
   return tenths < 0 ? { laps: -tenths } : { seconds: tenths / 10 };
 };
 
-/* To the car ahead: laps down as they are, else the difference between the two times */
-const intervalOf = (gap: number | null, ahead: number | null): Gap => {
-  if (gap === null || gap < 0) return toGap(gap);
-  if (ahead === null || ahead < 0) return null;
-  return { seconds: Math.max(gap - ahead, 0) / 10 };
+/*
+ * To the car ahead: OpenF1's interval. Where it has none, the difference between the two cars'
+ * gaps to the leader when both are times and agree on the order; else unknown.
+ */
+const intervalOf = (car: Car, ahead: Car): Gap => {
+  if (car.interval !== null) return toGap(car.interval);
+  if (car.gap === null || ahead.gap === null || ahead.gap < 0) return null;
+  return car.gap >= ahead.gap ? { seconds: (car.gap - ahead.gap) / 10 } : null;
 };
 
 /* Everything the tower and the top bar show at `time` (seconds from t0) */
 export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
   const cars = timeline.drivers.map(({ number }) => carAt(timeline, { driver: number, time }));
   const sorted = cars.toSorted(
-    time >= timeline.chequered ? byClassification(timeline) : byPosition
+    time >= timeline.chequered ? byClassification(timeline) : byPosition(timeline)
   );
   const rows = sorted.map((car, index): TowerRow => {
     const gone = isGone(car);
@@ -137,7 +156,7 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
       driver: car.driver,
       position: index + 1,
       gap: gone ? null : leaderGap,
-      interval: gone || index === 0 ? null : intervalOf(car.gap, ahead.gap),
+      interval: gone || index === 0 ? null : intervalOf(car, ahead),
       compound: car.compound,
       status: car.status
     };

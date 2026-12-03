@@ -33,9 +33,9 @@ describe('TimingTower', () => {
 
     expect(rows()).toEqual([
       '1D1Driver 1LeaderMMedium tyres',
-      '2D2Driver 2?Unknown tyres',
-      '3D3Driver 3SSoft tyres',
-      '4D4Driver 4?Unknown tyres'
+      '2D2Driver 2–No gap yet?Unknown tyres',
+      '3D3Driver 3–No gap yetSSoft tyres',
+      '4D4Driver 4–No gap yet?Unknown tyres'
     ]);
   });
 
@@ -47,7 +47,7 @@ describe('TimingTower', () => {
     expect(rows()).toEqual([
       '1D1Driver 1LeaderMMedium tyres',
       '2D3Driver 3PITHHard tyres',
-      '3D4Driver 4?Unknown tyres',
+      '3D4Driver 4–No gap yet?Unknown tyres',
       '4D2Driver 2OUT?Unknown tyres'
     ]);
   });
