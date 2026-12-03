@@ -3,6 +3,7 @@ const SHORTCUTS = [
   { keys: ['←', '→'], action: 'Back / forward 10 s' },
   { keys: ['Shift', '←', '→'], action: 'Previous / next lap' },
   { keys: [',', '.'], action: 'Slower / faster' },
+  { keys: ['M'], action: 'Mute / unmute sound' },
   { keys: ['Home', 'End'], action: 'Start / end (on the timeline)' },
   { keys: ['Esc'], action: 'Unpin a car' }
 ];

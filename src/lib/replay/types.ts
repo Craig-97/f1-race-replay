@@ -15,6 +15,8 @@ export interface ReplayDriver {
   code: string;
   /* "Max Verstappen" */
   name: string;
+  /* "Verstappen", "De Vries" */
+  surname: string;
   team: string;
   /* "#RRGGBB" */
   colour: string;
@@ -22,8 +24,11 @@ export interface ReplayDriver {
   marker: 'solid' | 'ring';
 }
 
-/* The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded */
-export const REPLAY_VERSION = 2;
+/*
+ * The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded.
+ * 3: `drivers[].surname`
+ */
+export const REPLAY_VERSION = 3;
 
 /*
  * Everything the replay player needs, built on the server from OpenF1. Times are tenths of a
@@ -61,7 +66,7 @@ export interface ReplayTimeline {
   };
   /* [driver, first lap, last lap, compound] */
   stints: [number, number, number, TyreCompound][];
-  /* [driver, pit entry time, tenths in the pit lane] */
+  /* [driver, pit exit time (OpenF1's `date`: when the car leaves the lane), tenths in the lane] */
   pits: [number, number, number][];
   /* [from, to, kind] */
   trackStatus: [number, number, TrackStatusKind][];

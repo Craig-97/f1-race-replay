@@ -37,27 +37,28 @@ const nameOf = (element: Element | null) => {
 };
 
 describe('ReplayStage keyboard', () => {
-  it('Tabs through back link, play, speed, scrubber, shortcuts, gap toggle, then every row', async () => {
+  it('Tabs through back link, mute, play, speed, scrubber, shortcuts, gap toggle, then the rows', async () => {
     renderStage();
     const user = userEvent.setup();
     const order: (string | null | undefined)[] = [];
 
-    for (let step = 0; step < 10; step += 1) {
+    for (let step = 0; step < 11; step += 1) {
       await user.tab();
       order.push(nameOf(document.activeElement));
     }
 
     expect(order).toEqual([
       'Test Grand ',
+      'Mute sound',
       'Play',
-      'radio 10×',
+      'radio 1×',
       'Timeline',
       'Keyboard shortcuts',
       'radio Interval',
-      '1D1Driver 1',
-      '2D2Driver 2',
-      '3D3Driver 3',
-      '4D4Driver 4'
+      '1Surname 1D',
+      '2Surname 2D',
+      '3Surname 3D',
+      '4Surname 4D'
     ]);
   });
 
@@ -81,7 +82,7 @@ describe('ReplayStage keyboard', () => {
     const store = renderStage();
     const user = userEvent.setup();
 
-    screen.getByRole('button', { name: /D3/ }).focus();
+    screen.getByRole('button', { name: /Driver 3/ }).focus();
     await user.keyboard(' ');
     expect(store.getState()).toMatchObject({ pinned: 3, playing: false });
 
@@ -102,7 +103,7 @@ describe('ReplayStage keyboard', () => {
   it('unpins with Escape from anywhere, including the scrubber', async () => {
     const store = renderStage();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: /D2/ }));
+    await user.click(screen.getByRole('button', { name: /Driver 2/ }));
     expect(store.getState().pinned).toBe(2);
 
     screen.getByRole('slider', { name: 'Timeline' }).focus();

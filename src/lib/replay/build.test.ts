@@ -112,6 +112,14 @@ describe('buildReplayTimeline', () => {
     ]);
   });
 
+  it('gives each car its surname, from OpenF1’s last name or the full name', () => {
+    expect(timeline.drivers.map(d => [d.name, d.surname])).toEqual([
+      ['Alice Alpha', 'Alpha'],
+      ['Bob De Bravo', 'De Bravo'],
+      ['Cat Charlie', 'Charlie']
+    ]);
+  });
+
   it('delta-encodes whole metres once a second, ending a retired car early', () => {
     const car1 = deltaDecode(timeline.progress[1]);
     const car2 = deltaDecode(timeline.progress[2]);

@@ -99,7 +99,7 @@ describe('towerAt', () => {
     expect(row(52, 4)).toMatchObject({ gap: { seconds: 3.5 }, interval: null });
   });
 
-  it('shows PIT from pit entry until the lane time has passed', () => {
+  it('shows PIT for the lane time before the pit exit, and not after it', () => {
     expect(row(44.9, 3).status).toBe('running');
     expect(row(45, 3).status).toBe('pit');
     expect(row(55, 3).status).toBe('pit');
@@ -140,5 +140,40 @@ describe('towerAt', () => {
   it('keeps a finisher whose series stops short of the end in the race', () => {
     expect(row(100, 3).status).toBe('running');
     expect(order(100)).toEqual([1, 3, 2, 4]);
+  });
+
+  describe('pit windows', () => {
+    const withPits = (pits: [number, number, number][]) =>
+      decodeTimeline({ ...sampleTimeline, pits });
+    const statusIn = (decoded: typeof timeline, time: number) =>
+      towerAt(decoded, time).rows.find(r => r.driver === 3)!.status;
+
+    it('shows PIT once per stop for a car with two stops, and running between', () => {
+      const decoded = withPits([
+        [3, 300, 50],
+        [3, 600, 200]
+      ]);
+      expect(statusIn(decoded, 24.9)).toBe('running');
+      expect(statusIn(decoded, 25)).toBe('pit');
+      expect(statusIn(decoded, 30)).toBe('pit');
+      expect(statusIn(decoded, 30.1)).toBe('running');
+      expect(statusIn(decoded, 39.9)).toBe('running');
+      expect(statusIn(decoded, 40)).toBe('pit');
+      expect(statusIn(decoded, 60)).toBe('pit');
+      expect(statusIn(decoded, 60.1)).toBe('running');
+    });
+
+    it('handles a pit-lane start: in the lane from before the replay opens until the exit', () => {
+      // Leaves the lane at 15 s after 25 s in it, so it entered at -10 s
+      const decoded = withPits([[3, 150, 250]]);
+      expect(statusIn(decoded, 0)).toBe('pit');
+      expect(statusIn(decoded, 15)).toBe('pit');
+      expect(statusIn(decoded, 15.1)).toBe('running');
+    });
+
+    it('never shows PIT once the chequered flag has fallen', () => {
+      const decoded = withPits([[3, Math.round(timeline.chequered * 10) + 50, 300]]);
+      expect(statusIn(decoded, decoded.chequered)).toBe('running');
+    });
   });
 });

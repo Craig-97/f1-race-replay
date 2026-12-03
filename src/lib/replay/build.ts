@@ -1,4 +1,4 @@
-import { driverName, FALLBACK_TEAM_COLOUR } from '~/lib/season';
+import { driverName, driverSurname, FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { TrackShape } from '~/lib/track';
 import { deltaEncode, deltaEncodeGaps, toTenths } from './encode';
 import {
@@ -61,6 +61,7 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
       number: driver.driverNumber,
       code: driver.code,
       name: driverName(driver.fullName),
+      surname: driverSurname(driver),
       team: driver.teamName ?? '',
       colour: driver.teamColour ?? FALLBACK_TEAM_COLOUR,
       marker
@@ -233,6 +234,7 @@ export const buildReplayTimeline = ({
       intervals: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toAhead]))
     },
     stints: replayStints(stints, totalLaps),
+    // `pit.time` is OpenF1's `date`, the pit exit time, so the player counts back by the lane time
     pits: pits
       .filter(pit => pit.laneDuration !== null && pit.time >= window.lightsOut)
       .toSorted((a, b) => a.time - b.time)

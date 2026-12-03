@@ -77,7 +77,7 @@ describe('decodeTimeline', () => {
     ).toEqual(encoded.stints);
     expect(
       Object.entries(decoded.pits).flatMap(([driver, own]) =>
-        own.map(pit => [Number(driver), tenths(pit.from), tenths(pit.to - pit.from)])
+        own.map(pit => [Number(driver), tenths(pit.to), tenths(pit.to - pit.from)])
       )
     ).toEqual(encoded.pits);
     expect(
@@ -85,6 +85,7 @@ describe('decodeTimeline', () => {
     ).toEqual(encoded.trackStatus);
     expect(tenths(decoded.chequered)).toBe(encoded.chequered);
     expect(decoded.gapStep).toBe(4);
+    expect(decoded.drivers.map(driver => driver.surname)).toEqual(['Alpha', 'De Bravo', 'Charlie']);
     expect(decoded).toMatchObject({
       sessionKey: encoded.sessionKey,
       t0: encoded.t0,
@@ -102,6 +103,7 @@ describe('decodeTimeline', () => {
 
     expect(decoded.laps[3]).toEqual([10, 45, 80]);
     expect(decoded.positions[2]).toEqual({ times: [0, 30.5], positions: [2, 3] });
+    // The stored time is the pit exit, so the lane (10 s) runs up to it
     expect(decoded.pits[3]).toEqual([{ from: 45, to: 55 }]);
     expect(decoded.pits[1]).toEqual([]);
     expect(decoded.stints[3].map(stint => stint.compound)).toEqual(['soft', 'hard']);

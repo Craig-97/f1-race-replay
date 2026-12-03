@@ -3,7 +3,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion } from 'motion/react';
 import { TOWER_REORDER_SPRING } from '~/constants';
-import { usePositionFlash } from '~/hooks';
+import { useFitsWidth, usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { GapMode, useReplayStore } from '~/state/replay';
@@ -24,7 +24,16 @@ interface TowerRowProps {
 
 const FLASH_COLOURS = { gain: 'bg-gain', loss: 'bg-loss' };
 
-const TAG = 'rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
+/* The name column: clipped sideways only (an accent above the line must not be cut) */
+const NAME_CLASS = 'relative flex min-w-0 items-baseline overflow-x-clip';
+const NAME_TEXT_CLASS =
+  'font-display text-base leading-none font-semibold tracking-[0.04em] whitespace-nowrap uppercase';
+/* An invisible copy of the surname, only to measure how wide it is (the text is generated) */
+const NAME_MEASURE_CLASS = 'invisible absolute top-0 left-0 after:content-[attr(data-text)]';
+
+/* Sized to its text at the end of the fixed-width timing column, not stretched across it */
+const TAG =
+  'justify-self-end rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
 
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
 const timingClass = ({
@@ -63,13 +72,18 @@ export const TowerRow = ({
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
   const timing = gapLabel(row, { mode, lap });
   const ring = driver.marker === 'ring';
+  const { containerRef, contentRef, fits } = useFitsWidth(driver.surname);
 
   return (
     <motion.li
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
       // Opaque, and the car gaining a place on top, so rows swapping don't print over each other
-      className={cn('relative rounded-md bg-row', flash?.kind === 'gain' && 'z-1')}>
+      className={cn(
+        // Desktop: rows share the tower's free height, between 28px and 36px each
+        'relative rounded-md bg-row lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
+        flash?.kind === 'gain' && 'z-1'
+      )}>
       <button
         type="button"
         aria-pressed={pinned}
@@ -83,7 +97,7 @@ export const TowerRow = ({
         onClick={() => togglePin(driver.number)}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
-          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40',
+          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
           highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
           pinned && 'bg-white/10',
           // Faint text is readable on the plain row only, not on a lit or pinned one
@@ -110,10 +124,17 @@ export const TowerRow = ({
           className={cn('size-2.5 rounded-full', ring && 'border-2 bg-bg')}
           style={ring ? { borderColor: driver.colour } : { backgroundColor: driver.colour }}
         />
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="font-display text-base leading-none font-semibold tracking-[0.04em]">
-            {driver.code}
+        {/* The surname, or the code when it would not fit (never cut off with an ellipsis) */}
+        <span ref={containerRef} className={NAME_CLASS}>
+          <span aria-hidden="true" className={NAME_TEXT_CLASS}>
+            {fits ? driver.surname : driver.code}
           </span>
+          <span
+            ref={contentRef}
+            aria-hidden="true"
+            data-text={driver.surname}
+            className={cn(NAME_TEXT_CLASS, NAME_MEASURE_CLASS)}
+          />
           <span className="sr-only">{driver.name}</span>
         </span>
         <span

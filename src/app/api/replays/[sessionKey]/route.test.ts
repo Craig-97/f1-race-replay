@@ -4,6 +4,7 @@ import { getLatestRace, getReplayTimeline, ReplayResult } from '~/lib/data';
 import { REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { GET, generateStaticParams } from './route';
+import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 vi.mock('next/server', () => ({ connection: vi.fn() }));
 vi.mock('~/lib/data', () => ({ getLatestRace: vi.fn(), getReplayTimeline: vi.fn() }));
@@ -20,13 +21,15 @@ beforeEach(() => {
 });
 
 describe('GET /api/replays/[sessionKey]', () => {
-  it('sends the timeline', async () => {
-    const timeline = { version: REPLAY_VERSION, sessionKey: 11428 } as ReplayTimeline;
-    answer({ ok: true, timeline });
+  it('sends the timeline as built, surnames included', async () => {
+    answer({ ok: true, timeline: sampleTimeline });
     const response = await get('11428');
+    const body: ReplayTimeline = await response.json();
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(timeline);
+    expect(body).toEqual(sampleTimeline);
+    expect(body.version).toBe(REPLAY_VERSION);
+    expect(body.drivers[0].surname).toBe('Surname 1');
     expect(getReplayTimeline).toHaveBeenCalledWith(11428);
   });
 

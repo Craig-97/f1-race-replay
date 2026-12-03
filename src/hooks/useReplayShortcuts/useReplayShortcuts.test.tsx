@@ -1,6 +1,7 @@
 import { Activity, ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getSoundSnapshot, setSoundMuted } from '~/lib/preferences';
 import { decodeTimeline } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
 import { useReplayShortcuts } from './useReplayShortcuts';
@@ -39,6 +40,10 @@ const renderShortcuts = (mode: 'visible' | 'hidden') => {
 };
 
 describe('useReplayShortcuts', () => {
+  beforeEach(() => {
+    setSoundMuted(false);
+  });
+
   it('plays and pauses with Space', async () => {
     const store = renderShortcuts('visible');
 
@@ -66,9 +71,27 @@ describe('useReplayShortcuts', () => {
     const store = renderShortcuts('visible');
 
     await userEvent.keyboard('.');
-    expect(store.getState().speed).toBe(30);
-    await userEvent.keyboard(',,');
+    expect(store.getState().speed).toBe(2);
+    await userEvent.keyboard('..');
+    expect(store.getState().speed).toBe(10);
+    await userEvent.keyboard(',');
     expect(store.getState().speed).toBe(5);
+  });
+
+  it('mutes and unmutes with M, but not while typing or with Ctrl', async () => {
+    renderShortcuts('visible');
+    const user = userEvent.setup();
+
+    await user.keyboard('m');
+    expect(getSoundSnapshot()).toBe('off');
+    await user.keyboard('M');
+    expect(getSoundSnapshot()).toBe('on');
+
+    await user.keyboard('{Control>}m{/Control}');
+    expect(getSoundSnapshot()).toBe('on');
+    await user.click(screen.getByRole('textbox', { name: 'Search' }));
+    await user.keyboard('m');
+    expect(getSoundSnapshot()).toBe('on');
   });
 
   it('ignores keys with Ctrl, Alt or Cmd', async () => {
@@ -76,7 +99,7 @@ describe('useReplayShortcuts', () => {
 
     await userEvent.keyboard('{Control>}{ArrowRight}{/Control}{Alt>}.{/Alt}{Meta>} {/Meta}');
 
-    expect(store.getState()).toMatchObject({ playing: false, speed: 10 });
+    expect(store.getState()).toMatchObject({ playing: false, speed: 1 });
     expect(store.getState().clock.get()).toBe(0);
   });
 
@@ -86,7 +109,7 @@ describe('useReplayShortcuts', () => {
 
     await user.click(screen.getByRole('textbox', { name: 'Search' }));
     await user.keyboard(' .{ArrowRight}');
-    expect(store.getState()).toMatchObject({ playing: false, speed: 10 });
+    expect(store.getState()).toMatchObject({ playing: false, speed: 1 });
 
     screen.getByRole('button', { name: 'Other' }).focus();
     await user.keyboard(' ');
@@ -98,7 +121,7 @@ describe('useReplayShortcuts', () => {
     await user.keyboard('{ArrowLeft}');
     expect(store.getState().clock.get()).toBe(10);
     await user.keyboard('.');
-    expect(store.getState().speed).toBe(30);
+    expect(store.getState().speed).toBe(2);
   });
 
   it('does nothing from a page Next.js keeps hidden', async () => {
@@ -106,7 +129,7 @@ describe('useReplayShortcuts', () => {
 
     await userEvent.keyboard(' {ArrowRight}.');
 
-    expect(store.getState()).toMatchObject({ playing: false, speed: 10 });
+    expect(store.getState()).toMatchObject({ playing: false, speed: 1 });
     expect(store.getState().clock.get()).toBe(0);
   });
 });

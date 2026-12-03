@@ -37,7 +37,7 @@ describe('ReplayStoreProvider', () => {
     });
 
     expect(screen.getByText('First: 30×')).toBeInTheDocument();
-    expect(screen.getByText('Second: 10×')).toBeInTheDocument();
+    expect(screen.getByText('Second: 1×')).toBeInTheDocument();
     expect(stores.second.getState().pinned).toBeNull();
   });
 
@@ -71,7 +71,7 @@ describe('ReplayStoreProvider', () => {
     rerender(player(timeline));
     rerender(player(decodeTimeline(sampleTimeline)));
 
-    expect(screen.getByText('Late: 10×')).toBeInTheDocument();
+    expect(screen.getByText('Late: 1×')).toBeInTheDocument();
     expect(seen.size).toBe(1);
   });
 
@@ -87,7 +87,7 @@ describe('ReplayStoreProvider', () => {
 
     rerender(player(2));
 
-    expect(screen.getByText('Player: 10×')).toBeInTheDocument();
+    expect(screen.getByText('Player: 1×')).toBeInTheDocument();
   });
 
   it('throws when read outside a provider', () => {

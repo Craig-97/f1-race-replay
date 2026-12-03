@@ -45,6 +45,11 @@ export interface ReplayState {
   reported: { time: number; lap: number; clock: number };
   /* The pointer is holding the scrubber: the clock waits, even while `playing` */
   scrubbing: boolean;
+  /*
+   * Counts the moves of the clock that weren't playback (a seek, a lap jump, a restart or a
+   * reset), bumped just before the clock moves, so a clock listener can tell them from a frame
+   */
+  seekId: number;
   play: () => void;
   pause: () => void;
   toggle: () => void;
@@ -67,7 +72,7 @@ export interface ReplayState {
   restart: () => void;
   /* The clock reached the end: stop there */
   finish: () => void;
-  /* Everything back to how the page opened (paused on the grid at 10×), for leaving the page */
+  /* Everything back to how the page opened (paused on the grid at 1×), for leaving the page */
   reset: () => void;
   /* A new tower view from the clock; ignored unless something visible changed */
   syncTower: (view: TowerView) => void;
@@ -137,10 +142,13 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
   createStore<ReplayState>()((set, get) => {
     const clock = motionValue(0);
 
+    const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
+
     /* Moves the clock and shows that moment straight away */
     const jumpTo = (time: number) => {
       const target = clamp(time, timeline.duration);
       const from = clock.get();
+      markSeek();
       clock.set(target);
       const ended = target >= timeline.duration;
       set(s => {
@@ -168,7 +176,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       const tower = towerAt(timeline, 0);
       return {
         playing: false,
-        speed: 10 as Speed,
+        speed: 1 as Speed,
         gapMode: 'interval' as GapMode,
         highlighted: null,
         pinned: null,
@@ -183,6 +191,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
     return {
       timeline,
       clock,
+      seekId: 0,
       ...opening(),
       play: () => {
         if (get().ended) jumpTo(0);
@@ -214,6 +223,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
         settle({ ended: true, playing: false });
       },
       reset: () => {
+        markSeek();
         clock.set(0);
         set(s => {
           const fresh = opening();
