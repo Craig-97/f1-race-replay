@@ -18,6 +18,8 @@ interface ReplayStageProps {
   raceName: string;
   /* The map panel's content until the replay's store is ready */
   loader?: ReactNode;
+  /* The timeline couldn't be loaded: the placeholders around the loader stop shimmering */
+  failed?: boolean;
 }
 
 /*
@@ -26,11 +28,11 @@ interface ReplayStageProps {
  * mounted (no second entrance; focus and the open disclosure are kept). The loader fades out
  * before the map comes in.
  */
-export const ReplayStage = ({ header, raceName, loader }: ReplayStageProps) => {
+export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStageProps) => {
   const ready = useReplayStoreReady();
 
   return (
-    <>
+    <div className="contents" data-still={failed || undefined}>
       <ReplayLayout
         header={header}
         status={ready ? <ReplayStatus /> : <StatusSkeleton />}
@@ -53,6 +55,6 @@ export const ReplayStage = ({ header, raceName, loader }: ReplayStageProps) => {
         tower={ready ? <TimingTower /> : <TowerSkeleton />}
       />
       {ready ? <ReplayEngine /> : null}
-    </>
+    </div>
   );
 };

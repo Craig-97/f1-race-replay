@@ -11,7 +11,8 @@ export const LapCounter = () => {
 
   return (
     <p className="font-display text-sm leading-5 font-semibold tracking-[0.06em] whitespace-nowrap uppercase">
-      Lap <span className="num">{lap}</span>
+      {/* Two digits wide from lap 1, so the counter doesn’t move at lap 10 */}
+      Lap <span className="inline-block min-w-[2ch] text-right num">{lap}</span>
       <span className="text-muted"> / {totalLaps}</span>
     </p>
   );

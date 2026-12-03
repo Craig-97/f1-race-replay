@@ -28,6 +28,7 @@ export const ReplayPlayer = ({ sessionKey, raceName, header, outline }: ReplayPl
       <ReplayStage
         header={header}
         raceName={raceName}
+        failed={phase === 'error'}
         loader={
           <ReplayLoader
             // `ready` always comes with a timeline, and then the loader isn't shown

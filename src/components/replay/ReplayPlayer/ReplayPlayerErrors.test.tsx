@@ -33,9 +33,12 @@ describe('ReplayPlayer failures', () => {
 
   it('explains a 409 without retrying it, and keeps the page frame', async () => {
     fetchMock.mockImplementation(async () => json({ error: 'incomplete' }, 409));
-    renderPlayer();
+    const { container } = renderPlayer();
+    // The placeholders shimmer only while the timeline may still arrive
+    expect(container.querySelector('[data-still]')).toBeNull();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t load this replay.');
+    expect(container.querySelector('[data-still]')).not.toBeNull();
     expect(screen.getByText(/isn’t complete enough to replay yet/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Header' })).toBeInTheDocument();
