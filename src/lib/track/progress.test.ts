@@ -69,6 +69,18 @@ describe('resampleProgress', () => {
     series.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(series[index]));
   });
 
+  it('smooths over nearby samples only, so sparse points stay where they are', () => {
+    // Lap starts filled in from timing, 100 s apart
+    const progress = [0, 1000, 2000, 3000].map((distance, index) => ({
+      time: index * 100_000,
+      distance
+    }));
+    const series = resampleProgress(progress, { from: 0, until: 300_000 });
+
+    expect(series[100]).toBe(1000);
+    expect(series[200]).toBe(2000);
+  });
+
   it('stops at `until` (a retirement) and is empty without samples', () => {
     const progress = [
       { time: 0, distance: 0 },

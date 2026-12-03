@@ -155,8 +155,14 @@ const lapSchema = z
 
 // Decimetres in the circuit's own frame
 const locationSchema = z
-  .object({ date: time, x: z.number(), y: z.number(), z: z.number() })
-  .transform(l => ({ time: l.date, x: l.x, y: l.y, z: l.z }));
+  .object({
+    date: time,
+    driver_number: z.number().int(),
+    x: z.number(),
+    y: z.number(),
+    z: z.number()
+  })
+  .transform(l => ({ time: l.date, driverNumber: l.driver_number, x: l.x, y: l.y, z: l.z }));
 
 const positionSchema = z
   .object({ date: time, driver_number: z.number().int(), position: z.number().int() })

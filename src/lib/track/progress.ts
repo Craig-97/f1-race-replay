@@ -49,11 +49,13 @@ export const anchorToLaps = (
   }));
 };
 
-const SMOOTHING_WINDOW = 5;
+// Samples within this many ms either side are averaged: about 5 samples at OpenF1's 3.7 Hz.
+// By time, not by count, so sparse points (gaps filled from lap timing) aren't averaged together
+const SMOOTHING_MS = 600;
 
 /*
  * Distance once a second from `from` to `until` (epoch ms): never decreasing, smoothed over
- * 5 samples, then linearly interpolated. Index i is the distance at `from + i` seconds.
+ * ±0.6 s, then linearly interpolated. Index i is the distance at `from + i` seconds.
  */
 export const resampleProgress = (
   progress: Progress[],
@@ -63,10 +65,11 @@ export const resampleProgress = (
   const times = progress.map(sample => sample.time);
   let highest = -Infinity;
   const monotone = progress.map(sample => (highest = Math.max(highest, sample.distance)));
-  const half = Math.floor(SMOOTHING_WINDOW / 2);
+  let first = 0;
+  let last = 0;
   const smoothed = monotone.map((_, index) => {
-    const first = Math.max(0, index - half);
-    const last = Math.min(monotone.length - 1, index + half);
+    while (times[first] < times[index] - SMOOTHING_MS) first++;
+    while (last + 1 < times.length && times[last + 1] <= times[index] + SMOOTHING_MS) last++;
     let sum = 0;
     for (let at = first; at <= last; at++) sum += monotone[at];
     return sum / (last - first + 1);

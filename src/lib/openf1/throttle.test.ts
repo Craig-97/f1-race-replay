@@ -55,6 +55,22 @@ describe('createThrottle', () => {
     expect(most).toBe(2);
   });
 
+  it('starts no more than `perMinute` tasks in any minute', async () => {
+    const schedule = createThrottle({ concurrency: 10, minGap: 0, perMinute: 2 });
+    const starts: number[] = [];
+    const tasks = [1, 2, 3].map(() =>
+      schedule(async () => {
+        starts.push(performance.now());
+      })
+    );
+
+    await vi.runAllTimersAsync();
+    await Promise.all(tasks);
+
+    expect(starts[1] - starts[0]).toBeLessThan(1000);
+    expect(starts[2] - starts[0]).toBeGreaterThanOrEqual(60_000);
+  });
+
   it('passes on results and errors, and keeps going after a failure', async () => {
     const schedule = createThrottle({ concurrency: 1, minGap: 0 });
     const failed = schedule(() => Promise.reject(new Error('boom')));

@@ -85,6 +85,7 @@ describe('OpenF1 schemas', () => {
   it('parses location samples', () => {
     expect(parse('location', location)[0]).toEqual({
       time: Date.parse('2025-12-07T13:03:27.154Z'),
+      driverNumber: 1,
       x: 1525,
       y: 2190,
       z: -240
