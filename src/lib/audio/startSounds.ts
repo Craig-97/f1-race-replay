@@ -92,6 +92,8 @@ export const createStartAudio = () => {
   let rev: RevVoice | undefined;
   let muted = false;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
+  /* Context time the launch voice finishes at: a pause waits for it, so it isn't cut off */
+  let launchEnds = 0;
 
   const cancelSuspend = () => {
     clearTimeout(suspendTimer);
@@ -124,10 +126,14 @@ export const createStartAudio = () => {
 
   const suspend = () => {
     cancelSuspend();
-    suspendTimer = setTimeout(() => {
-      suspendTimer = undefined;
-      if (context?.state === 'running') void context.suspend();
-    }, SUSPEND_DELAY_MS);
+    const launchLeft = context ? (launchEnds - context.currentTime) * 1000 : 0;
+    suspendTimer = setTimeout(
+      () => {
+        suspendTimer = undefined;
+        if (context?.state === 'running') void context.suspend();
+      },
+      Math.max(SUSPEND_DELAY_MS, launchLeft)
+    );
   };
 
   const setMuted = (value: boolean) => {
@@ -179,6 +185,7 @@ export const createStartAudio = () => {
     voiceGain.connect(master);
     voice.start(now);
     voice.stop(now + LAUNCH_RISE + LAUNCH_FALL + 0.05);
+    launchEnds = now + LAUNCH_RISE + LAUNCH_FALL + 0.05;
 
     const noiseBuffer = context.createBuffer(
       1,
@@ -207,6 +214,7 @@ export const createStartAudio = () => {
   const close = () => {
     cancelSuspend();
     const closing = context;
+    launchEnds = 0;
     context = undefined;
     master = undefined;
     rev = undefined;

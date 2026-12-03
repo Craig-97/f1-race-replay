@@ -132,12 +132,20 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
 
 ### Mute button (`SoundToggle`)
 
-- Icon-only, 44×44 (`size-11`), styled like the Play overlay's floating controls:
+- Icon-only, styled like the Play overlay's floating controls:
   `rounded-full bg-bg/80 backdrop-blur-md border border-line-strong`, the icon `text-muted`
   turning `text-text` on hover. Focus ring from `base.css` (the panel clips with
   `overflow-hidden`, so use `focus-visible:focus-ring-inset` if the outside ring gets cut off).
+  Size: 44×44 (`size-11`) from `sm` up; below `sm` it is drawn at 32px (`size-8`) with an
+  invisible 44px tap area around it (a `before:` pseudo-element with negative inset).
 - Placement: absolute in the map panel's top-right corner,
-  `top-2 right-2 sm:top-3 sm:right-3`. It's shown whenever the replay has loaded, at every speed.
+  `top-2 right-2 sm:top-3 sm:right-3`.
+- **When it is shown:** only while the start can still play, the same window as the gantry's
+  `open` state: from t=0 (paused on the grid) until `L + 1`. It springs in on `y` and `opacity`
+  (the gantry's springs) when the replay opens and springs away at `L + 1`, and it comes back
+  whenever the replay is before `L + 1` again (seek or restart). When it is gone, `M` still
+  mutes. If it has keyboard focus when it would leave, it stays until it loses focus, so focus
+  never drops to `body`. Reduced motion: it appears and goes instantly.
 - Accessible name `Mute sound` (constant), `aria-pressed={muted}`, and
   `aria-describedby` pointing to sr-only text: "Start sounds play at 1× and 2×." A matching
   `title` for pointer users: "Mute sound" / "Unmute sound".
@@ -157,8 +165,8 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
 
 ### Mobile (375px)
 
-Same layout, smaller gantry (sizes above). The gantry (about 208px) and the mute button (44px +
-8px inset) fit side by side in the roughly 341px panel without overlapping. The map panel's
+Same layout, smaller gantry (sizes above). The gantry (about 208px) and the mute button (32px
+drawn, 44px tap area, 8px inset) fit side by side in the roughly 341px panel without overlapping. The map panel's
 height doesn't change, and no new row is added to the controls, so the sticky controls bar is
 untouched.
 
@@ -282,13 +290,16 @@ inside the replay time it stands for. Put this in a small helper beside the comp
   past the sequence plays no beeps or launch for the lights skipped over.
 - **AC13** No `AudioContext` is created before the visitor presses Play or Unmute, and the
   browser console shows no autoplay warning on load.
-- **AC14** The mute button can be reached with Tab, toggled with Enter and Space, shows a visible
+- **AC14** The mute button is shown from t=0 until `L + 1` (springing in, and away with the
+  gantry) and again whenever the replay is before `L + 1`; `M` still mutes when it is gone, and a
+  focused button stays until it loses focus. It can be reached with Tab, toggled with Enter and Space, shows a visible
   focus ring, and is announced as "Mute sound, toggle button, pressed/not pressed". Muting during
   the sequence silences everything within about 0.1 s.
 - **AC15** The mute setting survives a reload and applies to other races' replays
   (`localStorage['f1-replay.sound.v1']`). If storage throws, the button still works for the
   page's lifetime.
-- **AC16** At 375×667 the gantry and the mute button don't overlap each other, the page has no
+- **AC16** At 375×667 the mute button is drawn at 32px with a 44px tap area, the gantry and the
+  mute button don't overlap each other, the page has no
   horizontal overflow, and the controls bar is unchanged.
 - **AC17** The gantry and mute button never block the track map's pointer use apart from the
   button's own 44px area (the gantry is `pointer-events-none`), and the gantry is hidden from
@@ -357,3 +368,11 @@ Made by the user on 2026-12-03, each one the recommended answer:
    the same on every rewatch and seek.
 4. **`M` shortcut:** **yes**, toggles mute, listed in "Keyboard shortcuts" as "Mute / unmute
    sound". Built in stage 3.
+
+Added after QA, by the user:
+
+5. **Mute button visibility:** shown only while the start can play (t=0 to `L + 1`), springing in
+   and away with the gantry, and back whenever the replay is before `L + 1` again. `M` still
+   mutes without it, and a keyboard-focused button stays until it loses focus.
+6. **Mute button size on phones:** drawn at 32px below `sm` with an invisible 44px tap area; 44px
+   from `sm` up.

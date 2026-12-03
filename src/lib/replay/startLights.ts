@@ -1,6 +1,6 @@
 import { ReplayTimeline } from './types';
 
-const LIGHT_COUNT = 5;
+export const LIGHT_COUNT = 5;
 /* The gantry arrives this long before the first light */
 const ENTER_LEAD = 0.6;
 /* Seconds from the first light to the last (one a second) */

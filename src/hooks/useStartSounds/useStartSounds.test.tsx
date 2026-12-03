@@ -166,10 +166,82 @@ describe('useStartSounds', () => {
     expect(master.gain.target).toBe(0.35);
   });
 
+  it('lets the launch finish before suspending when paused just after lights out', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+    });
+    advance(9.9);
+    advance(10.1);
+    expect(launches()).toBe(1);
+
+    act(() => store.getState().pause());
+    act(() => vi.advanceTimersByTime(500));
+    expect(context().state).toBe('running');
+    act(() => vi.advanceTimersByTime(2000));
+    expect(context().state).toBe('suspended');
+  });
+
+  it('does not make a context when another tab unmutes', () => {
+    setSoundMuted(true);
+    setup();
+
+    act(() => {
+      localStorage.setItem('f1-replay.sound.v1', 'on');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'f1-replay.sound.v1' }));
+    });
+
+    expect(FakeAudioContext.instances).toHaveLength(0);
+  });
+
   it('closes the context on unmount', () => {
     const { store, unmount } = setup();
     act(() => store.getState().play());
     unmount();
     expect(context().state).toBe('closed');
+  });
+
+  it('silences the rev when muted mid-rev, and plays no launch at lights out', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+    });
+    advance(6);
+    const rev = () => context().nodes.filter(node => node.kind === 'gain')[3].gain;
+    expect(rev().target).toBeGreaterThan(0);
+
+    act(() => setSoundMuted(true));
+    expect(rev().target).toBe(0);
+    for (let time = 6.25; time <= 10.5; time += 0.25) advance(time);
+    expect(launches()).toBe(0);
+    expect(beeps()).toBe(0);
+  });
+
+  it('plays nothing when going backwards, and plays the sequence again after a restart', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+    });
+    for (let time = 0.25; time <= 10.5; time += 0.25) advance(time);
+    expect(beeps()).toBe(5);
+
+    act(() => store.getState().restart());
+    for (let time = 0.25; time <= 10.5; time += 0.25) advance(time);
+    expect(beeps()).toBe(10);
+    expect(launches()).toBe(2);
+  });
+
+  it('plays nothing while scrubbing', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+      store.getState().grab();
+    });
+    for (let time = 3; time <= 5; time += 0.25) advance(time);
+    expect(beeps()).toBe(0);
   });
 });

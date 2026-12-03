@@ -1,10 +1,12 @@
-export const LIGHT_COUNT = 5;
-
 /* Where the gantry sits when it is off the top of the panel */
 export const GANTRY_OFFSCREEN = { y: '-140%', opacity: 0 } as const;
 
-/* The lit state of a lamp's core and glow, and the dark one (scale stays where it was) */
-export const LAMP_ON = { scale: 1, opacity: 1 } as const;
+/*
+ * The lit state of a lamp's core and glow: scale keyframes from the start value, so every lamp
+ * that comes on springs (and overshoots) however it went out. The dark state only fades.
+ */
+export const CORE_ON = { scale: [0.4, 1], opacity: 1 };
+export const GLOW_ON = { scale: [0.6, 1], opacity: 1 };
 export const LAMP_OFF = { opacity: 0 } as const;
 export const LAMP_CORE_START = { scale: 0.4, opacity: 0 } as const;
 export const LAMP_GLOW_START = { scale: 0.6, opacity: 0 } as const;

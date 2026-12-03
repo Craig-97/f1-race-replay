@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createStartAudio } from '~/lib/audio';
-import { getSoundSnapshot, subscribe } from '~/lib/preferences';
+import { getSoundSnapshot, SoundChangeSource, subscribeSound } from '~/lib/preferences';
 import { revLevelAt, startCues, startLightsTiming } from '~/lib/replay';
 import { ReplayState, useReplayStoreApi } from '~/state/replay';
 
@@ -57,12 +57,13 @@ export const useStartSounds = () => {
       }
     };
 
-    const onPreference = () => {
+    const onPreference = (source?: SoundChangeSource) => {
       const next = getSoundSnapshot() === 'off';
       if (next === muted) return;
       muted = next;
       audio.setMuted(muted);
-      if (!muted) {
+      /* Only an unmute from this document is a user gesture; another tab's isn't */
+      if (!muted && source === 'local') {
         audio.unlock();
         if (!store.getState().playing) audio.suspend();
       }
@@ -71,7 +72,7 @@ export const useStartSounds = () => {
 
     const stopClock = clock.on('change', onClock);
     const stopStore = store.subscribe(onStore);
-    const stopPreference = subscribe(onPreference);
+    const stopPreference = subscribeSound(onPreference);
 
     return () => {
       stopClock();

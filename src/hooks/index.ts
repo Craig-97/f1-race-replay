@@ -8,5 +8,7 @@ export * from './useReplayShortcuts';
 export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
 export * from './useScrollReveal';
+export * from './useSoundMuted';
+export * from './useStartLights';
 export * from './useStartSounds';
 export * from './useViewBoxScale';

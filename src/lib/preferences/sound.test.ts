@@ -1,4 +1,4 @@
-import { getSoundSnapshot, setSoundMuted, subscribe, toggleSoundMuted } from './sound';
+import { getSoundSnapshot, setSoundMuted, subscribeSound, toggleSoundMuted } from './sound';
 
 describe('sound preference', () => {
   beforeEach(() => {
@@ -19,7 +19,7 @@ describe('sound preference', () => {
 
   it('saves under f1-replay.sound.v1 and tells subscribers', () => {
     const listener = vi.fn();
-    const unsubscribe = subscribe(listener);
+    const unsubscribe = subscribeSound(listener);
 
     setSoundMuted(true);
     expect(localStorage.getItem('f1-replay.sound.v1')).toBe('off');
@@ -36,12 +36,23 @@ describe('sound preference', () => {
 
   it('follows other tabs through the storage event', () => {
     const listener = vi.fn();
-    const unsubscribe = subscribe(listener);
+    const unsubscribe = subscribeSound(listener);
 
     window.dispatchEvent(new StorageEvent('storage', { key: 'f1-replay.sound.v1' }));
     window.dispatchEvent(new StorageEvent('storage', { key: 'something-else' }));
 
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('storage');
+    unsubscribe();
+  });
+
+  it('tells subscribers a change in this document is local', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeSound(listener);
+
+    setSoundMuted(true);
+
+    expect(listener).toHaveBeenCalledWith('local');
     unsubscribe();
   });
 
@@ -57,5 +68,14 @@ describe('sound preference', () => {
     expect(getSoundSnapshot()).toBe('off');
     toggleSoundMuted();
     expect(getSoundSnapshot()).toBe('on');
+  });
+
+  it('still toggles when only writing is blocked', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    setSoundMuted(true);
+    expect(getSoundSnapshot()).toBe('off');
   });
 });

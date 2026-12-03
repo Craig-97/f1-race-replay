@@ -1,10 +1,10 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { GANTRY_ENTER_SPRING, GANTRY_EXIT_SPRING } from '~/constants/motion';
-import { useStartLights } from '~/hooks/useStartLights';
+import { GANTRY_ENTER_SPRING, GANTRY_EXIT_SPRING } from '~/constants';
+import { useStartLights } from '~/hooks';
+import { LIGHT_COUNT } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
-import { StartLightsLamp } from '../StartLightsLamp';
 import {
   BAR_CLASS,
   GANTRY_EXIT_FADE,
@@ -12,10 +12,10 @@ import {
   GANTRY_OFFSCREEN,
   HOUSING_CLASS,
   INSTANT,
-  LIGHT_COUNT,
   WRAPPER_CLASS
 } from './constants';
 import { forSpeed } from './forSpeed';
+import { StartLightsLamp } from './StartLightsLamp';
 
 const COLUMNS = Array.from({ length: LIGHT_COUNT }, (_, index) => index + 1);
 

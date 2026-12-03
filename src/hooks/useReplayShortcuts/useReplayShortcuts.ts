@@ -44,10 +44,10 @@ const keyTaken = (event: KeyboardEvent) => {
 
 /*
  * The replay's keyboard shortcuts, anywhere on the page: Space play / pause, ← / → seek 10 s,
- * Shift + ← / → previous / next lap, `,` / `.` slower / faster, M mute / unmute. They leave alone keys with
- * Ctrl, Alt or Cmd, typing, and keys the focused control uses itself (Space on a button,
- * arrows in a radio group or on the scrubber). The listener lives in an effect, so a page
- * Next.js keeps hidden doesn't hear them.
+ * Shift + ← / → previous / next lap, `,` / `.` slower / faster, M mute / unmute. They leave
+ * alone keys with Ctrl, Alt or Cmd, typing, and keys the focused control uses itself (Space on
+ * a button, arrows in a radio group or on the scrubber). The listener lives in an effect, so a
+ * page Next.js keeps hidden doesn't hear them.
  */
 export const useReplayShortcuts = () => {
   const store = useReplayStoreApi();
