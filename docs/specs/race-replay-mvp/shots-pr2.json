@@ -1,0 +1,24 @@
+{
+  "out": "docs/specs/race-replay-mvp/screenshots",
+  "manual": "replay-loading-desktop and replay-loading-mobile are taken by hand: Qatar replay with the network throttled (DevTools, about 8 KB/s), once the building message shows",
+  "shots": [
+    {"name":"replay-start-desktop","path":"/races/latest/replay","viewport":"desktop","steps":[{"wait":"role=button[name='Play']"}]},
+    {"name":"replay-start-mobile","path":"/races/latest/replay","viewport":"mobile","fullPage":true,"steps":[{"wait":"role=button[name='Play']"}]},
+    {"name":"replay-playing-desktop","path":"/races/2026/qatar/replay","viewport":"desktop","motion":true,"steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"2500"},{"click":"ol[aria-label='Running order'] li:nth-child(3) button"},{"click":"role=button[name='Play'] >> nth=-1"},{"wait":2600}]},
+    {"name":"replay-leader-mode-mobile","path":"/races/2026/qatar/replay","viewport":"mobile","fullPage":true,"steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"2500"},{"click":"text=Leader >> nth=0"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":400}]},
+    {"name":"replay-sticky-mobile","path":"/races/2026/qatar/replay","viewport":"mobile","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"2500"},{"click":"ol[aria-label='Running order'] li:nth-child(16) button"},{"wait":400}]},
+    {"name":"replay-vsc-desktop","path":"/races/2026/qatar/replay","viewport":"desktop","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"980"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":400}]},
+    {"name":"replay-vsc-mobile","path":"/races/2026/qatar/replay","viewport":"mobile","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"980"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":400}]},
+    {"name":"replay-red-flag-desktop","path":"/races/2024/sao-paulo/replay","viewport":"desktop","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"3500"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":400}]},
+    {"name":"replay-red-flag-mobile","path":"/races/2024/sao-paulo/replay","viewport":"mobile","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"3500"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":400}]},
+    {"name":"replay-end-desktop","path":"/races/2026/qatar/replay","viewport":"desktop","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"5154"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":800}]},
+    {"name":"replay-end-mobile","path":"/races/2026/qatar/replay","viewport":"mobile","steps":[{"wait":"role=button[name='Play']"},{"fill":"[aria-label='Timeline']","value":"5154"},{"click":"main p.uppercase:has-text('Lap')"},{"wait":800}]},
+    {"name":"replay-shortcuts-desktop","path":"/races/2026/qatar/replay","viewport":"desktop","steps":[{"wait":"role=button[name='Play']"},{"click":"summary"},{"wait":300}]},
+    {"name":"home-watch-replay-desktop","path":"/","viewport":"desktop","steps":[{"hover":"role=link[name='Watch replay']"},{"wait":600}]},
+    {"name":"home-watch-replay-mobile","path":"/","viewport":"mobile","steps":[{"wait":600}]},
+    {"name":"race-watch-replay-desktop","path":"/races/2025/abu-dhabi","viewport":"desktop","steps":[{"wait":"role=link[name='Watch replay']"},{"wait":1800}]},
+    {"name":"race-watch-replay-mobile","path":"/races/2025/abu-dhabi","viewport":"mobile","steps":[{"wait":"role=link[name='Watch replay']"},{"wait":1800}]},
+    {"name":"home-footer-desktop","path":"/","viewport":"desktop","steps":[{"wait":"footer"},{"hover":"footer a >> nth=-1"},{"wait":300}]},
+    {"name":"home-footer-mobile","path":"/","viewport":"mobile","steps":[{"wait":"footer"},{"hover":"footer"},{"wait":300}]}
+  ]
+}

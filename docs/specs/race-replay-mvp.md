@@ -1,7 +1,7 @@
 # Race Replay MVP
 
-Status: Stages 1-9 built (PR 1); stages 10-14 in PR 2
-Branch: `feature/race-replay-mvp`
+Status: Built
+Branch: `feature/race-replay-mvp` (PR 1), `feature/race-replay-player` (PR 2)
 
 ## Why
 
