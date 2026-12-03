@@ -27,4 +27,11 @@ describe('Classification', () => {
     // Unclassified cars have no position
     expect(cells('ALB')).toMatch(/^—/);
   });
+
+  it('shows the surname at 375px and keeps the full name for screen readers', () => {
+    render(<Classification classification={sampleClassification} />);
+    const row = screen.getByRole('rowheader', { name: /^VER ?Max Verstappen$/ });
+    expect(within(row).getByText('Verstappen')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(row).getByText('Max Verstappen')).toHaveClass('max-sm:sr-only');
+  });
 });

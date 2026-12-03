@@ -29,8 +29,11 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
         }}
       />
       <div className="relative grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
-        {/* Phones: behind the text, so the name and the replay link fit on the first screen */}
-        <div className="pointer-events-none absolute -top-2 -right-8 h-48 w-3/4 opacity-45 sm:h-60 md:relative md:inset-auto md:order-2 md:h-80 md:w-auto md:opacity-100">
+        {/*
+         * Phones: small in the top corner beside the eyebrow, above the name, so it never sits
+         * under text and the replay link stays on the first screen
+         */}
+        <div className="pointer-events-none absolute top-3 right-3 size-14 sm:top-5 sm:right-5 md:relative md:inset-auto md:order-2 md:size-auto md:h-80">
           {outline ? (
             <CircuitOutline
               outline={outline}
@@ -67,7 +70,7 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
                 href={ROUTES.replay(race.year, slug)}
                 className={buttonVariants({ variant: 'primary', size: 'lg' })}>
                 <PlayIcon />
-                Watch the replay
+                Watch replay
               </Link>
             </EntranceItem>
           ) : null}

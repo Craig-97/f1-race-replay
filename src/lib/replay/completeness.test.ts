@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { findDataProblems } from './completeness';
+import { findDataProblems, lapPositionRate } from './completeness';
 import { laps, results } from '~/test/fixtures/replayRace';
 
 const freshRates = { 1: 3.7, 2: 3.7, 3: 3.7 };
@@ -43,5 +43,19 @@ describe('findDataProblems', () => {
     expect(findDataProblems({ results, laps, positionRates, requireFreshLocation: false })).toEqual(
       []
     );
+  });
+});
+
+describe('lapPositionRate', () => {
+  const sample = (time: number, x: number) => ({ time, driverNumber: 1, x, y: 0, z: 0 });
+
+  it('counts distinct positions a second inside the lap only', () => {
+    // A position held for two samples counts once; samples outside the lap don't count
+    const samples = [0, 1, 1, 2, 3].map((x, index) => sample(index * 500, x));
+    const outside = [sample(-500, 9), sample(2500, 9)];
+
+    expect(
+      lapPositionRate([outside[0], ...samples, outside[1]], { startTime: 0, duration: 2 })
+    ).toBe(2);
   });
 });

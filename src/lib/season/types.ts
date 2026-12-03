@@ -44,6 +44,8 @@ export interface ClassificationRow {
   code: string;
   /* "Max Verstappen" */
   name: string;
+  /* "Verstappen": the name column at 375px */
+  surname: string;
   team: string;
   teamColour: string;
   laps: number;

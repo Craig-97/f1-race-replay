@@ -8,13 +8,13 @@ import {
   getRaceControl,
   getSessionResults,
   getStints,
-  Lap,
-  LocationSample
+  Lap
 } from '~/lib/openf1';
 import {
   buildReplayTimeline,
   driverProgress,
   findDataProblems,
+  lapPositionRate,
   MIN_POSITION_RATE,
   NotReplayableError,
   positionQuality,
@@ -36,17 +36,6 @@ const bestLaps = (laps: Lap[]) => {
     )
     .toSorted((a, b) => a.duration - b.duration)
     .filter(lap => !seen.has(lap.driverNumber) && seen.add(lap.driverNumber).size > 0);
-};
-
-/* Distinct positions a second within one lap */
-const lapPositionRate = (samples: LocationSample[], lap: TimedLap) => {
-  const inLap = samples.filter(
-    s => s.time >= lap.startTime && s.time <= lap.startTime + lap.duration * 1000
-  );
-  const distinct = inLap.filter(
-    (s, index) => index === 0 || s.x !== inLap[index - 1].x || s.y !== inLap[index - 1].y
-  ).length;
-  return distinct / lap.duration;
 };
 
 /*

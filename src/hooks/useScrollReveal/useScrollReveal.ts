@@ -39,6 +39,9 @@ export const useScrollReveal = <T extends Element>({ delay }: Options) => {
     const element = ref.current;
     if (!element) return;
     if (reduceMotion) {
+      // Also shows a card hidden for a reveal, if reduced motion switched on before it ran
+      opacity.set(1);
+      y.set(0);
       draw.set(1);
       return;
     }

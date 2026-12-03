@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { getLaps, getLocation, getSessionResults, getSessions } from '../../src/lib/openf1/getters';
+import { lapPositionRate, MIN_POSITION_RATE } from '../../src/lib/replay/completeness';
 import { FIRST_SEASON } from '../../src/lib/season/constants';
 import { raceStatus } from '../../src/lib/season/status';
 import { buildOutline, fastestLap, outlinePath } from '../../src/lib/track/outline';
@@ -23,9 +24,6 @@ const MAX_PATH_POINTS = 160;
 const MARGIN_MS = 2000;
 // Races to try per circuit (newest first) when one has unusable location data
 const ATTEMPTS = 3;
-// OpenF1 sends ~3.7 positions a second; far fewer distinct ones means the car's position went
-// stale and jumped (2026 Hungary: 18 distinct points in an 82 s lap), which draws a polygon
-const MIN_POSITIONS_PER_SECOND = 2;
 
 type Session = Awaited<ReturnType<typeof getSessions>>[number];
 
@@ -65,15 +63,9 @@ const outlineFor = async (session: Session): Promise<CircuitOutline> => {
       lte: new Date(lap.startTime + lap.duration * 1000 + MARGIN_MS)
     }
   });
-  const lapSamples = samples.filter(
-    sample => sample.time >= lap.startTime && sample.time <= lap.startTime + lap.duration * 1000
-  );
-  const positions = lapSamples.filter(
-    (sample, index) =>
-      index === 0 || sample.x !== lapSamples[index - 1].x || sample.y !== lapSamples[index - 1].y
-  ).length;
-  if (positions < lap.duration * MIN_POSITIONS_PER_SECOND) {
-    throw new Error(`only ${positions} distinct positions in a ${lap.duration} s lap`);
+  const rate = lapPositionRate(samples, lap);
+  if (rate < MIN_POSITION_RATE) {
+    throw new Error(`only ${rate.toFixed(1)} distinct positions a second in its fastest lap`);
   }
   const outline = buildOutline(samples, { ...lap, circuitKey: session.circuitKey });
   if (outline.length < 2500 || outline.length > 7500) {

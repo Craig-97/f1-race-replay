@@ -121,6 +121,7 @@ const driverSchema = z
     driver_number: z.number().int(),
     name_acronym: z.string(),
     full_name: z.string(),
+    last_name: z.string().nullish(),
     broadcast_name: z.string(),
     team_name: z.string().nullish(),
     team_colour: z.string().nullish()
@@ -130,6 +131,8 @@ const driverSchema = z
     driverNumber: d.driver_number,
     code: d.name_acronym,
     fullName: d.full_name,
+    // "Verstappen"; null when OpenF1 has none
+    lastName: d.last_name?.trim() || null,
     broadcastName: d.broadcast_name,
     teamName: d.team_name ?? null,
     // "#RRGGBB", or null when OpenF1 has none (or sends something that isn't a hex colour)

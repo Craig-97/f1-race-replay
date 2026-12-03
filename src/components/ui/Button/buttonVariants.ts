@@ -1,7 +1,7 @@
 import { cn } from '~/lib/cn';
 
 const VARIANTS = {
-  // The one main action on a screen: "Watch the replay"
+  // The one main action on a screen: "Watch replay"
   primary: 'border-transparent bg-text text-bg hover:bg-white',
   secondary: 'border-line-strong bg-panel text-text backdrop-blur-md hover:bg-panel-hover',
   ghost: 'border-transparent bg-transparent text-muted hover:bg-panel hover:text-text'

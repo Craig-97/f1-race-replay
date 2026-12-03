@@ -6,6 +6,7 @@ const row = (overrides: Partial<ClassificationRow>): ClassificationRow => ({
   driverNumber: 4,
   code: 'NOR',
   name: 'Lando Norris',
+  surname: 'Norris',
   team: 'McLaren',
   teamColour: '#F47600',
   laps: 58,

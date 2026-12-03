@@ -7,7 +7,8 @@ import {
   Podium,
   PodiumSkeleton,
   RaceHero,
-  RaceHeroSkeleton
+  RaceHeroSkeleton,
+  ResultsErrorBoundary
 } from '~/components/race';
 import { getLatestRace, getRace, getRaceResult } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
@@ -71,12 +72,14 @@ export default function RacePage({ params }: PageProps<'/races/[year]/[slug]'>) 
       <Suspense fallback={<RaceHeroSkeleton />}>
         <Hero params={params} />
       </Suspense>
-      <Suspense fallback={<PodiumSkeleton />}>
-        <RacePodium params={params} />
-      </Suspense>
-      <Suspense fallback={<ClassificationSkeleton />}>
-        <RaceClassification params={params} />
-      </Suspense>
+      <ResultsErrorBoundary>
+        <Suspense fallback={<PodiumSkeleton />}>
+          <RacePodium params={params} />
+        </Suspense>
+        <Suspense fallback={<ClassificationSkeleton />}>
+          <RaceClassification params={params} />
+        </Suspense>
+      </ResultsErrorBoundary>
     </div>
   );
 }

@@ -62,11 +62,27 @@ describe('GET /api/replays/[sessionKey]', () => {
 });
 
 describe('generateStaticParams', () => {
-  it('prerenders the latest race, or nothing before the first race', async () => {
+  it('prerenders the latest race once its timeline has built', async () => {
     vi.mocked(getLatestRace).mockResolvedValueOnce({ sessionKey: 11428 } as Race);
+    answer({ ok: true, timeline: {} as ReplayTimeline });
+
     expect(await generateStaticParams()).toEqual([{ sessionKey: '11428' }]);
+    expect(getReplayTimeline).toHaveBeenCalledWith(11428);
+  });
+
+  it('falls back to a 404 key when the latest race can’t be built, or there is none', async () => {
+    vi.mocked(getLatestRace).mockResolvedValueOnce({ sessionKey: 11428 } as Race);
+    answer({ ok: false, reason: 'failed' });
+    expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
+
+    vi.mocked(getLatestRace).mockResolvedValueOnce({ sessionKey: 11428 } as Race);
+    answer({ ok: false, reason: 'unavailable' });
+    expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
 
     vi.mocked(getLatestRace).mockResolvedValueOnce(null);
-    expect(await generateStaticParams()).toEqual([]);
+    expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
+
+    vi.mocked(getLatestRace).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
+    expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
   });
 });

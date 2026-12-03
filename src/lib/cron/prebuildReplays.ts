@@ -3,18 +3,20 @@
  * in that route's response cache (and the CDN's), not just this function's memory.
  */
 
-// A cold build makes ~14-18 OpenF1 requests (13 for the race, plus session and season lookups
-// in the replay function). Starting one at most every 40 s keeps the run under OpenF1's 30 a
+// A cold build makes ~13-17 OpenF1 requests (13 for the race, plus the season lookup in the
+// replay function). Starting one at most every 40 s keeps the run under OpenF1's 30 a
 // minute, so each build finishes well inside the 50 s a cache fill may take. The first waits
 // too, for the season lookup that listed the races.
 const COLD_BUILD_GAP_MS = 40_000;
 // Don't start another race with less time than a slow cold build left
 const COLD_BUILD_ALLOWANCE_MS = 60_000;
 
-const CACHED = new Set(['HIT', 'STALE', 'PRERENDER']);
+// Served from a cache without building. STALE isn't: it starts a rebuild in the background,
+// which spends OpenF1 requests like a cold build
+const CACHED = new Set(['HIT', 'PRERENDER']);
 
 export interface PrebuildSummary {
-  /* Built by this run */
+  /* Built by this run (a stale answer counts: it rebuilds in the background) */
   built: number[];
   /* Already cached */
   cached: number[];

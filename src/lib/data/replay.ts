@@ -1,21 +1,9 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
-import { getSession } from '~/lib/openf1';
 import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
-import { getSeason } from './season';
-
-/* The year of a session, or null for a key OpenF1 doesn't know */
-const getSessionYear = async (sessionKey: number) => {
-  'use cache';
-  cacheTag(`replay-${sessionKey}`);
-
-  const session = await getSession({ sessionKey });
-  if (session) cacheLife('max');
-  else cacheLife('hours');
-  return session ? new Date(session.startTime).getUTCFullYear() : null;
-};
+import { getRaceBySessionKey } from './season';
 
 // For this long after a race, OpenF1 may still be filling in location data, so every car must
 // have fresh data before the replay is kept; after it, gaps follow the lap timing
@@ -68,19 +56,17 @@ export type ReplayResult =
   | { ok: false; reason: 'not-found' | 'not-finished' | 'unavailable' | 'failed' };
 
 /*
- * A race's replay timeline, or why there isn't one. Not cached itself: the checks use cached
- * season data, and only a timeline that passed every check is cached (for good).
+ * A race's replay timeline, or why there isn't one. Not cached itself, so the route's lifetime
+ * is the shortest of the two lookups: `max` for a built timeline, `minutes` (rechecked after a
+ * minute) for a key we don't know, a race that isn't finished or data that's incomplete.
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
-  const year = await getSessionYear(sessionKey);
-  const race =
-    year === null
-      ? undefined
-      : (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey);
-  if (!race) return { ok: false, reason: 'not-found' };
-  if (race.status !== 'finished') return { ok: false, reason: 'not-finished' };
-
   try {
+    // A season lookup can fail like a build (OpenF1 busy, cold seasons too slow for the cache)
+    const race = await getRaceBySessionKey(sessionKey);
+    if (!race) return { ok: false, reason: 'not-found' };
+    if (race.status !== 'finished') return { ok: false, reason: 'not-finished' };
+
     return await buildTimeline({
       sessionKey,
       sessionStart: Date.parse(race.startsAt),

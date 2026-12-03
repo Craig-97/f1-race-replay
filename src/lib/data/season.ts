@@ -80,3 +80,23 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
   else cacheLife('hours');
   return race;
 };
+
+/*
+ * The race with this session key in any season we show, or null. Searches the cached seasons
+ * newest first, so an unknown key costs OpenF1 nothing once they're cached. Its own lifetime
+ * (not the seasons'): `max` for a finished race, so a finished replay is kept for good; anything
+ * else is rechecked after a minute (the season itself refreshes hourly).
+ */
+export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+  'use cache';
+  cacheTag(`replay-${sessionKey}`);
+
+  let race: Race | null = null;
+  for (let year = currentYear(); year >= FIRST_SEASON && !race; year--) {
+    race = (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey) ?? null;
+  }
+  if (race) cacheTag(`season-${race.year}`);
+  if (race?.status === 'finished') cacheLife('max');
+  else cacheLife('minutes');
+  return race;
+};

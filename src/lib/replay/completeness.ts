@@ -1,10 +1,27 @@
-import { Lap, SessionResult } from './inputs';
+import { Lap, LocationSample, SessionResult } from './inputs';
 
 /*
  * OpenF1 sends ~3.7 distinct positions a second. Below this, a lap is too coarse to draw the
  * outline from, and a recent race's location data is taken as still arriving.
  */
 export const MIN_POSITION_RATE = 2;
+
+/*
+ * Distinct positions a second within one lap. A stale position repeats until it jumps (2026
+ * Hungary: 18 distinct points in an 82 s lap), which would draw the outline as a polygon.
+ */
+export const lapPositionRate = (
+  samples: LocationSample[],
+  lap: { startTime: number; duration: number }
+) => {
+  const end = lap.startTime + lap.duration * 1000;
+  const inLap = samples.filter(sample => sample.time >= lap.startTime && sample.time <= end);
+  const distinct = inLap.filter(
+    (sample, index) =>
+      index === 0 || sample.x !== inLap[index - 1].x || sample.y !== inLap[index - 1].y
+  ).length;
+  return distinct / lap.duration;
+};
 
 /* A race whose OpenF1 data isn't complete enough to replay (yet) */
 export class NotReplayableError extends Error {

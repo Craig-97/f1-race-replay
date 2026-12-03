@@ -139,3 +139,57 @@ describe('buildSeason', () => {
     });
   });
 });
+
+describe('buildSeason edge cases', () => {
+  const build = (overrides: {
+    sessions: Session[];
+    results: SessionResult[];
+    drivers?: Driver[];
+  }) => buildSeason({ year: 2026, meetings: [], drivers: [], now, ...overrides });
+  const ended = session({
+    sessionKey: 7,
+    meetingKey: 7,
+    countryName: 'Spain',
+    startTime: now - hours(30),
+    endTime: now - hours(28)
+  });
+
+  it('names a race after its country when OpenF1 has no meeting for it', () => {
+    const [race] = build({ sessions: [ended], results: [] });
+    expect(race).toMatchObject({ name: 'Spain Grand Prix', slug: 'spain' });
+  });
+
+  it('shows the winner by car number when the driver row is missing', () => {
+    const [race] = build({ sessions: [ended], results: [p1(7, 44)] });
+    expect(race.status).toBe('finished');
+    expect(race.winner).toMatchObject({ code: '44', name: 'Car 44' });
+    expect(race.winner?.teamColour).toEqual(expect.any(String));
+  });
+
+  it('gives a cancelled race no winner, status or round even if a P1 row exists', () => {
+    const [race] = build({
+      sessions: [{ ...ended, isCancelled: true }],
+      results: [p1(7, 44)]
+    });
+    expect(race).toMatchObject({ status: 'cancelled', round: null, slug: null });
+    expect(race.winner).toBeUndefined();
+  });
+
+  it('keeps a race that ended 4 h ago without a P1 row pending, with no winner', () => {
+    const [race] = build({
+      sessions: [{ ...ended, startTime: now - hours(6), endTime: now - hours(4) }],
+      results: []
+    });
+    expect(race.status).toBe('pending');
+    expect(race.winner).toBeUndefined();
+  });
+
+  it('numbers rounds by start time, not by the order OpenF1 lists them', () => {
+    const second = session({ sessionKey: 8, meetingKey: 8, startTime: now - hours(100) });
+    const races = build({ sessions: [ended, second], results: [] });
+    expect(races.map(race => [race.sessionKey, race.round])).toEqual([
+      [8, 1],
+      [7, 2]
+    ]);
+  });
+});

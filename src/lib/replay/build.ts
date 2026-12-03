@@ -171,7 +171,11 @@ export const buildReplayTimeline = ({
   const lapsByDriver = groupByDriver(laps);
   const intervalsByDriver = groupByDriver(intervals);
   const winner = results.find(result => result.position === 1);
-  const totalLaps = winner?.laps ?? Math.max(...laps.map(lap => lap.lapNumber));
+  // A result without a lap count from OpenF1 has `laps: 0`. Then count timed laps: OpenF1 also
+  // lists the slow lap after the flag, untimed
+  const totalLaps =
+    winner?.laps ||
+    Math.max(...laps.filter(lap => lap.duration !== null).map(lap => lap.lapNumber));
   const { periods, chequered } = trackStatusPeriods(raceControl, window);
   const replayDriverList = replayDrivers(drivers);
   const numbers = replayDriverList.map(driver => driver.number);

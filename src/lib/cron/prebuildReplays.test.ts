@@ -72,6 +72,23 @@ describe('prebuildReplays', () => {
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 20_000]);
   });
 
+  it('waits after a stale answer too: it rebuilds in the background', async () => {
+    const { now, sleep, advance } = clock();
+    const fetchMock = server({ 1: { cache: 'STALE' } }, advance);
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2],
+      origin,
+      deadline: 290_000,
+      fetch: fetchMock,
+      now,
+      sleep
+    });
+
+    // Race 1 answered in 50 ms, so race 2 waits out the rest of the 40 s
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950]);
+    expect(summary).toEqual({ built: [1, 2], cached: [], skipped: [] });
+  });
+
   it('stops before the deadline, leaving time for a slow build', async () => {
     const { now, sleep, advance } = clock();
     const keys = Array.from({ length: 20 }, (_, index) => 100 + index);

@@ -1,6 +1,10 @@
 import { Driver, SessionResult } from '~/lib/openf1';
 import { ClassificationRow, driverName, FALLBACK_TEAM_COLOUR, ResultStatus } from '~/lib/season';
 
+/* OpenF1's last name, or the last word of the full name when it has none */
+const surnameOf = (name: string, lastName: string | null) =>
+  lastName ?? name.split(' ').at(-1) ?? name;
+
 const resultStatus = (result: SessionResult): ResultStatus => {
   if (result.dsq) return 'dsq';
   if (result.dns) return 'dns';
@@ -23,11 +27,13 @@ export const buildClassification = ({
       const driver = driversByNumber.get(result.driverNumber);
       const status = resultStatus(result);
       const isWinner = result.position === 1;
+      const name = driver ? driverName(driver.fullName) : `Car ${result.driverNumber}`;
       return {
         position: result.position,
         driverNumber: result.driverNumber,
         code: driver?.code ?? String(result.driverNumber),
-        name: driver ? driverName(driver.fullName) : `Car ${result.driverNumber}`,
+        name,
+        surname: driver ? surnameOf(name, driver.lastName) : name,
         team: driver?.teamName ?? '',
         teamColour: driver?.teamColour ?? FALLBACK_TEAM_COLOUR,
         laps: result.laps,

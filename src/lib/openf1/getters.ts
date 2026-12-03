@@ -1,7 +1,6 @@
 import 'server-only';
 import { openf1Fetch } from './client';
 import { Comparison } from './query';
-import { Session } from './schemas';
 
 /*
  * One getter per OpenF1 endpoint. Filters are named after our fields; a list of session keys
@@ -13,13 +12,6 @@ type Keys = number | number[];
 /* Race (or other) sessions of a season */
 export const getSessions = ({ year, sessionName }: { year: number; sessionName?: string }) =>
   openf1Fetch('sessions', { year, session_name: sessionName });
-
-/* One session by key, or undefined when OpenF1 has none */
-export const getSession = async ({
-  sessionKey
-}: {
-  sessionKey: number;
-}): Promise<Session | undefined> => (await openf1Fetch('sessions', { session_key: sessionKey }))[0];
 
 /* Meetings (Grand Prix weekends, plus testing) of a season */
 export const getMeetings = ({ year }: { year: number }) => openf1Fetch('meetings', { year });

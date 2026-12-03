@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { FALLBACK_TEAM_COLOUR } from '~/lib/season';
-import { buildReplayTimeline } from './build';
+import { buildReplayTimeline, ReplayInputs } from './build';
 import { driverProgress } from './driverProgress';
 import { deltaDecode } from './encode';
 import { replayWindow } from './window';
@@ -23,7 +23,7 @@ import {
 } from '~/test/fixtures/replayRace';
 
 const { frame: _frame, ...track } = outline;
-const timeline = buildReplayTimeline({
+const inputs: ReplayInputs = {
   sessionKey: 1,
   window,
   track,
@@ -50,7 +50,8 @@ const timeline = buildReplayTimeline({
     ])
   ),
   positionQuality: 'good'
-});
+};
+const timeline = buildReplayTimeline(inputs);
 
 /* Tenths of a second after t0, from seconds after lights out */
 const tenths = (seconds: number) => Math.round((at(seconds) - window.t0) / 100);
@@ -88,6 +89,12 @@ describe('buildReplayTimeline', () => {
       chequered: 702
     });
     expect(timeline.track.length).toBe(outline.length);
+  });
+
+  it('counts laps from the lap data when the winner’s result has no lap count', () => {
+    const noLapCount = results.map(result => ({ ...result, laps: 0 }));
+
+    expect(buildReplayTimeline({ ...inputs, results: noLapCount }).totalLaps).toBe(3);
   });
 
   it('lists each car once, with a ring for a team’s second car and a fallback colour', () => {

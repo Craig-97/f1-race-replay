@@ -63,6 +63,7 @@ describe('OpenF1 schemas', () => {
       driverNumber: 1,
       code: 'VER',
       fullName: 'Max VERSTAPPEN',
+      lastName: 'Verstappen',
       teamName: 'Red Bull Racing',
       teamColour: '#4781D7'
     });

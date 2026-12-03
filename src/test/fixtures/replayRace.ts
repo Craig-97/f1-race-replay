@@ -93,6 +93,7 @@ export const drivers: Driver[] = [
   driverNumber: d.number,
   code: d.code,
   fullName: d.name,
+  lastName: null,
   broadcastName: d.code,
   teamName: d.team,
   teamColour: d.colour

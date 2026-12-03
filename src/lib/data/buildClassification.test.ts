@@ -28,6 +28,7 @@ describe('buildClassification', () => {
     expect(rows[0]).toMatchObject({
       code: 'VER',
       name: 'Max Verstappen',
+      surname: 'Verstappen',
       team: 'Red Bull Racing',
       teamColour: '#4781D7',
       laps: 58,
@@ -45,6 +46,19 @@ describe('buildClassification', () => {
   });
 
   it('keeps a row whose driver is missing, with a fallback colour', () => {
-    expect(rows[3]).toMatchObject({ code: '6', name: 'Car 6', teamColour: '#8A8A93' });
+    expect(rows[3]).toMatchObject({
+      code: '6',
+      name: 'Car 6',
+      surname: 'Car 6',
+      teamColour: '#8A8A93'
+    });
+  });
+
+  it('falls back to the last word of the name when OpenF1 has no last name', () => {
+    const [row] = buildClassification({
+      results: [results[0]],
+      drivers: [{ ...driverRows[0], lastName: null }]
+    });
+    expect(row).toMatchObject({ name: 'Max Verstappen', surname: 'Verstappen' });
   });
 });

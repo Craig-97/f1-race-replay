@@ -9,11 +9,11 @@ export const ClassificationSkeleton = () => (
   <section aria-busy="true" className="flex flex-col gap-5">
     <h2 className={SECTION_HEADING}>Classification</h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
-      <div className="h-10 border-b border-line" />
+      <div className="h-[41px] border-b border-line" />
       {Array.from({ length: ROWS }, (_, index) => (
         <div
           key={index}
-          className="flex h-16 items-center gap-4 border-b border-line px-4 last:border-0 sm:h-[49px]">
+          className="flex h-[45px] items-center gap-4 border-b border-line px-4 last:border-0">
           <Skeleton className="h-4 w-5" />
           <Skeleton className="h-4 w-40" />
           <Skeleton className="ml-auto h-4 w-20" />

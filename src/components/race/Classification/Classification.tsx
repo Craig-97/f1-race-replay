@@ -54,12 +54,16 @@ export const Classification = ({ classification }: { classification: Classificat
                 {row.position ?? '—'}
               </td>
               <th scope="row" className={cn(CELL, 'font-normal')}>
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2 sm:gap-2.5">
                   <TeamBar colour={row.teamColour} />
-                  <span className="w-9 shrink-0 font-display text-base leading-none font-bold italic">
+                  <span className="w-8 shrink-0 font-display text-base leading-none font-bold italic sm:w-9">
                     {row.code}
                   </span>
-                  <span className="text-pretty text-muted">{row.name}</span>
+                  {/* Surname only at 375px, so every row stays on one line (the skeleton's row height) */}
+                  <span aria-hidden="true" className="text-muted sm:hidden">
+                    {row.surname}
+                  </span>
+                  <span className="text-pretty text-muted max-sm:sr-only">{row.name}</span>
                 </span>
               </th>
               <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>{row.team}</td>
@@ -68,11 +72,11 @@ export const Classification = ({ classification }: { classification: Classificat
                 className={cn(
                   CELL,
                   'text-right num whitespace-nowrap',
-                  row.status !== 'finished' && 'text-faint'
+                  row.status !== 'finished' && 'text-muted'
                 )}>
                 {resultTime(row)}
               </td>
-              <td className={cn(CELL, 'text-right num', row.points === 0 && 'text-faint')}>
+              <td className={cn(CELL, 'text-right num', row.points === 0 && 'text-muted')}>
                 {row.points}
               </td>
             </tr>

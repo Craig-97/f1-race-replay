@@ -1,15 +1,13 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
-import { getSession, Session } from '~/lib/openf1';
 import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { assembleTimeline } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
-import { getSeason } from './season';
+import { getRaceBySessionKey } from './season';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('~/lib/openf1', () => ({ getSession: vi.fn() }));
-vi.mock('./season', () => ({ getSeason: vi.fn() }));
+vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn() }));
 vi.mock('./assembleTimeline', () => ({ assembleTimeline: vi.fn() }));
 
 const days = (n: number) => n * 24 * 60 * 60 * 1000;
@@ -25,11 +23,8 @@ const race = (sessionKey: number, { status = 'finished', endedAgo = days(4) } = 
   }) as Race;
 
 const season = (races: Race[]) => {
-  vi.mocked(getSeason).mockResolvedValue(races);
-  vi.mocked(getSession).mockImplementation(async ({ sessionKey }) =>
-    races.some(r => r.sessionKey === sessionKey)
-      ? ({ sessionKey, startTime: Date.parse('2026-11-29T16:00:00Z') } as Session)
-      : undefined
+  vi.mocked(getRaceBySessionKey).mockImplementation(
+    async sessionKey => races.find(r => r.sessionKey === sessionKey) ?? null
   );
 };
 
@@ -58,12 +53,10 @@ describe('getReplayTimeline', () => {
     );
   });
 
-  it('is not-found for a session OpenF1 doesn’t know or that isn’t a race', async () => {
+  it('is not-found for a key that isn’t a race in any season', async () => {
     season([race(11428)]);
-    vi.mocked(getSession).mockResolvedValueOnce({ sessionKey: 11427, startTime: 0 } as Session);
 
     expect(await getReplayTimeline(99)).toEqual({ ok: false, reason: 'not-found' });
-    expect(await getReplayTimeline(11427)).toEqual({ ok: false, reason: 'not-found' });
     expect(vi.mocked(assembleTimeline)).not.toHaveBeenCalled();
   });
 
@@ -92,6 +85,13 @@ describe('getReplayTimeline', () => {
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
     expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it('has failed when the season lookup fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(getRaceBySessionKey).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
+
+    expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
   });
 
   it('keeps a built timeline for good', async () => {

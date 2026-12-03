@@ -5,10 +5,17 @@ import { getLatestRace, getReplayTimeline } from '~/lib/data';
 // over a minute when other builds share the budget
 export const maxDuration = 300;
 
-/* The latest race's timeline is built during the build; others on their first request */
+/*
+ * The latest race's timeline is built during the build; others on their first request. The
+ * build keeps a route handler's response only for a status under 400 or a 404: anything else
+ * (a 409 or a failure) makes the whole route dynamic for the deployment. So the latest race is
+ * listed only once its timeline has built (the prerender then reads it from the build's fetch
+ * cache), else "0", a 404, since Cache Components needs at least one key.
+ */
 export const generateStaticParams = async () => {
-  const latest = await getLatestRace();
-  return latest ? [{ sessionKey: String(latest.sessionKey) }] : [];
+  const latest = await getLatestRace().catch(() => null);
+  const built = latest !== null && (await getReplayTimeline(latest.sessionKey)).ok;
+  return [{ sessionKey: built ? String(latest.sessionKey) : '0' }];
 };
 
 const MESSAGES = {
@@ -22,7 +29,8 @@ const STATUS = { 'not-found': 404, 'not-finished': 409, unavailable: 409, failed
 
 /*
  * A race's replay timeline: 404 for unknown races, 409 for races that can't be replayed (yet),
- * 503 when OpenF1 failed or was too slow this time (the client retries)
+ * 500 when OpenF1 failed or was too slow this time (never stored). The lookups set the
+ * response's lifetime: `max` for a timeline, `minutes` for a 404 or 409.
  */
 export const GET = async (
   _request: Request,
@@ -33,8 +41,8 @@ export const GET = async (
     ? await getReplayTimeline(Number(sessionKey))
     : ({ ok: false, reason: 'not-found' } as const);
   if (result.ok) return Response.json(result.timeline);
-  // A failure mustn't be kept as this URL's response: render it per request instead (in a
-  // prerender this stops it, and the request-time render tries the build again)
+  // A failure mustn't be kept as this URL's response, so it stops the ISR render: nothing is
+  // stored, a stale timeline keeps being served, and a key never built gets a 500
   if (result.reason === 'failed') await connection();
   return Response.json(
     { reason: result.reason, message: MESSAGES[result.reason] },

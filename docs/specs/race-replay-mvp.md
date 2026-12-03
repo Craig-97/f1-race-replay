@@ -82,7 +82,7 @@ the previous season if the current one has none finished yet).
   2026). `/races/[year]` renders any season from 2023 to the current one; other years 404.
 - `/` only: above the calendar, the **Latest race** hero: eyebrow "Latest race", the Grand
   Prix name and date ("Qatar Grand Prix · 29 Nov 2026" today), winner code with team-colour
-  bar, the circuit outline large, and the primary button **Watch the replay** linking to that
+  bar, the circuit outline large, and the primary button **Watch replay** linking to that
   race's replay URL (`/races/2026/qatar/replay`). On mobile the outline sits above the text.
 - Top of the page: page title "2026 Season" (h1), a one-line intro ("Pick a Grand Prix and
   rewatch it as live timing."), and the **season switcher**: a horizontal tab list of years
@@ -435,7 +435,7 @@ interface ReplayTimeline {
   component. Read `node_modules/next/dist/docs/app/guides/client-side-data-fetching/tanstack-query.md`
   first. No server prefetch or `HydrationBoundary` for the timeline: keeping it out of the page
   payload is the point of the route handler.
-- **Hover prefetch:** links to a replay (**Watch replay**, **Watch the replay**) call
+- **Hover prefetch:** links to a replay (**Watch replay**, on the race page and the latest race hero) call
   `queryClient.prefetchQuery` with the same query options on pointer enter and focus (shared
   `replayTimelineQuery(sessionKey)` options in `src/lib/replay/`), so the download often starts
   before the click. Lands with the replay page in PR 2.
@@ -645,7 +645,7 @@ Calendar
 Latest race
 
 - **AC6** `/` shows the Latest race hero for the finished race with the greatest `date_end`
-  (2026 Qatar Grand Prix today), with its date, winner and outline; **Watch the replay** goes to
+  (2026 Qatar Grand Prix today), with its date, winner and outline; **Watch replay** goes to
   that race's replay page.
 - **AC7** A race in progress, or ended less than 3 hours ago, or without a P1 row in
   `session_result`, is never the latest race and shows "Results soon" (unit tests in stage 2
@@ -911,3 +911,43 @@ Stages 8-9 (3 Dec 2026):
   page is `CircuitOutline` (moved to `components/ui`, shared by calendar, race page and loader).
 - A `notFound()` inside a Suspense boundary renders the not-found UI on the client after the
   shell has streamed; the page is correct once hydrated.
+
+Fix loop after review and QA (3 Dec 2026):
+
+- The replay route looks its race up with `getRaceBySessionKey(sessionKey)` (`src/lib/data/season.ts`):
+  a cached search of the seasons, newest first, with its own lifetime (`max` for a finished
+  race, `minutes` otherwise) so the current season's hourly lifetime no longer leaks into the
+  route. It replaces the OpenF1 session lookup (`getSession` is gone): an unknown key costs
+  nothing once the seasons are cached. On a cold instance an older season's key can cost up to
+  4 seasons × 4 requests.
+- Replay route lifetimes: a built timeline is `max` (30 d revalidate, 1 y expire, also for the
+  current season); a 404 or 409 (not finished, incomplete data) is `minutes`, so it's rechecked
+  after a minute. A failed season lookup is `failed` (503, retried), like a failed build.
+- The cron counts only `HIT` and `PRERENDER` as cached; a `STALE` answer rebuilds in the
+  background, so it counts as built and the next race waits for the gap.
+- When OpenF1 has no lap count for the winner, `totalLaps` is the highest timed lap (the slow
+  lap after the flag is untimed).
+- One fresh-position check, `lapPositionRate` + `MIN_POSITION_RATE` in
+  `src/lib/replay/completeness.ts`, used by the replay build and `scripts/data/circuits.mts`.
+- Unknown years and slugs answer 200 with the not-found UI (see stages 8-9); the streamed
+  response carries `<meta name="robots" content="noindex">`, checked on `next start`.
+- A failed build at runtime (checked on `next start` with OpenF1 blocked, no requests spent):
+  the route is ISR (it has `generateStaticParams`), and Next.js stores whatever response an
+  ISR render returns, with the lifetime of the lookups it read, so there's no way to return an
+  uncached 503 there. `connection()` stops the render instead. Nothing is stored. A stale
+  timeline keeps being served, retried every 30 s (`x-nextjs-cache: STALE`, then `HIT` with
+  `s-maxage=30`). A key never built gets a bare 500, and the next request tries again. The 503
+  only happens when the build itself left the route dynamic. **Decision:** keep ISR. A real 503
+  at runtime would mean taking the route out of ISR, which costs the build-time prerender and
+  the shared response cache the cron fills. Instead the player (stage 10, PR 2) treats a 500
+  from `/api/replays/<key>` like a 503: same auto-retry and "Retrying…" copy. A 404 or 409
+  is never retried.
+- A replay that can't be built during `next build` no longer makes the route dynamic. When the
+  build prerenders a route handler, it keeps only a status under 400 or a 404. Anything else (a
+  failed build, or a 409 for incomplete data) turned `/api/replays/[sessionKey]` into `ƒ` for
+  the whole deployment (`next/dist/export/routes/app-route.js`). Not even a briefly cached 503
+  passes. So `generateStaticParams` builds the latest race's timeline first and lists its key
+  only if that worked. Otherwise it lists `0`, a cached 404, because Cache Components needs at
+  least one key. The prerender reuses the build's fetch cache, so the timeline still costs one
+  set of OpenF1 requests. Checked with OpenF1's replay endpoints failing: `● /api/replays/0`
+  (1m / 1h), and the route stays ISR. A normal build gives `● /api/replays/11428` (30d / 1y).
