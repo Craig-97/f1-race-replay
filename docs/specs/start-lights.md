@@ -55,6 +55,8 @@ Also in this branch (not start-light work, found while building it):
 
 - **Surname in the tower.** Each row shows the driver's surname (ReplayDriver.surname) in capitals instead of the three-letter code, and falls back to the code for a row where the surname wouldn't fit (never cut off with an ellipsis). The timing column has a fixed width, so the name column is the same width on every row and a name doesn't flip as the gap text changes. Screen readers still hear the full name.
 
+- **Track status on the map.** While the status is a Safety Car, Virtual Safety Car or red flag, the track is tinted in the flag's colour (yellow for SC and VSC, red for red), by overlay copies of the track line that only fade in and out (opacity), under the start tick and the cars. When the race goes back to green from SC, VSC or red, the track flashes green for about 1.1 s, only when the replay plays through the change (not on a seek, scrub or jump out of a period, and not into the chequered flag). A new period starting during the flash cancels it. With reduced motion the tint switches instantly and the flash is a static green for the same time.
+
 Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74px (20 cars) and
 150px (22 cars) of overflow at 947px high, and 110px and 186px at 911px.
 
@@ -359,6 +361,9 @@ inside the replay time it stands for. Put this in a small helper beside the comp
   date. Reload it to get the latest version." rather than breaking the player (build, decode,
   route, `driverName` and player error tests).
 - **AC25** The tower shows each driver's surname in capitals in the name column (the code only for a row where it would not fit, never an ellipsis), every row's name column is the same width, the full name is still in the row's accessible name, and at 375px every surname fits.
+
+- **AC26** While the status is a Safety Car or Virtual Safety Car the track is tinted yellow, and while it is a red flag red, faded in and out over about 0.35 s; green and the chequered flag leave the track as it is. The tint is an overlay under the cars, and only its opacity animates.
+- **AC27** Playing through a change from SC, VSC or red back to green flashes the track green for about 1.1 s (no flash on a seek, a scrub, a jump of over a second or going back, nor into the chequered flag); a new SC, VSC or red flag during the flash cancels it. With reduced motion the tint is instant and the flash is a static green for the same time.
 
 ## QA notes
 

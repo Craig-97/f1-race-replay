@@ -12,4 +12,5 @@ export * from './useScrollReveal';
 export * from './useSoundMuted';
 export * from './useStartLights';
 export * from './useStartSounds';
+export * from './useTrackStatusTint';
 export * from './useViewBoxScale';

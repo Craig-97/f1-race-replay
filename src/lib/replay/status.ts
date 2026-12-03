@@ -13,6 +13,10 @@ export const lapAt = (timeline: DecodedTimeline, time: number) => {
   return Math.min(Math.max(started, 1), timeline.totalLaps);
 };
 
+/* A change that earns the track map's brief green flash: back to green from SC, VSC or red */
+export const isGreenFlash = ({ from, to }: { from: TrackStatus; to: TrackStatus }) =>
+  to === 'green' && (from === 'sc' || from === 'vsc' || from === 'red');
+
 /* The track status chip at `time`: the chequered flag once it falls, else any SC, VSC or red flag */
 export const trackStatusAt = (timeline: DecodedTimeline, time: number): TrackStatus => {
   if (time >= timeline.chequered) return 'chequered';

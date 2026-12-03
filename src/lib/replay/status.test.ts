@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { decodeTimeline } from './decode';
-import { lapAt, trackStatusAt } from './status';
+import { isGreenFlash, lapAt, trackStatusAt } from './status';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 const timeline = decodeTimeline(sampleTimeline);
@@ -43,5 +43,16 @@ describe('trackStatusAt', () => {
     expect(trackStatusAt(timeline, 79.9)).toBe('green');
     expect(trackStatusAt(timeline, 80)).toBe('chequered');
     expect(trackStatusAt(timeline, 100)).toBe('chequered');
+  });
+});
+
+describe('isGreenFlash', () => {
+  it('flashes going back to green from SC, VSC or red only', () => {
+    expect(isGreenFlash({ from: 'sc', to: 'green' })).toBe(true);
+    expect(isGreenFlash({ from: 'vsc', to: 'green' })).toBe(true);
+    expect(isGreenFlash({ from: 'red', to: 'green' })).toBe(true);
+    expect(isGreenFlash({ from: 'green', to: 'sc' })).toBe(false);
+    expect(isGreenFlash({ from: 'sc', to: 'chequered' })).toBe(false);
+    expect(isGreenFlash({ from: 'green', to: 'green' })).toBe(false);
   });
 });

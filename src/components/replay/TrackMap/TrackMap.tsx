@@ -6,6 +6,7 @@ import { useViewBoxScale } from '~/hooks';
 import { startTick } from '~/lib/track';
 import { useReplayStore } from '~/state/replay';
 import { CarMarker } from '../CarMarker';
+import { TrackStatusTint } from '../TrackStatusTint';
 
 const LINE = {
   fill: 'none',
@@ -49,6 +50,8 @@ export const TrackMap = ({ raceName }: { raceName: string }) => {
       {/* Track bed, then its lighter centre line */}
       <path d={track.path} stroke="rgb(255 255 255 / 0.1)" strokeWidth={14} {...LINE} />
       <path d={track.path} stroke="rgb(255 255 255 / 0.35)" strokeWidth={1.5} {...LINE} />
+      {/* Tinted for SC, VSC and red flag (and a green flash), under the start tick and the cars */}
+      <TrackStatusTint path={track.path} />
       <line {...tick} stroke="var(--color-text)" strokeWidth={3} {...LINE} />
       {drivers
         .filter(driver => (progress[driver.number]?.length ?? 0) > 0)

@@ -36,7 +36,8 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
     map and controls, ending level with the controls bar, and its rows shrink (36px down to
     28px) so a full grid fits without scrolling.
   - Lap counter, race clock, and a track status chip (Green, Safety Car, Virtual Safety Car, Red
-    flag, Chequered flag).
+    flag, Chequered flag). The track itself turns yellow for a Safety Car or Virtual Safety Car
+    and red for a red flag, and flashes green briefly when the race restarts.
   - Play/pause, six speeds (1× to 60×), and a scrubber with a tick per lap and coloured bands
     for Safety Car, VSC and red-flag periods.
   - Hover, focus or click a driver in the tower to pick out their car on the map.
