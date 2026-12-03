@@ -239,6 +239,149 @@
      "wait": "role=button[name='Mute sound']"
     }
    ]
+  },
+  {
+   "name": "tower-2025-abu-dhabi-1920x947",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": {
+    "width": 1920,
+    "height": 947
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2025-abu-dhabi-1920x911",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": {
+    "width": 1920,
+    "height": 911
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2025-abu-dhabi-1440x900",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2026-qatar-1920x947",
+   "path": "/races/2026/qatar/replay",
+   "viewport": {
+    "width": 1920,
+    "height": 947
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2026-qatar-1920x911",
+   "path": "/races/2026/qatar/replay",
+   "viewport": {
+    "width": 1920,
+    "height": 911
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2026-qatar-1440x900",
+   "path": "/races/2026/qatar/replay",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2025-abu-dhabi-375x667",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "tower-2026-qatar-375x667",
+   "path": "/races/2026/qatar/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "title-2025-emilia-romagna-1024x768",
+   "path": "/races/2025/emilia-romagna/replay",
+   "viewport": {
+    "width": 1024,
+    "height": 768
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "title-2025-emilia-romagna-1440x900",
+   "path": "/races/2025/emilia-romagna/replay",
+   "viewport": {
+    "width": 1440,
+    "height": 900
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "shortcuts-open-2025-abu-dhabi-1920x947",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": {
+    "width": 1920,
+    "height": 947
+   },
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "click": "text=Keyboard shortcuts"
+    },
+    {
+     "wait": 500
+    }
+   ]
   }
  ]
 }
