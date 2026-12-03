@@ -825,3 +825,32 @@ Answers to the open questions (2 Dec 2026):
   place in `src/lib/track` so `circuits.json`, race pages and the replay map agree. Checked by
   regenerating `circuits.json` and reviewing a rendered contact sheet of all circuits. Circuits
   not in the table keep the principal-axis fit.
+- **Rough position data (3 Dec 2026):** races whose location data is coarse or out of sync
+  (e.g. 2026 Hungary, ~1 Hz, up to ~190 m off at lap starts) stay replayable with a note:
+  "Approximate positions: this race's tracking data is limited." The timeline carries
+  `positionQuality: 'good' | 'approximate'`; the replay page shows the note, and the race page
+  shows it too if it can know without building the timeline. AC16's 50 m bound applies to
+  `good` races only. Races too coarse to draw at all (2026 Monaco) show the unavailable state.
+
+## Changes during the build
+
+Stage 5 (3 Dec 2026), from testing on real races:
+
+- `getReplayTimeline(sessionKey)` returns `ReplayResult = { ok: true; timeline } | { ok: false;
+  reason: 'not-found' | 'not-finished' | 'unavailable' }` instead of throwing (errors thrown
+  inside `'use cache'` lose their class). Only a timeline that passed the completeness check is
+  cached (`cacheLife('max')`, tag `replay-<sessionKey>`).
+- OpenF1's free tier allows 3 requests a second and 30 a minute (openf1.org). The throttle also
+  caps starts per minute, and location is fetched 5 drivers per request for the replay window
+  only, so a race needs ~13 requests and builds in ~14-23 s alone (2026 Qatar: 445 KB raw,
+  132 KB gzipped). Concurrent first builds share the per-minute budget and can take over a
+  minute.
+- Settling window: for 3 days after a race every finisher needs fresh location data (≥ 2
+  distinct positions a second); after that, gaps follow lap timing.
+- Car placement follows lap timing through data gaps, for cars without location data, and where
+  location is shifted in time (> 250 m from the line at a lap start). Impossible jumps are
+  dropped, the last lap's end is pinned, disqualified cars end like DNFs, and lap starts are
+  capped at the race's lap count (OpenF1 lists the slow lap after the flag).
+- The replay outline comes from the quickest lap with fresh data by any driver.
+- Long races (Monaco, São Paulo) are ~525 KB raw but under 160 KB gzipped; the gzipped target is
+  the one that matters.
