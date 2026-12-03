@@ -53,6 +53,9 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   that matches the final layout (no layout shift).
 - No `Date.now()`, `Math.random()` or `new Date()` during render without `connection()` or
   `'use cache'`; the dev overlay flags it.
+- Data the page needs is loaded in Server Components. The browser only fetches our own route
+  handlers (the replay timeline), through TanStack Query (`useQuery` with shared query options);
+  never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
 - Before using a Next.js API, read its page in `node_modules/next/dist/docs/` (see AGENTS.md).
