@@ -1,0 +1,244 @@
+{
+ "out": "docs/specs/start-lights/screenshots",
+ "shots": [
+  {
+   "name": "grid-mute-button-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "grid-mute-button-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  },
+  {
+   "name": "three-lights-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "click": "role=button[name='Play']"
+    },
+    {
+     "wait": 5500
+    },
+    {
+     "press": "Space"
+    }
+   ]
+  },
+  {
+   "name": "three-lights-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "click": "role=button[name='Play']"
+    },
+    {
+     "wait": 5500
+    },
+    {
+     "press": "Space"
+    }
+   ]
+  },
+  {
+   "name": "five-lights-glow-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "motion": true,
+   "steps": [
+    {
+     "click": "role=button[name='Play']"
+    },
+    {
+     "wait": 7600
+    },
+    {
+     "press": "Space"
+    },
+    {
+     "wait": 500
+    }
+   ]
+  },
+  {
+   "name": "five-lights-glow-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "motion": true,
+   "steps": [
+    {
+     "click": "role=button[name='Play']"
+    },
+    {
+     "wait": 7600
+    },
+    {
+     "press": "Space"
+    },
+    {
+     "wait": 500
+    }
+   ]
+  },
+  {
+   "name": "lights-out-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "wait": 600
+    }
+   ]
+  },
+  {
+   "name": "muted-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "click": "role=button[name='Mute sound']"
+    },
+    {
+     "wait": 400
+    }
+   ]
+  },
+  {
+   "name": "muted-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "click": "role=button[name='Mute sound']"
+    },
+    {
+     "wait": 400
+    }
+   ]
+  },
+  {
+   "name": "shortcuts-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "click": "text=Keyboard shortcuts"
+    },
+    {
+     "wait": 400
+    }
+   ]
+  },
+  {
+   "name": "focus-mute-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "wait": 300
+    }
+   ]
+  },
+  {
+   "name": "focus-mute-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "press": "Tab"
+    },
+    {
+     "wait": 300
+    }
+   ]
+  },
+  {
+   "name": "button-gone-after-start-desktop",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "desktop",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "button-gone-after-start-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "press": "ArrowRight"
+    },
+    {
+     "wait": 1500
+    }
+   ]
+  },
+  {
+   "name": "mute-button-32px-mobile",
+   "path": "/races/2025/abu-dhabi/replay",
+   "viewport": "mobile",
+   "steps": [
+    {
+     "wait": "role=button[name='Mute sound']"
+    }
+   ]
+  }
+ ]
+}

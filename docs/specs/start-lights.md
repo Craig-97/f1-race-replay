@@ -1,6 +1,6 @@
 # Start lights and sounds
 
-Status: Approved
+Status: Built
 Branch: `feature/start-lights`
 
 ## Why
