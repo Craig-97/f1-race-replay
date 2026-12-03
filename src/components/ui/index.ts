@@ -8,4 +8,6 @@ export * from './PlayIcon';
 export * from './RestartIcon';
 export * from './SegmentedControl';
 export * from './Skeleton';
+export * from './SoundOffIcon';
+export * from './SoundOnIcon';
 export * from './TeamBar';

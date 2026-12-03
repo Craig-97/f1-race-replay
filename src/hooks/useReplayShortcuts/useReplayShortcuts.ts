@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { toggleSoundMuted } from '~/lib/preferences';
 import { ReplayState, SEEK_STEP, useReplayStoreApi } from '~/state/replay';
 
 /* Where typing happens: no shortcut fires there */
@@ -25,6 +26,9 @@ const shortcutFor = (event: KeyboardEvent): Shortcut | undefined => {
       return s => s.stepSpeed(-1);
     case '.':
       return s => s.stepSpeed(1);
+    case 'm':
+    case 'M':
+      return () => toggleSoundMuted();
     default:
       return undefined;
   }
@@ -40,7 +44,7 @@ const keyTaken = (event: KeyboardEvent) => {
 
 /*
  * The replay's keyboard shortcuts, anywhere on the page: Space play / pause, ← / → seek 10 s,
- * Shift + ← / → previous / next lap, `,` / `.` slower / faster. They leave alone keys with
+ * Shift + ← / → previous / next lap, `,` / `.` slower / faster, M mute / unmute. They leave alone keys with
  * Ctrl, Alt or Cmd, typing, and keys the focused control uses itself (Space on a button,
  * arrows in a radio group or on the scrubber). The listener lives in an effect, so a page
  * Next.js keeps hidden doesn't hear them.

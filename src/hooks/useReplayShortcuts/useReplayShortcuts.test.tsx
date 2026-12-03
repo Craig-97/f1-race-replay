@@ -1,6 +1,7 @@
 import { Activity, ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getSoundSnapshot, setSoundMuted } from '~/lib/preferences';
 import { decodeTimeline } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
 import { useReplayShortcuts } from './useReplayShortcuts';
@@ -39,6 +40,10 @@ const renderShortcuts = (mode: 'visible' | 'hidden') => {
 };
 
 describe('useReplayShortcuts', () => {
+  beforeEach(() => {
+    setSoundMuted(false);
+  });
+
   it('plays and pauses with Space', async () => {
     const store = renderShortcuts('visible');
 
@@ -69,6 +74,22 @@ describe('useReplayShortcuts', () => {
     expect(store.getState().speed).toBe(30);
     await userEvent.keyboard(',,');
     expect(store.getState().speed).toBe(5);
+  });
+
+  it('mutes and unmutes with M, but not while typing or with Ctrl', async () => {
+    renderShortcuts('visible');
+    const user = userEvent.setup();
+
+    await user.keyboard('m');
+    expect(getSoundSnapshot()).toBe('off');
+    await user.keyboard('M');
+    expect(getSoundSnapshot()).toBe('on');
+
+    await user.keyboard('{Control>}m{/Control}');
+    expect(getSoundSnapshot()).toBe('on');
+    await user.click(screen.getByRole('textbox', { name: 'Search' }));
+    await user.keyboard('m');
+    expect(getSoundSnapshot()).toBe('on');
   });
 
   it('ignores keys with Ctrl, Alt or Cmd', async () => {

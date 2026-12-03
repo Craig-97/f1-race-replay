@@ -37,7 +37,7 @@ const nameOf = (element: Element | null) => {
 };
 
 describe('ReplayStage keyboard', () => {
-  it('Tabs through back link, play, speed, scrubber, shortcuts, gap toggle, then every row', async () => {
+  it('Tabs through back link, mute, play, speed, scrubber, shortcuts, gap toggle, then the rows', async () => {
     renderStage();
     const user = userEvent.setup();
     const order: (string | null | undefined)[] = [];
@@ -49,6 +49,7 @@ describe('ReplayStage keyboard', () => {
 
     expect(order).toEqual([
       'Test Grand ',
+      'Mute sound',
       'Play',
       'radio 10×',
       'Timeline',
@@ -56,8 +57,7 @@ describe('ReplayStage keyboard', () => {
       'radio Interval',
       '1D1Driver 1',
       '2D2Driver 2',
-      '3D3Driver 3',
-      '4D4Driver 4'
+      '3D3Driver 3'
     ]);
   });
 

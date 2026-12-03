@@ -2,6 +2,7 @@
 
 import { useReplayStore } from '~/state/replay';
 import { PlayOverlay } from '../PlayOverlay';
+import { SoundToggle } from '../SoundToggle';
 import { StartLights } from '../StartLights';
 import { TrackMap } from '../TrackMap';
 
@@ -22,6 +23,7 @@ export const ReplayMap = ({ raceName }: { raceName: string }) => {
       ) : null}
       <StartLights />
       <PlayOverlay />
+      <SoundToggle />
     </>
   );
 };
