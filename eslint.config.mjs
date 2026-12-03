@@ -57,7 +57,11 @@ export default defineConfig([
             { pattern: '@**/**', group: 'external', position: 'after' },
             { pattern: '{motion,motion/**}', group: 'external', position: 'after' },
             { pattern: '~/{app,components}{,/**}', group: 'internal', position: 'before' },
-            { pattern: '~/{hooks,lib,constants}{,/**}', group: 'internal', position: 'before' },
+            {
+              pattern: '~/{hooks,lib,constants,state}{,/**}',
+              group: 'internal',
+              position: 'before'
+            },
             { pattern: '**.css', group: 'unknown', position: 'after' }
           ],
           pathGroupsExcludedImportTypes: ['react', 'next'],

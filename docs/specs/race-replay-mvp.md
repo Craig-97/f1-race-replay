@@ -968,3 +968,18 @@ Fix loop after review and QA (3 Dec 2026):
   outline is a small corner mark; the classification shows code + surname at 375px and fits its
   panel (it was 17px too wide and clipped Points); DNF / DSQ / 0-point cells use the muted text
   colour (8.95:1); both heroes' buttons read **Watch replay**.
+
+Stage 10 (PR 2, 3 Dec 2026):
+
+- Fetching: `replayTimelineQuery` (`~/lib/replay/query`, kept out of the barrel so the server
+  doesn't import TanStack Query) retries any 5xx (500 and 503 from a failed build, 504 when
+  Vercel hits `maxDuration`) and network errors 3 times, waiting 20 s, 40 s and 60 s; 404, 409
+  and a version mismatch are never retried. `useReplayTimeline` returns `phase` ('loading' |
+  'retrying' | 'error' | 'ready') and `errorKind`: 'building' shows "Lots of people are
+  building replays right now. Retrying…", 'network' shows "Can't reach the server. Retrying…".
+- The store holds the decoded timeline and the `clock` motion value, so `useReplayClock()` takes
+  no arguments and `ReplayStoreProvider` renders only once the data has loaded. A `finish()`
+  action sets `ended` once at the end (the frame loop never calls `set` otherwise).
+- Hiding the tab pauses playback; it doesn't resume on return. Before lights out the lap
+  counter reads Lap 1. The tower shows the classification from the chequered flag.
+- `MotionProvider` moves to `components/providers` beside `QueryProvider` (stage 11).

@@ -1,0 +1,107 @@
+// @vitest-environment node
+import { decodeTimeline } from './decode';
+import { towerAt } from './tower';
+import { sampleTimeline } from '~/test/fixtures/replayTimeline';
+
+const timeline = decodeTimeline(sampleTimeline);
+
+const order = (time: number) => towerAt(timeline, time).rows.map(row => row.driver);
+const row = (time: number, driver: number) =>
+  towerAt(timeline, time).rows.find(r => r.driver === driver)!;
+
+describe('towerAt', () => {
+  it('starts in grid order, 10 s before lights out, on lap 1', () => {
+    const view = towerAt(timeline, 0);
+
+    expect(view.rows.map(r => [r.driver, r.position])).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [4, 4]
+    ]);
+    expect(view).toMatchObject({ lap: 1, trackStatus: 'green', clock: -10 });
+    expect(view.rows.every(r => r.status === 'running')).toBe(true);
+  });
+
+  it('counts the race clock in whole seconds since lights out', () => {
+    expect(towerAt(timeline, 9.5).clock).toBe(-1);
+    expect(towerAt(timeline, 10).clock).toBe(0);
+    expect(towerAt(timeline, 71.9).clock).toBe(61);
+  });
+
+  it('applies a position change from its exact time', () => {
+    expect(order(30.5)).toEqual([1, 3, 2, 4]);
+  });
+
+  it('keeps the car that held a place first ahead while two report it', () => {
+    // Car 3 reports P2 at 30 s; car 2 still reports P2 until 30.5 s
+    expect(order(30)).toEqual([1, 2, 3, 4]);
+    expect(order(30.4)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('shows the leader at no gap and the others by gap and interval', () => {
+    // The gap grid's second value, from 4 s
+    expect(row(4, 1)).toMatchObject({ gap: { seconds: 0 }, interval: null });
+    expect(row(4, 2)).toMatchObject({ gap: { seconds: 1.2 }, interval: { seconds: 1.2 } });
+    expect(row(4, 3)).toMatchObject({ gap: { seconds: 2 }, interval: { seconds: 0.8 } });
+    expect(row(7.9, 2).gap).toEqual({ seconds: 1.2 });
+    expect(row(8, 2).gap).toEqual({ seconds: 1.5 });
+  });
+
+  it('has no gap before the first one arrives', () => {
+    expect(row(0, 2)).toMatchObject({ gap: null, interval: null });
+  });
+
+  it('shows laps down as laps for both gap and interval', () => {
+    expect(row(40, 3)).toMatchObject({ gap: { laps: 1 }, interval: { laps: 1 } });
+  });
+
+  it('has no interval behind a lapped car', () => {
+    // Car 4 (35 tenths) runs behind car 3 (a lap down) after car 2 retires
+    expect(order(52)).toEqual([1, 3, 4, 2]);
+    expect(row(52, 4)).toMatchObject({ gap: { seconds: 3.5 }, interval: null });
+  });
+
+  it('shows PIT from pit entry until the lane time has passed', () => {
+    expect(row(44.9, 3).status).toBe('running');
+    expect(row(45, 3).status).toBe('pit');
+    expect(row(55, 3).status).toBe('pit');
+    expect(row(55.1, 3).status).toBe('running');
+  });
+
+  it('takes the tyre from the stint covering the car’s current lap', () => {
+    expect(row(0, 3).compound).toBe('soft');
+    expect(row(44.9, 3).compound).toBe('soft');
+    expect(row(45, 3).compound).toBe('hard');
+    expect(row(50, 1).compound).toBe('medium');
+    expect(row(50, 2).compound).toBe('unknown');
+  });
+
+  it('drops a car to the bottom as OUT, with no gap, once its series ends', () => {
+    expect(row(50, 2).status).toBe('running');
+    expect(row(50.1, 2)).toMatchObject({
+      status: 'out',
+      position: 4,
+      gap: null,
+      interval: null
+    });
+  });
+
+  it('switches to the official classification at the chequered flag', () => {
+    expect(order(79.9)).toEqual([1, 3, 4, 2]);
+    const view = towerAt(timeline, 80);
+
+    expect(view.rows.map(r => [r.driver, r.status])).toEqual([
+      [1, 'running'],
+      [3, 'running'],
+      [2, 'out'],
+      [4, 'dsq']
+    ]);
+    expect(view).toMatchObject({ lap: 3, trackStatus: 'chequered' });
+  });
+
+  it('keeps a finisher whose series stops short of the end in the race', () => {
+    expect(row(100, 3).status).toBe('running');
+    expect(order(100)).toEqual([1, 3, 2, 4]);
+  });
+});

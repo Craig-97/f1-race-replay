@@ -1,6 +1,7 @@
 import { Metadata, Viewport } from 'next';
 import { Barlow_Semi_Condensed, Geist, Geist_Mono } from 'next/font/google';
 import { SiteFooter, SiteHeader } from '~/components/layout';
+import { QueryProvider } from '~/components/providers';
 import { MotionProvider } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import '~/styles/index.css';
@@ -35,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <MotionProvider>
           <SiteHeader />
           <main id="main" className="flex flex-1 flex-col">
-            {children}
+            <QueryProvider>{children}</QueryProvider>
           </main>
           <SiteFooter />
         </MotionProvider>

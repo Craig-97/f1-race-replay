@@ -1,0 +1,181 @@
+import { createStore } from 'zustand/vanilla';
+import { motionValue, MotionValue } from 'motion/react';
+import { DecodedTimeline, TowerRow, towerAt, TowerView } from '~/lib/replay';
+
+export const SPEEDS = [1, 2, 5, 10, 30, 60] as const;
+
+export type Speed = (typeof SPEEDS)[number];
+
+export type GapMode = 'interval' | 'leader';
+
+/* A seek further than this (seconds) moves the tower rows without layout animation */
+const JUMP_SECONDS = 30;
+
+/* Shift + ← within this many seconds of a lap's start goes to the lap before */
+const LAP_START_GRACE = 1;
+
+export interface ReplayState {
+  /* Set once at creation, never replaced */
+  timeline: DecodedTimeline;
+  /*
+   * Replay time in seconds from t0, advanced every frame by `useReplayClock`. A motion value,
+   * not state: the map reads it without React rendering. Set once at creation, never replaced.
+   */
+  clock: MotionValue<number>;
+  playing: boolean;
+  speed: Speed;
+  gapMode: GapMode;
+  /* The car under the pointer or focus in the tower */
+  highlighted: number | null;
+  /* The car clicked in the tower */
+  pinned: number | null;
+  /* Playback reached the end */
+  ended: boolean;
+  /* The tower, lap, track status and race clock, refreshed 4 times a second while playing */
+  tower: TowerView;
+  /* The last tower change was a long seek: rows jump instead of animating */
+  jumped: boolean;
+  play: () => void;
+  pause: () => void;
+  toggle: () => void;
+  setSpeed: (speed: Speed) => void;
+  /* One step along `SPEEDS`, stopping at 1× and 60× */
+  stepSpeed: (direction: 1 | -1) => void;
+  seek: (time: number) => void;
+  /* To the next lap's start, or the current lap's (the previous one's near its start) */
+  seekLap: (direction: 1 | -1) => void;
+  setGapMode: (mode: GapMode) => void;
+  highlight: (driver: number | null) => void;
+  togglePin: (driver: number) => void;
+  unpin: () => void;
+  /* Back to the grid and play */
+  restart: () => void;
+  /* The clock reached the end: stop there */
+  finish: () => void;
+  /* A new tower view from the clock; ignored unless something visible changed */
+  syncTower: (view: TowerView) => void;
+}
+
+const sameGap = (a: TowerRow['gap'], b: TowerRow['gap']) => {
+  if (a === null || b === null) return a === b;
+  if ('laps' in a) return 'laps' in b && a.laps === b.laps;
+  return 'seconds' in b && a.seconds === b.seconds;
+};
+
+const sameRow = (a: TowerRow | undefined, b: TowerRow) =>
+  a !== undefined &&
+  a.driver === b.driver &&
+  a.position === b.position &&
+  a.compound === b.compound &&
+  a.status === b.status &&
+  sameGap(a.gap, b.gap) &&
+  sameGap(a.interval, b.interval);
+
+/*
+ * The new view, reusing the current rows (and the current view) where nothing changed, so
+ * components that select them don't re-render
+ */
+const shareTower = (current: TowerView, next: TowerView) => {
+  const previous = new Map(current.rows.map(row => [row.driver, row]));
+  const rows = next.rows.map(row => {
+    const old = previous.get(row.driver);
+    return sameRow(old, row) ? old! : row;
+  });
+  const sameRows =
+    rows.length === current.rows.length && rows.every((row, index) => row === current.rows[index]);
+  if (
+    sameRows &&
+    next.lap === current.lap &&
+    next.trackStatus === current.trackStatus &&
+    next.clock === current.clock
+  ) {
+    return current;
+  }
+  return { ...next, rows: sameRows ? current.rows : rows };
+};
+
+const clamp = (time: number, duration: number) => Math.min(Math.max(time, 0), duration);
+
+/* Where Shift + ← / → goes from `time`, using the leader's lap starts */
+const lapTarget = (
+  timeline: DecodedTimeline,
+  { time, direction }: { time: number; direction: 1 | -1 }
+) => {
+  const starts = timeline.leaderLaps;
+  if (direction === 1) return starts.find(start => start > time) ?? timeline.duration;
+  return starts.findLast(start => start < time - LAP_START_GRACE) ?? 0;
+};
+
+/*
+ * One replay's player state. Created per mount by `ReplayStoreProvider`, never at module level:
+ * the server would share it between requests.
+ */
+export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =>
+  createStore<ReplayState>()((set, get) => {
+    const clock = motionValue(0);
+
+    /* Moves the clock and shows that moment straight away */
+    const jumpTo = (time: number) => {
+      const target = clamp(time, timeline.duration);
+      const from = clock.get();
+      clock.set(target);
+      const ended = target >= timeline.duration;
+      set(s => ({
+        tower: shareTower(s.tower, towerAt(timeline, target)),
+        jumped: Math.abs(target - from) > JUMP_SECONDS,
+        ended,
+        playing: s.playing && !ended
+      }));
+    };
+
+    return {
+      timeline,
+      clock,
+      playing: false,
+      speed: 10,
+      gapMode: 'interval',
+      highlighted: null,
+      pinned: null,
+      ended: false,
+      tower: towerAt(timeline, 0),
+      jumped: false,
+      play: () => {
+        if (get().ended) jumpTo(0);
+        set({ playing: true });
+      },
+      pause: () => set({ playing: false }),
+      toggle: () => (get().playing ? get().pause() : get().play()),
+      setSpeed: speed => set({ speed }),
+      stepSpeed: direction =>
+        set(s => {
+          const index = SPEEDS.indexOf(s.speed) + direction;
+          return { speed: SPEEDS[Math.min(Math.max(index, 0), SPEEDS.length - 1)] };
+        }),
+      seek: time => jumpTo(time),
+      seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
+      setGapMode: gapMode => set({ gapMode }),
+      highlight: driver => set({ highlighted: driver }),
+      togglePin: driver => set(s => ({ pinned: s.pinned === driver ? null : driver })),
+      unpin: () => set({ pinned: null }),
+      restart: () => {
+        jumpTo(0);
+        set({ playing: true });
+      },
+      finish: () => {
+        clock.set(timeline.duration);
+        set(s => ({
+          tower: shareTower(s.tower, towerAt(timeline, timeline.duration)),
+          jumped: false,
+          ended: true,
+          playing: false
+        }));
+      },
+      syncTower: view => {
+        const current = get().tower;
+        const tower = shareTower(current, view);
+        if (tower !== current) set({ tower, jumped: false });
+      }
+    };
+  });
+
+export type ReplayStore = ReturnType<typeof createReplayStore>;
