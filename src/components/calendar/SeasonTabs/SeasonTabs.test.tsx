@@ -1,3 +1,4 @@
+import { Activity } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SeasonTabs } from './SeasonTabs';
@@ -26,5 +27,25 @@ describe('SeasonTabs', () => {
     document.removeEventListener('click', stopNavigation);
     rerender(<SeasonTabs years={[2024, 2025]} active={2024} />);
     expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  // Next.js hides a page it navigates away from (Activity) and shows it again on the way back
+  it('forgets a click once its page is hidden, so the underline is back on its season', async () => {
+    const tabs = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <SeasonTabs years={[2024, 2025]} active={2025} />
+      </Activity>
+    );
+    const { rerender } = render(tabs('visible'));
+    const stopNavigation = (event: MouseEvent) => event.preventDefault();
+    document.addEventListener('click', stopNavigation);
+    await userEvent.click(screen.getByRole('link', { name: '2024' }));
+    document.removeEventListener('click', stopNavigation);
+    expect(screen.getByRole('link', { name: '2024' })).toHaveClass('text-text');
+
+    rerender(tabs('hidden'));
+    rerender(tabs('visible'));
+    expect(screen.getByRole('link', { name: '2025' })).toHaveClass('text-text');
+    expect(screen.getByRole('link', { name: '2024' })).toHaveClass('text-muted');
   });
 });
