@@ -120,9 +120,11 @@ OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go thro
 in any minute, and retries 429s and server errors with backoff. Raw responses are never cached,
 only the processed results.
 
-- **Build:** about 4 requests per season for the calendars, plus about 13 to build the latest
-  race's replay. `experimental.cpus: 1` in `next.config.ts` keeps the build to one worker, so
-  there is one throttle and one budget.
+- **Build:** about 4 requests per season for the calendars, about 13 to build the latest race's
+  replay and 2 for its result: just over 30, so a clean build waits for the next minute and takes
+  a little over one. `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
+  `experimental.cpus: 1` keeps the build to one worker, and the throttle is shared across the
+  server bundles in it, so there is one budget.
 - **At runtime:** about 13 requests for each race replayed for the first time, which takes about
   14–23 seconds on its own (longer when several first builds share the budget). After that the
   replay is served from cache. The current season's data refreshes at most hourly and past

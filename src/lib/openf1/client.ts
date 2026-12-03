@@ -34,7 +34,11 @@ interface ClientOptions {
   concurrency?: number;
   minGap?: number;
   perMinute?: number;
+  /* A throttle to share with other clients, in place of the three limits above */
+  schedule?: Schedule;
 }
+
+type Schedule = ReturnType<typeof createThrottle>;
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -78,10 +82,9 @@ export const createOpenF1Fetch = ({
   sleep = wait,
   concurrency = 3,
   minGap = 350,
-  perMinute = 30
+  perMinute = 30,
+  schedule = createThrottle({ concurrency, minGap, perMinute })
 }: ClientOptions = {}) => {
-  const schedule = createThrottle({ concurrency, minGap, perMinute });
-
   // The body is read inside the throttled task, so a large download still counts as running
   const request = (url: string) =>
     schedule<RawResponse>(async () => {
@@ -144,7 +147,18 @@ export const createOpenF1Fetch = ({
 };
 
 /*
+ * One throttle per process, held on `globalThis`: Next bundles this module separately for pages
+ * and route handlers, and two copies counting apart would each allow 30 requests a minute
+ */
+const shared = globalThis as typeof globalThis & { openf1Schedule?: Schedule };
+const appSchedule = (shared.openf1Schedule ??= createThrottle({
+  concurrency: 3,
+  minGap: 350,
+  perMinute: 30
+}));
+
+/*
  * The app's OpenF1 fetcher, inside OpenF1's free limits (3 requests a second, 30 a minute): at
  * most 3 at once, starts at least 350 ms apart and no more than 30 in any minute
  */
-export const openf1Fetch = createOpenF1Fetch();
+export const openf1Fetch = createOpenF1Fetch({ schedule: appSchedule });
