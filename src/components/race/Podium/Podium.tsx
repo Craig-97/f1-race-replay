@@ -3,7 +3,7 @@ import { TeamBar } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { ClassificationRow, resultTime } from '~/lib/season';
 import { SECTION_HEADING } from '../constants';
-import { PLACES, PODIUM_CARD } from './constants';
+import { PLACES, PODIUM_CARD, PODIUM_TEXT } from './constants';
 
 /*
  * The top three: position, driver, team and race time or gap. The cards rise into place in
@@ -42,16 +42,18 @@ export const Podium = ({ classification }: { classification: ClassificationRow[]
                 style={{ backgroundColor: row.teamColour }}
               />
               <div className="relative flex items-start justify-between gap-3">
-                <p className="font-display text-5xl leading-none font-bold italic sm:text-6xl">
+                <p className={PODIUM_TEXT.place}>
                   <span className="sr-only">Position </span>P{row.position}
                 </p>
-                <p className="pt-1 text-right num text-sm text-muted">{resultTime(row)}</p>
+                <p className={cn('pt-1 text-right num text-muted', PODIUM_TEXT.time)}>
+                  {resultTime(row)}
+                </p>
               </div>
               <p className="relative mt-6 flex items-center gap-2.5">
                 <TeamBar colour={row.teamColour} className="h-5" />
-                <span className="font-display text-2xl leading-tight font-bold">{row.name}</span>
+                <span className={PODIUM_TEXT.name}>{row.name}</span>
               </p>
-              <p className="relative mt-1 text-sm text-muted">{row.team}</p>
+              <p className={cn('relative text-muted', PODIUM_TEXT.team)}>{row.team}</p>
             </li>
           );
         })}

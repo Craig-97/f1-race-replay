@@ -10,7 +10,7 @@ import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
 import { RaceStatusBadge } from '../RaceStatusBadge';
 import { WinnerTag } from '../WinnerTag';
-import { CARD_HOVER, CARD_SURFACE, MAX_COLUMNS, ROW_STAGGER } from './constants';
+import { CARD_HOVER, CARD_SURFACE, CARD_TEXT, MAX_COLUMNS, ROW_STAGGER } from './constants';
 
 const MotionLink = motion.create(Link);
 
@@ -48,12 +48,12 @@ export const RaceCard = ({ race, outline, index }: RaceCardProps) => {
       ) : null}
       <p className="relative flex items-baseline justify-between gap-3">
         {race.round === null ? null : <span className="eyebrow">Round {race.round}</span>}
-        <span className="num text-sm text-muted">{formatLocalDate(race.localDate)}</span>
+        <span className={cn('num text-muted', CARD_TEXT.meta)}>
+          {formatLocalDate(race.localDate)}
+        </span>
       </p>
-      <h2 className="relative mt-3 font-display text-2xl leading-tight font-bold text-balance">
-        {race.name}
-      </h2>
-      <p className="relative mt-1 text-sm text-pretty text-muted">
+      <h2 className={cn('relative mt-3 text-balance', CARD_TEXT.title)}>{race.name}</h2>
+      <p className={cn('relative mt-1 text-pretty text-muted', CARD_TEXT.meta)}>
         {race.circuit}, {race.country}
       </p>
       <div className="relative my-5 h-32">

@@ -10,5 +10,12 @@ export const CARD_HOVER = {
 export const ROW_STAGGER = 0.04;
 export const MAX_COLUMNS = 4;
 
+/* Text styles the skeleton shares, so its placeholder rows are exactly one line of each */
+export const CARD_TEXT = {
+  // Round and date, circuit and country
+  meta: 'text-sm',
+  title: 'font-display text-2xl leading-tight font-bold'
+};
+
 export const CARD_SURFACE =
   'relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-panel p-5';

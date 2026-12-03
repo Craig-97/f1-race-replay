@@ -2,8 +2,9 @@ import { CSSProperties } from 'react';
 import { TeamBar } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { ClassificationRow, resultTime } from '~/lib/season';
+import { ClassificationHead } from '../ClassificationHead';
 import { SECTION_HEADING } from '../constants';
-import { CELL, MAX_DELAY, ROW_STAGGER, WIDE_ONLY } from './constants';
+import { CELL, CODE, DRIVER, MAX_DELAY, ROW_STAGGER, TABLE, WIDE_ONLY } from './constants';
 
 /*
  * The full result: position, driver, team, laps, time or gap (DNF / DNS / DSQ for cars that
@@ -15,33 +16,8 @@ export const Classification = ({ classification }: { classification: Classificat
       Classification
     </h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
-      <table className="w-full border-collapse text-left text-sm">
-        <thead className="border-b border-line eyebrow text-faint">
-          <tr>
-            <th scope="col" className={cn(CELL, 'w-12')}>
-              Pos
-            </th>
-            <th scope="col" className={CELL}>
-              Driver
-            </th>
-            <th scope="col" className={cn(CELL, WIDE_ONLY)}>
-              Team
-            </th>
-            <th scope="col" className={cn(CELL, WIDE_ONLY, 'text-right')}>
-              Laps
-            </th>
-            <th scope="col" className={cn(CELL, 'text-right')}>
-              Time/Gap
-            </th>
-            <th scope="col" className={cn(CELL, 'text-right')}>
-              {/* "Points" doesn't fit at 375px */}
-              <abbr title="Points" className="no-underline sm:hidden">
-                Pts
-              </abbr>
-              <span className="max-sm:hidden">Points</span>
-            </th>
-          </tr>
-        </thead>
+      <table className={TABLE}>
+        <ClassificationHead />
         <tbody>
           {classification.map((row, index) => (
             <tr
@@ -54,9 +30,10 @@ export const Classification = ({ classification }: { classification: Classificat
                 {row.position ?? '—'}
               </td>
               <th scope="row" className={cn(CELL, 'font-normal')}>
-                <span className="flex items-center gap-2 sm:gap-2.5">
+                <span className={DRIVER}>
                   <TeamBar colour={row.teamColour} />
-                  <span className="w-8 shrink-0 font-display text-base leading-none font-bold italic sm:w-9">
+                  <span
+                    className={cn(CODE, 'font-display text-base leading-none font-bold italic')}>
                     {row.code}
                   </span>
                   {/* Surname only at 375px, so every row stays on one line (the skeleton's row height) */}
