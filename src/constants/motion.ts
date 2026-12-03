@@ -43,6 +43,9 @@ export const GANTRY_OFFSCREEN = { y: '-140%', opacity: 0 } as const;
 /* The gantry's and the mute button's opacity fade on the way in (seconds) */
 export const GANTRY_FADE = { duration: 0.2, ease: 'easeOut' } as const;
 
+/* How long the track's green flash lasts after a restart (seconds) */
+export const FLASH_SECONDS = 1.1;
+
 /* Switching with no animation, for reduced motion */
 export const INSTANT = { duration: 0 } as const;
 

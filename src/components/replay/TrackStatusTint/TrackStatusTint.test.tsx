@@ -101,14 +101,16 @@ describe('TrackStatusTint green flash', () => {
   it('does not flash on a seek or scrub out of a period', () => {
     const { store, flashing, play, step } = renderTint();
 
-    // A seek: a jump, or a step over a second
     act(() => store.getState().seek(25));
     act(() => store.getState().seek(40));
     expect(flashing()).toBe(false);
 
-    // Playing, but the clock jumps out of the period (10 s)
+    // Seeking out of the period (or by a small step) while playing
     play(25);
-    step(35);
+    act(() => store.getState().seek(35));
+    expect(flashing()).toBe(false);
+    play(29.9);
+    act(() => store.getState().seekBy(0.2));
     expect(flashing()).toBe(false);
 
     // Scrubbing while the clock crosses the end with small steps
@@ -117,6 +119,37 @@ describe('TrackStatusTint green flash', () => {
       store.getState().grab();
     });
     step(30.1);
+    expect(flashing()).toBe(false);
+  });
+
+  it('flashes at any speed, even when a frame steps the clock by over a second', () => {
+    const fast = renderTint();
+    act(() => fast.store.getState().setSpeed(60));
+    fast.play(28.9);
+    fast.step(30.1);
+    expect(fast.flashing()).toBe(true);
+
+    // A dropped frame at 60× (about 2 s of replay in one step) and a 10 s step at 60×
+    const dropped = renderTint();
+    act(() => dropped.store.getState().setSpeed(60));
+    dropped.play(28.5);
+    dropped.step(30.5);
+    expect(dropped.flashing()).toBe(true);
+
+    const huge = renderTint();
+    act(() => huge.store.getState().setSpeed(60));
+    huge.play(25);
+    huge.step(35);
+    expect(huge.flashing()).toBe(true);
+  });
+
+  it('does not flash on a seek at 60×', () => {
+    const { store, flashing, play } = renderTint();
+    act(() => store.getState().setSpeed(60));
+    play(25);
+
+    act(() => store.getState().seek(31));
+
     expect(flashing()).toBe(false);
   });
 
@@ -132,8 +165,11 @@ describe('TrackStatusTint green flash', () => {
     play(19.9);
     step(20.1);
     expect(flashing()).toBe(false);
+  });
 
-    step(79.9);
+  it('does not flash into the chequered flag', () => {
+    const { flashing, play, step } = renderTint([]);
+    play(79.9);
     step(80.1);
     expect(flashing()).toBe(false);
   });

@@ -16,9 +16,6 @@ export const CENTRE = { strokeOpacity: 0.9, strokeWidth: 1.5 } as const;
 /* The tint fading in and out */
 export const TINT_FADE = { duration: 0.35, ease: 'easeOut' } as const;
 
-/* The green flash: quick in, a short hold, then out (over `FLASH_SECONDS`) */
-export const FLASH_SECONDS = 1.1;
+/* The green flash: quick in, a short hold, then out (over `FLASH_SECONDS` in `~/constants`) */
 export const FLASH_KEYFRAMES = [0, 1, 1, 0];
 export const FLASH_TIMES = [0, 0.15, 0.5, 1];
-
-export const INSTANT = { duration: 0 } as const;

@@ -55,7 +55,15 @@ Also in this branch (not start-light work, found while building it):
   the race classification now shares). `REPLAY_VERSION` goes to 3; a v2 payload gets the
   player's "This page is out of date" message instead of breaking it, and each deploy rebuilds
   cached timelines anyway (the build ID is part of every `'use cache'` key).
-- **Track status on the map.** While the status is a Safety Car, Virtual Safety Car or red flag, the track is tinted in the flag's colour (yellow for SC and VSC, red for red), by overlay copies of the track line that only fade in and out (opacity), under the start tick and the cars. When the race goes back to green from SC, VSC or red, the track flashes green for about 1.1 s, only when the replay plays through the change (not on a seek, scrub or jump out of a period, and not into the chequered flag). A new period starting during the flash cancels it. With reduced motion the tint switches instantly and the flash is a static green for the same time.
+- **Track status on the map.** While the status is a Safety Car, Virtual Safety Car or red flag,
+  the track is tinted in the flag's colour (yellow for SC and VSC, red for red), by overlay copies
+  of the track line that only fade in and out (opacity), under the start tick and the cars. When
+  the race goes back to green from SC, VSC or red, the track flashes green for about 1.1 s, at any
+  speed, when the replay plays through the change (not on a seek, a scrub or going backwards, and
+  not into the chequered flag). The store counts seeks (`seekId`) so the flash can tell a seek
+  from a frame that stepped the clock by seconds at 60×. A new period starting during the flash
+  cancels it. With reduced motion the tint switches instantly and the flash is a static green
+  for the same time.
 
 Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74px (20 cars) and
 150px (22 cars) of overflow at 947px high, and 110px and 186px at 911px.
@@ -365,8 +373,14 @@ inside the replay time it stands for. Put this in a small helper beside the comp
   width, the row's accessible name has the full name once (not the surname as well), and at 375px
   every surname fits.
 
-- **AC26** While the status is a Safety Car or Virtual Safety Car the track is tinted yellow, and while it is a red flag red, faded in and out over about 0.35 s; green and the chequered flag leave the track as it is. The tint is an overlay under the cars, and only its opacity animates.
-- **AC27** Playing through a change from SC, VSC or red back to green flashes the track green for about 1.1 s (no flash on a seek, a scrub, a jump of over a second or going back, nor into the chequered flag); a new SC, VSC or red flag during the flash cancels it. With reduced motion the tint is instant and the flash is a static green for the same time.
+- **AC26** While the status is a Safety Car or Virtual Safety Car the track is tinted yellow, and
+  while it is a red flag red, faded in and out over about 0.35 s; green and the chequered flag
+  leave the track as it is. The tint is an overlay under the cars, and only its opacity animates.
+- **AC27** When the clock plays through a change from SC, VSC or red back to green, at any speed
+  (including a 60× frame that steps over a second), the track flashes green for about 1.1 s. No
+  flash after a seek (scrubber, ← / →, lap jumps, restart), while scrubbing, going backwards or
+  into the chequered flag; a new SC, VSC or red flag during the flash cancels it. With reduced
+  motion the tint is instant and the flash is a static green for the same time.
 
 ## QA notes
 

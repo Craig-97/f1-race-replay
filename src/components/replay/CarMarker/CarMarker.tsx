@@ -2,7 +2,7 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion, useTransform } from 'motion/react';
-import { CAR_HIGHLIGHT_SPRING } from '~/constants';
+import { CAR_HIGHLIGHT_SPRING, INSTANT } from '~/constants';
 import { CarStatus, distanceAt, pointAt, ReplayDriver } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
 
@@ -62,11 +62,11 @@ export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
       style={{ transform }}
       initial={false}
       animate={{ opacity: OPACITY[status] * EMPHASIS_OPACITY[emphasis] }}
-      transition={reduceMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}>
+      transition={reduceMotion ? INSTANT : { duration: 0.3, ease: 'easeOut' }}>
       <motion.g
         initial={false}
         animate={{ scale: focused ? 1.6 : 1 }}
-        transition={reduceMotion ? { duration: 0 } : CAR_HIGHLIGHT_SPRING}>
+        transition={reduceMotion ? INSTANT : CAR_HIGHLIGHT_SPRING}>
         {leads ? (
           <circle
             r={(RADIUS + HALO_GAP) * unit}

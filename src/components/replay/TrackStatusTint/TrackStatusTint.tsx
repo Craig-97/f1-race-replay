@@ -1,30 +1,22 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { FLASH_SECONDS, INSTANT, TRACK_LINE } from '~/constants';
 import { useTrackStatusTint } from '~/hooks';
 import {
   BED,
   CENTRE,
   FLASH_COLOUR,
   FLASH_KEYFRAMES,
-  FLASH_SECONDS,
   FLASH_TIMES,
-  INSTANT,
   TINT_FADE,
   TINTS
 } from './constants';
 
-const LINE = {
-  fill: 'none',
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  vectorEffect: 'non-scaling-stroke'
-} as const;
-
 const Lines = ({ path, colour }: { path: string; colour: string }) => (
   <>
-    <path d={path} stroke={colour} {...BED} {...LINE} />
-    <path d={path} stroke={colour} {...CENTRE} {...LINE} />
+    <path d={path} stroke={colour} {...BED} {...TRACK_LINE} />
+    <path d={path} stroke={colour} {...CENTRE} {...TRACK_LINE} />
   </>
 );
 

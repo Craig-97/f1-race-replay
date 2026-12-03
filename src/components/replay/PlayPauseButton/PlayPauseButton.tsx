@@ -3,7 +3,7 @@
 import { useShallow } from 'zustand/react/shallow';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Button, PauseIcon, PlayIcon, RestartIcon } from '~/components/ui';
-import { PLAY_ICON_SPRING } from '~/constants';
+import { INSTANT, PLAY_ICON_SPRING } from '~/constants';
 import { cn } from '~/lib/cn';
 import { useReplayStore } from '~/state/replay';
 
@@ -42,7 +42,7 @@ export const PlayPauseButton = ({ className }: { className?: string }) => {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            transition={reduceMotion ? { duration: 0 } : PLAY_ICON_SPRING}
+            transition={reduceMotion ? INSTANT : PLAY_ICON_SPRING}
             className="grid place-items-center">
             {icon}
           </motion.span>
