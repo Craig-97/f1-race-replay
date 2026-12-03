@@ -32,10 +32,10 @@ describe('TimingTower', () => {
     renderTower();
 
     expect(rows()).toEqual([
-      '1D1Driver 1LeaderMMedium tyres',
-      '2D2Driver 2–No interval?Unknown tyres',
-      '3D3Driver 3–No intervalSSoft tyres',
-      '4D4Driver 4–No interval?Unknown tyres'
+      '1Surname 1Driver 1LeaderMMedium tyres',
+      '2Surname 2Driver 2–No interval?Unknown tyres',
+      '3Surname 3Driver 3–No intervalSSoft tyres',
+      '4Surname 4Driver 4–No interval?Unknown tyres'
     ]);
   });
 
@@ -45,10 +45,10 @@ describe('TimingTower', () => {
     act(() => store.getState().seek(52));
 
     expect(rows()).toEqual([
-      '1D1Driver 1LeaderMMedium tyres',
-      '2D3Driver 3PITHHard tyres',
-      '3D4Driver 4–No interval?Unknown tyres',
-      '4D2Driver 2OUT?Unknown tyres'
+      '1Surname 1Driver 1LeaderMMedium tyres',
+      '2Surname 3Driver 3PITHHard tyres',
+      '3Surname 4Driver 4–No interval?Unknown tyres',
+      '4Surname 2Driver 2OUT?Unknown tyres'
     ]);
   });
 
@@ -69,14 +69,19 @@ describe('TimingTower', () => {
 
     act(() => store.getState().seek(90));
 
-    expect(rows().map(text => text?.slice(0, 3))).toEqual(['1D1', '2D3', '3D2', '4D4']);
+    expect(rows().map(text => text?.slice(0, 10))).toEqual([
+      '1Surname 1',
+      '2Surname 3',
+      '3Surname 2',
+      '4Surname 4'
+    ]);
     expect(rows()[3]).toContain('DSQ');
   });
 
   it('highlights a car on hover and focus, and pins it on click until Escape', async () => {
     const store = renderTower();
     const user = userEvent.setup();
-    const car3 = screen.getByRole('button', { name: /D3/ });
+    const car3 = screen.getByRole('button', { name: /Driver 3/ });
 
     await user.hover(car3);
     expect(store.getState().highlighted).toBe(3);
@@ -111,7 +116,7 @@ describe('TimingTower', () => {
     ) {
       return selector !== ':focus-visible' && original.call(this, selector);
     });
-    const car3 = screen.getByRole('button', { name: /D3/ });
+    const car3 = screen.getByRole('button', { name: /Driver 3/ });
     await user.click(car3);
     await user.click(car3);
     await user.unhover(car3);
@@ -123,7 +128,7 @@ describe('TimingTower', () => {
 
   it('unpins on a second click', async () => {
     const store = renderTower();
-    const car2 = screen.getByRole('button', { name: /D2/ });
+    const car2 = screen.getByRole('button', { name: /Driver 2/ });
 
     await userEvent.click(car2);
     await userEvent.click(car2);

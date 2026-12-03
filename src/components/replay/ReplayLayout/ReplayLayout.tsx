@@ -21,7 +21,7 @@ interface ReplayLayoutProps {
  */
 export const ReplayLayout = ({ header, status, map, controls, tower }: ReplayLayoutProps) => (
   <div className="page-container flex flex-col gap-4 py-4 lg:grid lg:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-5 lg:gap-y-3 lg:py-5">
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:col-start-1 lg:row-start-1">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3 lg:col-start-1 lg:row-start-1 lg:mb-2">
       <div className="min-w-0 sm:flex-1">{header}</div>
       {status}
     </div>

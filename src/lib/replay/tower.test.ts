@@ -163,11 +163,12 @@ describe('towerAt', () => {
       expect(statusIn(decoded, 60.1)).toBe('running');
     });
 
-    it('handles a stop whose lane starts before the replay opens', () => {
-      const decoded = withPits([[3, 30, 100]]);
+    it('handles a pit-lane start: in the lane from before the replay opens until the exit', () => {
+      // Leaves the lane at 15 s after 25 s in it, so it entered at -10 s
+      const decoded = withPits([[3, 150, 250]]);
       expect(statusIn(decoded, 0)).toBe('pit');
-      expect(statusIn(decoded, 3)).toBe('pit');
-      expect(statusIn(decoded, 3.1)).toBe('running');
+      expect(statusIn(decoded, 15)).toBe('pit');
+      expect(statusIn(decoded, 15.1)).toBe('running');
     });
 
     it('never shows PIT once the chequered flag has fallen', () => {

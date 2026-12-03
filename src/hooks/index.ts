@@ -1,5 +1,6 @@
 export * from './useElapsedSeconds';
 export * from './useEscapeKey';
+export * from './useFitsWidth';
 export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
 export * from './usePositionFlash';

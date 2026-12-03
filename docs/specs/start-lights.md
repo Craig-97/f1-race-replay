@@ -53,6 +53,8 @@ Also in this branch (not start-light work, found while building it):
   "This page is out of date" message instead of breaking it, and each deploy rebuilds cached
   timelines anyway (the build ID is part of every `'use cache'` key).
 
+- **Surname in the tower.** Each row shows the driver's surname (ReplayDriver.surname) in capitals instead of the three-letter code, and falls back to the code for a row where the surname wouldn't fit (never cut off with an ellipsis). The timing column has a fixed width, so the name column is the same width on every row and a name doesn't flip as the gap text changes. Screen readers still hear the full name.
+
 Measured at 1920 wide (tower `clientHeight` against `scrollHeight`): before, 74px (20 cars) and
 150px (22 cars) of overflow at 947px high, and 110px and 186px at 911px.
 
@@ -144,7 +146,8 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
     2 kHz, then 600 Hz). Under it, a low rumble (noise through a 400 Hz low-pass, gain 0.5) and
     a faint wheelspin hiss (noise through a 2.5 kHz band-pass, gain 0.06, 0.3 s, soft attack).
     It plays in wall time, and a pause waits for it to finish before the context is suspended.
-    At that moment the engine-rev voice drops to 0.  - Master gain 0.35. Muting ramps it to 0 over 80 ms; unmuting ramps it back.
+    At that moment the engine-rev voice drops to 0.
+  - Master gain 0.35. Muting ramps it to 0 over 80 ms; unmuting ramps it back.
 - **When it is audible:** sound on (not muted) **and** speed 1× or 2× **and** `playing` **and**
   not `scrubbing`. If any of these stops being true, the rev fades out within 0.1 s. A launch
   voice that has already started keeps going unless the visitor mutes.
@@ -156,8 +159,9 @@ right state: seeking to t=5.5 on 9839 shows three lit columns, and seeking back 
   Play or turns sound on (`playing` false → true, or muted → unmuted). The store and preference
   subscriptions run synchronously inside that click or keydown, so the browser treats the
   context as user-started. Later Play presses call `resume()`. While paused the context is
-  suspended, and once the replay plays on past the start (the gantry has left) it is suspended too, until the clock goes back before it. It is closed on unmount (`useResetReplayOnHide` already runs on hide). Nothing
-  is ever created on page load.
+  suspended. Once the replay plays on past the start (the gantry has left) it is suspended too,
+  until the clock goes back before that point. It is closed on unmount (`useResetReplayOnHide`
+  already runs on hide). Nothing is ever created on page load.
 - Reduced motion doesn't change the sound.
 
 ### Mute button (`SoundToggle`)
@@ -354,6 +358,7 @@ inside the replay time it stands for. Put this in a small helper beside the comp
   `driverName`), which decoding carries through. A version 2 payload shows "This page is out of
   date. Reload it to get the latest version." rather than breaking the player (build, decode,
   route, `driverName` and player error tests).
+- **AC25** The tower shows each driver's surname in capitals in the name column (the code only for a row where it would not fit, never an ellipsis), every row's name column is the same width, the full name is still in the row's accessible name, and at 375px every surname fits.
 
 ## QA notes
 

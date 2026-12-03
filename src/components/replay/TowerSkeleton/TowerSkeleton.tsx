@@ -15,11 +15,11 @@ export const TowerSkeleton = () => (
       {ROWS.map(row => (
         <div
           key={row}
-          className="grid h-9 grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_auto_1.5rem] items-center gap-2.5 px-2 lg:h-auto lg:max-h-9 lg:min-h-7 lg:flex-1">
+          className="grid h-9 grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 px-2 lg:h-auto lg:max-h-9 lg:min-h-7 lg:flex-1">
           <Skeleton className="h-4 w-4 justify-self-end" />
           <Skeleton className="size-2.5" shape="pill" />
-          <Skeleton className="h-4 w-10" />
-          <Skeleton className="h-4 w-12" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-4 w-12 justify-self-end" />
           <Skeleton className="size-6" shape="pill" />
         </div>
       ))}

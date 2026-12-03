@@ -170,6 +170,24 @@ describe('useStartSounds', () => {
     expect(master.gain.target).toBe(0.35);
   });
 
+  it('suspends again when unmuted after the start is over', () => {
+    const { store, advance } = setup();
+    act(() => {
+      store.getState().setSpeed(1);
+      store.getState().play();
+    });
+    for (let time = 0.25; time <= 11.5; time += 0.25) advance(time);
+    act(() => setSoundMuted(true));
+    act(() => vi.advanceTimersByTime(3000));
+    expect(context().state).toBe('suspended');
+
+    act(() => setSoundMuted(false));
+    expect(context().state).toBe('running');
+    // The suspend waits for the launch voice (the fake clock doesn't move), so give it time
+    act(() => vi.advanceTimersByTime(2000));
+    expect(context().state).toBe('suspended');
+  });
+
   it('lets the launch finish before suspending when paused just after lights out', () => {
     const { store, advance } = setup();
     act(() => {

@@ -80,7 +80,7 @@ export const useStartSounds = () => {
       /* Only an unmute from this document is a user gesture; another tab's isn't */
       if (!muted && source === 'local') {
         audio.unlock();
-        if (!store.getState().playing) audio.suspend();
+        if (!store.getState().playing || idle) audio.suspend();
       }
       followRev();
     };
