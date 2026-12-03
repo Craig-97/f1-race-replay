@@ -304,3 +304,43 @@ describe('createReplayStore', () => {
     });
   });
 });
+
+describe('seekId', () => {
+  type Actions = ReturnType<ReturnType<typeof createReplayStore>['getState']>;
+  const cases: { name: string; run: (state: Actions) => void; bumps: boolean; ended?: boolean }[] =
+    [
+      { name: 'seek', run: s => s.seek(30), bumps: true },
+      { name: 'seekBy', run: s => s.seekBy(10), bumps: true },
+      { name: 'seekLap', run: s => s.seekLap(1), bumps: true },
+      { name: 'restart', run: s => s.restart(), bumps: true },
+      { name: 'play when ended', run: s => s.play(), bumps: true, ended: true },
+      { name: 'reset', run: s => s.reset(), bumps: true },
+      { name: 'play mid-race', run: s => s.play(), bumps: false },
+      { name: 'pause', run: s => s.pause(), bumps: false },
+      { name: 'setSpeed', run: s => s.setSpeed(30), bumps: false },
+      { name: 'grab', run: s => s.grab(), bumps: false },
+      { name: 'release', run: s => s.release(), bumps: false },
+      { name: 'syncTower', run: s => s.syncTower(towerAt(timeline, 5)), bumps: false },
+      { name: 'finish', run: s => s.finish(), bumps: false }
+    ];
+
+  it.each(cases)('$name: bumps is $bumps', ({ run, bumps, ended }) => {
+    const { store } = setup();
+    if (ended) store.getState().finish();
+    const before = store.getState().seekId;
+
+    run(store.getState());
+
+    expect(store.getState().seekId).toBe(bumps ? before + 1 : before);
+  });
+
+  it('is bumped before the clock moves, so a clock listener sees it', () => {
+    const { store, clock } = setup();
+    const seen: number[] = [];
+    clock.on('change', () => seen.push(store.getState().seekId));
+
+    store.getState().seek(30);
+
+    expect(seen).toEqual([1]);
+  });
+});
