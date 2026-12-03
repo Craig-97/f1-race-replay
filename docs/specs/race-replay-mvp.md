@@ -83,7 +83,9 @@ the previous season if the current one has none finished yet).
 - `/` only: above the calendar, the **Latest race** hero: eyebrow "Latest race", the Grand
   Prix name and date ("Qatar Grand Prix · 29 Nov 2026" today), winner code with team-colour
   bar, the circuit outline large, and the primary button **Watch replay** linking to that
-  race's replay URL (`/races/2026/qatar/replay`). On mobile the outline sits above the text.
+  race's replay URL (`/races/2026/qatar/replay`). Below `md` the outline is a small (56px) mark
+  in the top-right corner beside the eyebrow, so nothing sits under the text and the button
+  stays on the first screen at 375×667.
 - Top of the page: page title "2026 Season" (h1), a one-line intro ("Pick a Grand Prix and
   rewatch it as live timing."), and the **season switcher**: a horizontal tab list of years
   (2023, 2024, 2025, 2026) as links to `/races/[year]`, with the current year marked
@@ -114,7 +116,13 @@ the previous season if the current one has none finished yet).
   mobile. Each: position, full name, team, team-colour bar, race time (P1) or gap ("+12.594s").
 - **Classification**: table with Pos, Driver (code + full name, team-colour bar), Team, Laps,
   Time/Gap, Points. DNF / DNS / DSQ rows show that label in the Time/Gap column. At 375px the
-  table drops the Team and Laps columns and keeps the rest wrapping.
+  table drops the Team and Laps columns, the header reads "Pts", and Driver shows code +
+  surname (OpenF1 `last_name`) on one line; the full name stays available to screen readers.
+- **Error states**: if the results can't be loaded (OpenF1 busy), the race header stays and the
+  podium and table are replaced by a panel, "Couldn't load the results. OpenF1 may be busy.",
+  with **Try again**. Any other page error shows the not-found page's layout with a "Red flag"
+  heading, **Try again** and **Go to the calendar** (`error.tsx` at the root and on the race
+  page; Next 16's `retry`, which re-fetches, not `reset`).
 - Unknown slug for the year → `not-found` page with a link back to the season.
 
 ### Replay: `/races/[year]/[slug]/replay`
@@ -907,8 +915,9 @@ Stages 8-9 (3 Dec 2026):
 - Past seasons' calendar pages and race pages revalidate at 1 day, not `max`: the nested season
   lookups set the lifetime. Accepted; it costs one cached OpenF1 refresh a day per visited page.
 - Above-the-fold entrances (podium, classification, calendar) are CSS keyframes, not Motion, so
-  they play at first paint instead of after hydration. The only client component on the race
-  page is `CircuitOutline` (moved to `components/ui`, shared by calendar, race page and loader).
+  they play at first paint instead of after hydration. The race page's client components are
+  `CircuitOutline` (moved to `components/ui`, shared by calendar, race page and loader) and,
+  since the fix loop, `ResultsErrorBoundary` (`catchError` from `next/error`).
 - A `notFound()` inside a Suspense boundary renders the not-found UI on the client after the
   shell has streamed; the page is correct once hydrated.
 
@@ -951,3 +960,11 @@ Fix loop after review and QA (3 Dec 2026):
   least one key. The prerender reuses the build's fetch cache, so the timeline still costs one
   set of OpenF1 requests. Checked with OpenF1's replay endpoints failing: `● /api/replays/0`
   (1m / 1h), and the route stays ISR. A normal build gives `● /api/replays/11428` (30d / 1y).
+  If the latest race can't be looked up at all, the build fails like the pages do, and the last
+  good deployment stays live.
+- A race with no lap count from OpenF1 and no timed laps is a data problem (`unavailable`),
+  never cached as a replay with an unknown length.
+- UI: error boundaries and the results panel (see the race page section); the mobile hero
+  outline is a small corner mark; the classification shows code + surname at 375px and fits its
+  panel (it was 17px too wide and clipped Points); DNF / DSQ / 0-point cells use the muted text
+  colour (8.95:1); both heroes' buttons read **Watch replay**.

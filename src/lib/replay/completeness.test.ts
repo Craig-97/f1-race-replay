@@ -33,6 +33,28 @@ describe('findDataProblems', () => {
     ).toEqual(['no winner in the results']);
   });
 
+  it('flags a race with no lap count and no timed laps', () => {
+    const noLapCounts = results.map(result => ({ ...result, laps: 0 }));
+    const untimed = laps.map(lap => ({ ...lap, duration: null }));
+
+    expect(
+      findDataProblems({
+        results: noLapCounts,
+        laps: untimed,
+        positionRates: freshRates,
+        requireFreshLocation: false
+      })
+    ).toEqual(['no lap count and no timed laps']);
+    expect(
+      findDataProblems({
+        results: noLapCounts,
+        laps,
+        positionRates: freshRates,
+        requireFreshLocation: false
+      })
+    ).toEqual([]);
+  });
+
   it('flags stale or missing location for finishers only while fresh location is required', () => {
     const positionRates = { 1: 0.4, 2: 0 };
 

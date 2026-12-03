@@ -52,7 +52,12 @@ export const findDataProblems = ({
   requireFreshLocation: boolean;
 }) => {
   const problems: string[] = [];
-  if (!results.some(result => result.position === 1)) problems.push('no winner in the results');
+  const winner = results.find(result => result.position === 1);
+  if (!winner) problems.push('no winner in the results');
+  // Without a lap count (`laps: 0`) or any timed lap, the race length is unknown
+  else if (!winner.laps && !laps.some(lap => lap.duration !== null)) {
+    problems.push('no lap count and no timed laps');
+  }
 
   for (const result of results.filter(r => !r.dnf && !r.dns)) {
     const car = `car ${result.driverNumber}`;

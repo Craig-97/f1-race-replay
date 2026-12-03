@@ -10,10 +10,11 @@ export const maxDuration = 300;
  * build keeps a route handler's response only for a status under 400 or a 404: anything else
  * (a 409 or a failure) makes the whole route dynamic for the deployment. So the latest race is
  * listed only once its timeline has built (the prerender then reads it from the build's fetch
- * cache), else "0", a 404, since Cache Components needs at least one key.
+ * cache), else "0", a 404, since Cache Components needs at least one key. If the latest race
+ * can't be looked up at all, the build fails like the pages do and the last deployment stays.
  */
 export const generateStaticParams = async () => {
-  const latest = await getLatestRace().catch(() => null);
+  const latest = await getLatestRace();
   const built = latest !== null && (await getReplayTimeline(latest.sessionKey)).ok;
   return [{ sessionKey: built ? String(latest.sessionKey) : '0' }];
 };

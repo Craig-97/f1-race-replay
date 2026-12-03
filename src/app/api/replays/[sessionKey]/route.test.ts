@@ -81,8 +81,5 @@ describe('generateStaticParams', () => {
 
     vi.mocked(getLatestRace).mockResolvedValueOnce(null);
     expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
-
-    vi.mocked(getLatestRace).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
-    expect(await generateStaticParams()).toEqual([{ sessionKey: '0' }]);
   });
 });
