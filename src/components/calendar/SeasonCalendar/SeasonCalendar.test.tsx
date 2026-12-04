@@ -27,4 +27,11 @@ describe('SeasonCalendar', () => {
       screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
     ).toEqual(['Bahrain Grand Prix', 'Saudi Arabian Grand Prix', 'Abu Dhabi Grand Prix']);
   });
+
+  it('can head the season with an h2, under a page headline', async () => {
+    const { prelude } = await prerender(<SeasonCalendar year={2025} headingLevel={2} />);
+    document.body.innerHTML = await new Response(prelude).text();
+    expect(screen.getByRole('heading', { level: 2, name: '2025 Season' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
 });

@@ -120,7 +120,8 @@ export const usePreviewPlayback = ({ paused: choice }: Options) => {
 
     return () => {
       cancelled = true;
-      fading.stop();
+      // Not `stop()`, which writes the opacity it reached back to the element a frame later
+      fading.cancel();
       window.clearTimeout(hold);
       stage.style.removeProperty('opacity');
       if (done) return;

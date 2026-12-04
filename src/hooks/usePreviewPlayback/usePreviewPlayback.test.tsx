@@ -12,7 +12,7 @@ const timeline = decodeTimeline(openingLapExcerpt(sampleTimeline));
 interface Fade {
   opacity: number;
   finish: () => void;
-  stopped: boolean;
+  cancelled: boolean;
 }
 
 const motionState = vi.hoisted(() => ({
@@ -41,9 +41,9 @@ vi.mock('motion/react', async importOriginal => ({
         resolve();
       };
     });
-    const fade = { opacity, finish, stopped: false };
+    const fade = { opacity, finish, cancelled: false };
     motionState.fades.push(fade);
-    return Object.assign(finished, { stop: () => (fade.stopped = true) });
+    return Object.assign(finished, { cancel: () => (fade.cancelled = true) });
   }
 }));
 
@@ -268,7 +268,7 @@ describe('usePreviewPlayback', () => {
     screen.getByTestId('stage').style.opacity = '0.4';
 
     preview.hide();
-    expect(motionState.fades[0].stopped).toBe(true);
+    expect(motionState.fades[0].cancelled).toBe(true);
     preview.show();
 
     expect(screen.getByTestId('stage').style.opacity).toBe('');
