@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { Entrance, EntranceItem } from '~/components/ui';
+import { cn } from '~/lib/cn';
 import { getSeason, getSeasonYears } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
 import { RaceCard } from '../RaceCard';
@@ -16,7 +17,7 @@ interface SeasonCalendarProps {
 
 /* A season's heading, the season switcher and a card per race in calendar order */
 export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCalendarProps) => {
-  const Heading = HEADINGS[headingLevel];
+  const { Tag: Heading, size, cardLevel } = HEADINGS[headingLevel];
   const [races, years] = await Promise.all([getSeason(year), getSeasonYears()]);
 
   return (
@@ -24,7 +25,7 @@ export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCal
       <div className="flex flex-col gap-6">
         <Entrance className="flex flex-col gap-3">
           <EntranceItem>
-            <Heading className="font-display text-5xl leading-none font-bold uppercase italic sm:text-7xl">
+            <Heading className={cn('font-display leading-none font-bold uppercase italic', size)}>
               {year} Season
             </Heading>
           </EntranceItem>
@@ -43,6 +44,7 @@ export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCal
             race={race}
             outline={getCircuitOutline(race.circuitKey)}
             index={index}
+            titleLevel={cardLevel}
           />
         ))}
       </ol>

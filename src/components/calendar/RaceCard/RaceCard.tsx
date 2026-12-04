@@ -10,7 +10,14 @@ import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
 import { RaceStatusBadge } from '../RaceStatusBadge';
 import { WinnerTag } from '../WinnerTag';
-import { CARD_HOVER, CARD_SURFACE, CARD_TEXT, MAX_COLUMNS, ROW_STAGGER } from './constants';
+import {
+  CARD_HOVER,
+  CARD_SURFACE,
+  CARD_TEXT,
+  MAX_COLUMNS,
+  ROW_STAGGER,
+  TITLE_TAGS
+} from './constants';
 
 const MotionLink = motion.create(Link);
 
@@ -20,6 +27,8 @@ interface RaceCardProps {
   outline?: CircuitShape;
   // Place in the calendar, for the stagger along a row
   index: number;
+  // The title's heading level: one below the season's
+  titleLevel?: 2 | 3;
 }
 
 /*
@@ -27,7 +36,8 @@ interface RaceCardProps {
  * Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
  * tints the circuit in the winner's team colour and sends a dot round it once.
  */
-export const RaceCard = ({ race, outline, index }: RaceCardProps) => {
+export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps) => {
+  const Title = TITLE_TAGS[titleLevel];
   const { ref, opacity, y, draw } = useScrollReveal<HTMLLIElement>({
     delay: (index % MAX_COLUMNS) * ROW_STAGGER
   });
@@ -52,7 +62,7 @@ export const RaceCard = ({ race, outline, index }: RaceCardProps) => {
           {formatLocalDate(race.localDate)}
         </span>
       </p>
-      <h2 className={cn('relative mt-3 text-balance', CARD_TEXT.title)}>{race.name}</h2>
+      <Title className={cn('relative mt-3 text-balance', CARD_TEXT.title)}>{race.name}</Title>
       <p className={cn('relative mt-1 text-pretty text-muted', CARD_TEXT.meta)}>
         {race.circuit}, {race.country}
       </p>

@@ -49,7 +49,8 @@ describe('HomePage', () => {
 
     expect(data.getOpeningLap).toHaveBeenCalledWith(9839);
     expect(headings(1)).toEqual(['Rewatch every Grand Prix']);
-    expect(headings(2)).toEqual(['2025 Season', 'Abu Dhabi Grand Prix']);
+    expect(headings(2)).toEqual(['2025 Season']);
+    expect(headings(3)).toEqual(['Abu Dhabi Grand Prix']);
     const hero = screen.getByRole('region', { name: 'Rewatch every Grand Prix' });
     expect(hero).toHaveTextContent('Latest race · Abu Dhabi Grand Prix');
     expect(hero).toHaveTextContent('Here’s the start of the Abu Dhabi Grand Prix.');
