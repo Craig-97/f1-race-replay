@@ -1,9 +1,11 @@
 import { RaceMeta, TeamGlow, WinnerTag } from '~/components/calendar';
-import { PrefetchReplayLink, ReplayPreview } from '~/components/replay';
+import { IntroLights, PrefetchReplayLink, ReplayPreview } from '~/components/replay';
 import { buttonVariants, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
+import { IntroScript } from '../IntroScript';
+import { SkipIntroButton } from '../SkipIntroButton';
 import {
   DETAILS_CLASS,
   GRID_CLASS,
@@ -11,7 +13,9 @@ import {
   HEADLINE_CLASS,
   LINK_CLASS,
   SECTION_CLASS,
+  SKIP_CLASS,
   STAGE_CLASS,
+  STREAK_CLASS,
   TEXT_CLASS,
   WRAPPER_CLASS
 } from './constants';
@@ -32,17 +36,25 @@ export const LiveRaceHero = ({ race, excerpt }: LiveRaceHeroProps) => {
 
   return (
     <div className={WRAPPER_CLASS}>
+      <IntroScript />
       <section aria-labelledby="live-hero" className={SECTION_CLASS}>
         <TeamGlow colour={winner?.teamColour} />
         <div className={GRID_CLASS}>
+          {/* First, so it is the first tab stop while the intro plays */}
+          <SkipIntroButton className={SKIP_CLASS} />
           <Entrance className={TEXT_CLASS}>
             <EntranceItem>
               <p className="eyebrow">Latest race · {name}</p>
             </EntranceItem>
-            <EntranceItem>
+            <EntranceItem className="intro-headline">
               <h1 id="live-hero" className={HEADLINE_CLASS}>
                 {HEADLINE}
               </h1>
+              <span
+                aria-hidden="true"
+                className={STREAK_CLASS}
+                style={{ backgroundColor: winner?.teamColour ?? 'var(--color-text)' }}
+              />
             </EntranceItem>
             <EntranceItem>
               <p className="text-lg text-pretty text-muted">
@@ -65,7 +77,12 @@ export const LiveRaceHero = ({ race, excerpt }: LiveRaceHeroProps) => {
             </div>
           ) : null}
           <div className={STAGE_CLASS}>
-            <ReplayPreview excerpt={excerpt} raceName={name} year={year} />
+            <ReplayPreview
+              excerpt={excerpt}
+              raceName={name}
+              year={year}
+              overlay={<IntroLights />}
+            />
           </div>
           <div className={DETAILS_CLASS}>
             <RaceMeta race={race} />

@@ -74,6 +74,38 @@
     1
   );
 
+  /*
+   * A start light coming on (`LIGHT_ON_SPRING`: bounce 0.35, visualDuration 0.3 s) over 0.45 s,
+   * overshooting to about 1.07
+   */
+  --ease-lamp: linear(
+    0,
+    0.046,
+    0.159,
+    0.305,
+    0.461,
+    0.609,
+    0.74,
+    0.848,
+    0.932,
+    0.992,
+    1.032,
+    1.056,
+    1.066,
+    1.068,
+    1.063,
+    1.054,
+    1.043,
+    1.033,
+    1.023,
+    1.015,
+    1.008,
+    1.003,
+    0.999,
+    0.997,
+    1
+  );
+
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
 
   @keyframes shimmer {
@@ -162,5 +194,168 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+/*
+ * The landing page's lights-out intro, from first paint while `<html data-intro="play">` (set by
+ * `IntroScript`, ended by `useIntroPhase`, which finds two of these animations by name). Five
+ * columns light, all go out at 2 s, the headline launches and the gantry leaves by 2.75 s.
+ * Setting `data-intro="done"` drops the animations, so everything is in its end state. Never with
+ * reduced motion.
+ */
+@keyframes intro-lights-out {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+@keyframes intro-gantry-in {
+  from {
+    transform: translateY(-140%);
+    opacity: 0;
+  }
+}
+@keyframes intro-gantry-out {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-140%);
+    opacity: 0;
+  }
+}
+@keyframes intro-core-on {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes intro-glow-on {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes intro-lamp-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-launch {
+  from {
+    transform: translateX(var(--intro-launch-from));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes intro-streak {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Only there while the intro plays: wraps what it adds (the gantry, the skip button) */
+@utility intro-only {
+  display: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      display: contents;
+    }
+  }
+}
+
+/* Out of sight, keeping its space, while the intro plays */
+@utility intro-hidden {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      visibility: hidden;
+    }
+  }
+}
+
+/* Changes nothing: it ends at lights out, for the preview to start on */
+@utility intro-countdown {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      animation: intro-lights-out 2s linear both;
+    }
+  }
+}
+
+@utility intro-gantry {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      animation:
+        intro-gantry-in 0.6s var(--ease-spring) both,
+        intro-gantry-out 0.35s var(--ease-snap) 2.4s forwards;
+    }
+  }
+}
+
+/* A lamp's two layers, lit from `--lamp-delay`; all go out together */
+@utility intro-lamp-core {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      animation:
+        intro-core-on 0.45s var(--ease-lamp) var(--lamp-delay) both,
+        intro-lamp-out 0.08s ease-out 2s forwards;
+    }
+  }
+}
+
+@utility intro-lamp-glow {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      animation:
+        intro-glow-on 0.35s ease-out var(--lamp-delay) both,
+        intro-lamp-out 0.08s ease-out 2s forwards;
+    }
+  }
+}
+
+/*
+ * The landing headline: painted at once, held back on the grid, and launched at lights out. On a
+ * load with the intro it never plays its `entrance-item` rise, so ending the intro can't start one.
+ */
+@utility intro-headline {
+  --intro-launch-from: -16px;
+
+  @media (width >= 40rem) {
+    --intro-launch-from: -24px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro] & {
+      animation: none;
+    }
+    :root[data-intro='play'] & {
+      animation: intro-launch 0.9s var(--ease-spring-bounce) 2s both;
+    }
+  }
+}
+
+/* The team-colour bar under the headline, drawn at lights out and static otherwise */
+@utility intro-streak {
+  transform-origin: left;
+
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-intro='play'] & {
+      animation: intro-streak 0.6s var(--ease-spring) 2s both;
+    }
   }
 }

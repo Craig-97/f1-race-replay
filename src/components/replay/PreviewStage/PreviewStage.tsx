@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { usePreviewPlayback, useReplayClock } from '~/hooks';
+import { ReactNode, useState } from 'react';
+import { useIntroPhase, usePreviewPlayback, useReplayClock } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
 import { ApproximateNote } from '../ApproximateNote';
 import { LapCounter } from '../LapCounter';
@@ -23,17 +23,20 @@ import {
 interface PreviewStageProps {
   raceName: string;
   year: number;
+  /* Drawn over the map: the intro's gantry, from the server */
+  overlay?: ReactNode;
 }
 
 /*
  * The landing preview's screen: lap and race clock, the track map with its pause button, and the
  * top five. It runs the preview's clock, so mount it once under `ReplayStoreProvider`.
  */
-export const PreviewStage = ({ raceName, year }: PreviewStageProps) => {
+export const PreviewStage = ({ raceName, year, overlay }: PreviewStageProps) => {
   // The visitor's own choice from the pause button, none until they press it
   const [choice, setChoice] = useState<boolean | null>(null);
   useReplayClock();
-  const { stageRef, paused } = usePreviewPlayback({ paused: choice });
+  const intro = useIntroPhase();
+  const { stageRef, paused } = usePreviewPlayback({ paused: choice, intro });
   const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
 
   return (
@@ -43,7 +46,8 @@ export const PreviewStage = ({ raceName, year }: PreviewStageProps) => {
       </p>
       <div className={STATUS_CLASS}>
         <LapCounter />
-        <RaceClock />
+        {/* Makes way for the skip button while the intro plays */}
+        <RaceClock className="intro-hidden" />
       </div>
       <div className={BODY_CLASS}>
         <div className={MAP_COLUMN_CLASS}>
@@ -54,6 +58,7 @@ export const PreviewStage = ({ raceName, year }: PreviewStageProps) => {
               onToggle={() => setChoice(!paused)}
               className={PAUSE_CLASS}
             />
+            {overlay}
           </div>
           {approximate ? <ApproximateNote /> : null}
         </div>

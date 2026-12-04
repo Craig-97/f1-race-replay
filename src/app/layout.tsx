@@ -30,6 +30,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
+      // The landing intro's script sets `data-intro` here before React hydrates
+      suppressHydrationWarning
       className={cn(barlow.variable, geistSans.variable, geistMono.variable, 'h-full antialiased')}>
       <body className="flex min-h-full flex-col">
         <MotionProvider>

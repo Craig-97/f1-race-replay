@@ -2,6 +2,7 @@ import { Activity, useEffect } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { decodeTimeline, openingLapExcerpt, towerAt } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
+import { IntroPhase } from '../useIntroPhase';
 import { useReplayClock } from '../useReplayClock';
 import { usePreviewPlayback } from './usePreviewPlayback';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
@@ -49,13 +50,20 @@ vi.mock('motion/react', async importOriginal => ({
 
 let store: ReplayStore;
 
-const Preview = ({ paused }: { paused: boolean | null }) => {
+const NO_INTRO = { phase: 'none', lightsOut: false } as const;
+
+interface PreviewProps {
+  paused: boolean | null;
+  intro?: { phase: IntroPhase; lightsOut: boolean };
+}
+
+const Preview = ({ paused, intro = NO_INTRO }: PreviewProps) => {
   const api = useReplayStoreApi();
   useEffect(() => {
     store = api;
   }, [api]);
   useReplayClock();
-  const { stageRef, paused: shown } = usePreviewPlayback({ paused });
+  const { stageRef, paused: shown } = usePreviewPlayback({ paused, intro });
   return (
     <div ref={stageRef} data-testid="stage">
       {shown ? 'paused' : 'not paused'}
@@ -63,10 +71,18 @@ const Preview = ({ paused }: { paused: boolean | null }) => {
   );
 };
 
-const tree = ({ paused = null, hidden = false }: { paused?: boolean | null; hidden?: boolean }) => (
+const tree = ({
+  paused = null,
+  hidden = false,
+  intro
+}: {
+  paused?: boolean | null;
+  hidden?: boolean;
+  intro?: PreviewProps['intro'];
+}) => (
   <ReplayStoreProvider timeline={timeline}>
     <Activity mode={hidden ? 'hidden' : 'visible'}>
-      <Preview paused={paused} />
+      <Preview paused={paused} intro={intro} />
     </Activity>
   </ReplayStoreProvider>
 );
@@ -214,6 +230,44 @@ describe('usePreviewPlayback', () => {
     see();
     await advance(1000);
     expect(time()).toBeCloseTo(left + 5, 0);
+  });
+
+  it('waits on the grid for the intro’s lights, then starts from lights out', async () => {
+    const view = render(tree({ intro: { phase: 'play', lightsOut: false } }));
+    see();
+    await advance(1500);
+
+    expect(playing()).toBe(false);
+    expect(time()).toBe(0);
+
+    view.rerender(tree({ intro: { phase: 'play', lightsOut: true } }));
+    expect(time()).toBeCloseTo(timeline.lightsOut, 0);
+    await advance(1000);
+    expect(time()).toBeCloseTo(timeline.lightsOut + 5, 0);
+
+    // The gantry leaving afterwards doesn't send the cars back
+    view.rerender(tree({ intro: { phase: 'done', lightsOut: true } }));
+    expect(time()).toBeCloseTo(timeline.lightsOut + 5, 0);
+  });
+
+  it('starts from lights out when the intro is skipped', async () => {
+    const view = render(tree({ intro: { phase: 'play', lightsOut: false } }));
+    see();
+
+    view.rerender(tree({ intro: { phase: 'done', lightsOut: false } }));
+
+    expect(time()).toBe(timeline.lightsOut);
+    await advance(1000);
+    expect(time()).toBeCloseTo(timeline.lightsOut + 5, 0);
+  });
+
+  it('starts from the top of the excerpt on a page whose intro is already over', async () => {
+    render(tree({ intro: { phase: 'done', lightsOut: false } }));
+    see();
+
+    expect(time()).toBe(0);
+    await advance(1000);
+    expect(time()).toBeCloseTo(5, 0);
   });
 
   it('loops: fades out, returns to the grid, fades in, holds 1 s and plays, never ending', async () => {
