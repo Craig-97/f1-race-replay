@@ -545,6 +545,15 @@ Answers to the planning questions, from the user (2026-12-04):
     note under the map.
 14. The top-5 tower shows places gained or lost since the grid (`+3`, `−2`).
 
+Answers during the build, from the user (2026-12-04):
+
+15. On `/`, the `{year} Season` heading is smaller (about `text-4xl sm:text-5xl`) so the hero's
+    headline leads, and race card titles sit one heading level below it, with no visual change.
+    Season pages keep their size.
+16. The live hero's `Watch full replay` link prefetches only on hover, focus or touch, so `/`
+    downloads no timeline on load.
+17. The race clock is reused unchanged, so it reads `0:00:41` where this spec writes `0:41`.
+
 Settled while planning (not user calls):
 
 - The intro is silent: browsers block audio before a gesture, so it couldn't start with the
