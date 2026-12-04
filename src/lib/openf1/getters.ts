@@ -25,9 +25,19 @@ export const getSessionResults = ({
   position?: number | Comparison;
 }) => openf1Fetch('session_result', { session_key: sessionKey, position });
 
-/* Drivers entered in each session, with that session's team and colour */
-export const getDrivers = ({ sessionKey }: { sessionKey: Keys }) =>
-  openf1Fetch('drivers', { session_key: sessionKey });
+/*
+ * Drivers entered in each session, with that session's team and colour: by session, or by driver
+ * across a range of meetings (`meetingKey: { gte: first, lt: this }`). One is required, so it
+ * can't ask for every driver OpenF1 has.
+ */
+type DriverFilter =
+  | { sessionKey: Keys; driverNumber?: never; meetingKey?: never }
+  | { sessionKey?: never; driverNumber: Keys; meetingKey: Comparison };
+
+export const getDrivers = (filter: DriverFilter) =>
+  filter.sessionKey === undefined
+    ? openf1Fetch('drivers', { driver_number: filter.driverNumber, meeting_key: filter.meetingKey })
+    : openf1Fetch('drivers', { session_key: filter.sessionKey });
 
 export const getLaps = ({
   sessionKey,
@@ -71,3 +81,11 @@ export const getPitStops = ({ sessionKey }: { sessionKey: number }) =>
 
 export const getRaceControl = ({ sessionKey }: { sessionKey: number }) =>
   openf1Fetch('race_control', { session_key: sessionKey });
+
+/* Drivers' championship (beta) after each points session of the meetings */
+export const getDriverStandings = ({ meetingKey }: { meetingKey: Keys }) =>
+  openf1Fetch('championship_drivers', { meeting_key: meetingKey });
+
+/* Constructors' championship (beta) after each points session of the meetings */
+export const getTeamStandings = ({ meetingKey }: { meetingKey: Keys }) =>
+  openf1Fetch('championship_teams', { meeting_key: meetingKey });

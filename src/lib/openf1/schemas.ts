@@ -140,12 +140,23 @@ const driverSchema = z
       d.team_colour && HEX_COLOUR.test(d.team_colour) ? `#${d.team_colour.toUpperCase()}` : null
   }));
 
+/* Sector 1, 2 and 3 times in seconds; null where OpenF1 has none */
+type Sectors = [number | null, number | null, number | null];
+
+const sector = z
+  .number()
+  .nullish()
+  .transform(value => value ?? null);
+
 const lapSchema = z
   .object({
     driver_number: z.number().int(),
     lap_number: z.number().int(),
     date_start: time.nullable(),
     lap_duration: z.number().nullable(),
+    duration_sector_1: sector,
+    duration_sector_2: sector,
+    duration_sector_3: sector,
     is_pit_out_lap: flag
   })
   .transform(l => ({
@@ -153,6 +164,7 @@ const lapSchema = z
     lapNumber: l.lap_number,
     startTime: l.date_start,
     duration: l.lap_duration,
+    sectors: [l.duration_sector_1, l.duration_sector_2, l.duration_sector_3] as Sectors,
     isPitOutLap: l.is_pit_out_lap
   }));
 
@@ -186,14 +198,17 @@ const stintSchema = z
     stint_number: z.number().int(),
     lap_start: z.number().int().nullable(),
     lap_end: z.number().int().nullable(),
-    compound: z.string().nullable()
+    compound: z.string().nullable(),
+    tyre_age_at_start: z.number().int().nullish()
   })
   .transform(s => ({
     driverNumber: s.driver_number,
     stintNumber: s.stint_number,
     lapStart: s.lap_start,
     lapEnd: s.lap_end,
-    compound: COMPOUNDS[s.compound ?? ''] ?? 'unknown'
+    compound: COMPOUNDS[s.compound ?? ''] ?? 'unknown',
+    // Laps already on the tyre when the stint began; null where OpenF1 has none
+    tyreAgeAtStart: s.tyre_age_at_start ?? null
   }));
 
 const pitSchema = z
@@ -232,6 +247,37 @@ const raceControlSchema = z
     driverNumber: m.driver_number ?? null
   }));
 
+/*
+ * Championship standings (beta): one row per driver or team for each points session (sprint and
+ * race), with the standing before (`*Start`) and after (`*Current`) that session. Positions and
+ * points can be missing (2023 round 1 has no `position_start`).
+ */
+const standingSchema = z.object({
+  meeting_key: z.number().int(),
+  session_key: z.number().int(),
+  position_start: z.number().int().nullish(),
+  position_current: z.number().int().nullish(),
+  points_start: z.number().nullish(),
+  points_current: z.number().nullish()
+});
+
+const standingFields = (s: z.output<typeof standingSchema>) => ({
+  meetingKey: s.meeting_key,
+  sessionKey: s.session_key,
+  positionStart: s.position_start ?? null,
+  positionCurrent: s.position_current ?? null,
+  pointsStart: s.points_start ?? null,
+  pointsCurrent: s.points_current ?? null
+});
+
+const driverStandingSchema = standingSchema
+  .extend({ driver_number: z.number().int() })
+  .transform(s => ({ ...standingFields(s), driverNumber: s.driver_number }));
+
+const teamStandingSchema = standingSchema
+  .extend({ team_name: z.string() })
+  .transform(s => ({ ...standingFields(s), teamName: s.team_name }));
+
 /* The schema each endpoint's rows are parsed with */
 export const ENDPOINT_SCHEMAS = {
   sessions: sessionSchema,
@@ -244,7 +290,9 @@ export const ENDPOINT_SCHEMAS = {
   intervals: intervalSchema,
   stints: stintSchema,
   pit: pitSchema,
-  race_control: raceControlSchema
+  race_control: raceControlSchema,
+  championship_drivers: driverStandingSchema,
+  championship_teams: teamStandingSchema
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCHEMAS;
@@ -261,3 +309,5 @@ export type Interval = EndpointRow<'intervals'>;
 export type Stint = EndpointRow<'stints'>;
 export type PitStop = EndpointRow<'pit'>;
 export type RaceControlMessage = EndpointRow<'race_control'>;
+export type DriverStanding = EndpointRow<'championship_drivers'>;
+export type TeamStanding = EndpointRow<'championship_teams'>;

@@ -4,6 +4,7 @@ export type { Comparison } from './query';
 export type {
   Compound,
   Driver,
+  DriverStanding,
   Gap,
   Interval,
   Lap,
@@ -14,5 +15,6 @@ export type {
   RaceControlMessage,
   Session,
   SessionResult,
-  Stint
+  Stint,
+  TeamStanding
 } from './schemas';

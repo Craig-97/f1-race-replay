@@ -1,0 +1,173 @@
+[
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 20,
+    "position_start": 15,
+    "position_current": 13,
+    "points_start": 8,
+    "points_current": 14
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 3,
+    "position_start": 14,
+    "position_current": 15,
+    "points_start": 12,
+    "points_current": 12
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 10,
+    "position_start": 16,
+    "position_current": 16,
+    "points_start": 8,
+    "points_current": 9
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 50,
+    "position_start": 17,
+    "position_current": 17,
+    "points_start": 7,
+    "points_current": 7
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 43,
+    "position_start": 18,
+    "position_current": 18,
+    "points_start": 5,
+    "points_current": 5
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "driver_number": 2,
+    "position_start": 22,
+    "position_current": 22,
+    "points_start": 0,
+    "points_current": 0
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 20,
+    "position_start": 13,
+    "position_current": 13,
+    "points_start": 14,
+    "points_current": 14
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 3,
+    "position_start": 15,
+    "position_current": 15,
+    "points_start": 12,
+    "points_current": 12
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 10,
+    "position_start": 16,
+    "position_current": 16,
+    "points_start": 9,
+    "points_current": 11
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 50,
+    "position_start": 17,
+    "position_current": 17,
+    "points_start": 7,
+    "points_current": 7
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 43,
+    "position_start": 18,
+    "position_current": 18,
+    "points_start": 5,
+    "points_current": 5
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "driver_number": 2,
+    "position_start": 22,
+    "position_current": 22,
+    "points_start": 0,
+    "points_current": 0
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 10,
+    "position_start": 16,
+    "position_current": 12,
+    "points_start": 11,
+    "points_current": 26
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 20,
+    "position_start": 13,
+    "position_current": 15,
+    "points_start": 14,
+    "points_current": 14
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 3,
+    "position_start": 15,
+    "position_current": 17,
+    "points_start": 12,
+    "points_current": 12
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 50,
+    "position_start": 17,
+    "position_current": 18,
+    "points_start": 7,
+    "points_current": 7
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 43,
+    "position_start": 18,
+    "position_current": 19,
+    "points_start": 5,
+    "points_current": 5
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "driver_number": 2,
+    "position_start": 22,
+    "position_current": 22,
+    "points_start": 0,
+    "points_current": 0
+  },
+  {
+    "meeting_key": 1141,
+    "session_key": 7953,
+    "driver_number": 10,
+    "position_current": 9,
+    "position_start": null,
+    "points_current": 2,
+    "points_start": 0
+  }
+]

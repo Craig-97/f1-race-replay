@@ -63,6 +63,7 @@ const coolDownLap: Lap = {
   lapNumber: 4,
   startTime: at(timeAt(cars[0], 3 * LAP_LENGTH)),
   duration: null,
+  sectors: [null, null, null],
   isPitOutLap: false
 };
 
@@ -77,8 +78,9 @@ const raceLaps: Lap[] = cars.flatMap(car =>
       lapNumber,
       startTime: at(start),
       duration: finished ? end - start : null,
+      sectors: [null, null, null],
       isPitOutLap: false
-    };
+    } satisfies Lap;
   })
 );
 
@@ -120,9 +122,23 @@ export const intervals: Interval[] = [
 ];
 
 export const stints: Stint[] = [
-  { driverNumber: 1, stintNumber: 1, lapStart: 1, lapEnd: null, compound: 'medium' },
-  { driverNumber: 3, stintNumber: 1, lapStart: 1, lapEnd: 1, compound: 'soft' },
-  { driverNumber: 3, stintNumber: 2, lapStart: null, lapEnd: null, compound: 'hard' }
+  {
+    driverNumber: 1,
+    stintNumber: 1,
+    lapStart: 1,
+    lapEnd: null,
+    compound: 'medium',
+    tyreAgeAtStart: 0
+  },
+  { driverNumber: 3, stintNumber: 1, lapStart: 1, lapEnd: 1, compound: 'soft', tyreAgeAtStart: 0 },
+  {
+    driverNumber: 3,
+    stintNumber: 2,
+    lapStart: null,
+    lapEnd: null,
+    compound: 'hard',
+    tyreAgeAtStart: 2
+  }
 ];
 
 export const pits: PitStop[] = [

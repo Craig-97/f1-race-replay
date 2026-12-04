@@ -1,5 +1,7 @@
 // @vitest-environment node
 import { z } from 'zod';
+import championshipDrivers from './fixtures/championship_drivers.json';
+import championshipTeams from './fixtures/championship_teams.json';
 import drivers from './fixtures/drivers.json';
 import intervals from './fixtures/intervals.json';
 import laps from './fixtures/laps.json';
@@ -78,9 +80,20 @@ describe('OpenF1 schemas', () => {
       lapNumber: 1,
       startTime: Date.parse('2025-12-07T13:03:27.584Z'),
       duration: 91.994,
+      sectors: [21.142, 38.489, 32.363],
       isPitOutLap: false
     });
     expect(rows[3]).toMatchObject({ startTime: null, duration: null, isPitOutLap: false });
+  });
+
+  it('keeps a missing or null sector time as null', () => {
+    const { duration_sector_1: _, ...noFirstSector } = laps[0];
+
+    expect(parse('laps', [{ ...noFirstSector, duration_sector_3: null }])[0].sectors).toEqual([
+      null,
+      38.489,
+      null
+    ]);
   });
 
   it('parses location samples', () => {
@@ -119,14 +132,19 @@ describe('OpenF1 schemas', () => {
     expect(() => parse('intervals', [{ ...row, gap_to_leader: 'DNF' }])).toThrow();
   });
 
-  it('parses stints with lower-case compounds', () => {
+  it('parses stints with lower-case compounds and the tyre age, null where OpenF1 has none', () => {
     expect(parse('stints', stints)[0]).toEqual({
       driverNumber: 55,
       stintNumber: 1,
       lapStart: 1,
       lapEnd: 18,
-      compound: 'medium'
+      compound: 'medium',
+      tyreAgeAtStart: 0
     });
+    const { tyre_age_at_start: _, ...noAge } = stints[1];
+    expect(
+      parse('stints', [noAge, { ...stints[2], tyre_age_at_start: null }]).map(s => s.tyreAgeAtStart)
+    ).toEqual([null, null]);
     expect(
       parse('stints', [
         { ...stints[0], compound: 'TEST_UNKNOWN' },
@@ -166,6 +184,57 @@ describe('OpenF1 schemas', () => {
       'VIRTUAL SAFETY CAR ENDING'
     ]);
     expect(rows.at(-1)).toMatchObject({ flag: 'CHEQUERED', scope: 'Track' });
+  });
+
+  it("parses the drivers' championship for each points session", () => {
+    const rows = parse('championship_drivers', championshipDrivers);
+
+    // 2024 São Paulo race: Gasly from P16 on 11 points to P12 on 26
+    expect(rows.find(s => s.sessionKey === 9636 && s.driverNumber === 10)).toEqual({
+      meetingKey: 1249,
+      sessionKey: 9636,
+      driverNumber: 10,
+      positionStart: 16,
+      positionCurrent: 12,
+      pointsStart: 11,
+      pointsCurrent: 26
+    });
+    // A sprint weekend has rows for the sprint and the race
+    expect(new Set(rows.filter(s => s.meetingKey === 1249).map(s => s.sessionKey))).toEqual(
+      new Set([9635, 9636])
+    );
+    // 2023 Bahrain (round 1): no position before the race
+    expect(rows.find(s => s.meetingKey === 1141)).toMatchObject({
+      positionStart: null,
+      pointsStart: 0
+    });
+  });
+
+  it("parses the constructors' championship", () => {
+    expect(
+      parse('championship_teams', championshipTeams).find(
+        s => s.sessionKey === 9636 && s.teamName === 'Alpine'
+      )
+    ).toEqual({
+      meetingKey: 1249,
+      sessionKey: 9636,
+      teamName: 'Alpine',
+      positionStart: 9,
+      positionCurrent: 6,
+      pointsStart: 16,
+      pointsCurrent: 49
+    });
+  });
+
+  it('keeps missing standings positions and points as null, and allows half points', () => {
+    const { position_current: _, points_current: __, ...partial } = championshipTeams[0];
+
+    expect(
+      parse('championship_teams', [partial, { ...championshipTeams[0], points_current: 0.5 }])
+    ).toMatchObject([
+      { positionCurrent: null, pointsCurrent: null },
+      { positionCurrent: 6, pointsCurrent: 0.5 }
+    ]);
   });
 
   it('rejects timestamps without a UTC offset', () => {

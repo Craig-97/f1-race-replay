@@ -1,0 +1,83 @@
+[
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "team_name": "Haas F1 Team",
+    "position_start": 6,
+    "position_current": 6,
+    "points_start": 38,
+    "points_current": 46
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "team_name": "Williams",
+    "position_start": 8,
+    "position_current": 8,
+    "points_start": 17,
+    "points_current": 17
+  },
+  {
+    "meeting_key": 1248,
+    "session_key": 9625,
+    "team_name": "Alpine",
+    "position_start": 9,
+    "position_current": 9,
+    "points_start": 13,
+    "points_current": 14
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "team_name": "Haas F1 Team",
+    "position_start": 6,
+    "position_current": 6,
+    "points_start": 46,
+    "points_current": 46
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "team_name": "Williams",
+    "position_start": 8,
+    "position_current": 8,
+    "points_start": 17,
+    "points_current": 17
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9635,
+    "team_name": "Alpine",
+    "position_start": 9,
+    "position_current": 9,
+    "points_start": 14,
+    "points_current": 16
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "team_name": "Alpine",
+    "position_start": 9,
+    "position_current": 6,
+    "points_start": 16,
+    "points_current": 49
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "team_name": "Haas F1 Team",
+    "position_start": 6,
+    "position_current": 7,
+    "points_start": 46,
+    "points_current": 46
+  },
+  {
+    "meeting_key": 1249,
+    "session_key": 9636,
+    "team_name": "Williams",
+    "position_start": 8,
+    "position_current": 9,
+    "points_start": 17,
+    "points_current": 17
+  }
+]
