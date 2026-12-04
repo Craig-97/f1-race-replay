@@ -195,8 +195,8 @@ Today's `Classification` table, unchanged apart from its heading becoming `sr-on
   place" or "No change". A driver with no earlier standing shows a faint "New".
 - **+Pts:** "+25", or a faint "–" for none. Points are whole numbers, with one decimal only for
   a half point.
-- **A driver who didn't race this weekend** (still in the standings) has a muted name and a
-  small faint tag, "Didn't race".
+- **A driver who isn't in the race classification** (still in the standings) has a muted name
+  and a small faint tag, "Not in the race" (Decision 14).
 - **Before view:** rows take their pre-weekend order, and Pos and Points show pre-weekend
   values. The change and +Pts cells are hidden (opacity 0, still taking their width so nothing
   shifts). Drivers or teams with no earlier standing go to the bottom with "–" for Pos.
@@ -668,7 +668,7 @@ Server stages first. Fastest laps come before standings, in tab order.
   - For São Paulo 2024, Gasly shows up 4 (P16 → P12) and +17 (9 → 26), and the line reads
     "… · includes the sprint".
 - **AC11** Every standings driver has a real name. For São Paulo 2024, Sargeant, Ricciardo and
-  Magnussen show their names, last team colour and "Didn't race".
+  Magnussen show their names, last team colour and "Not in the race".
 - **AC12** 2023 Bahrain (round 1) shows the standings with no Before / After toggle and no
   change column, and the line reads "After round 1".
 - **AC13** At ≥ 1024px Drivers and Constructors are side by side with no switch. Below 1024px a
@@ -819,3 +819,5 @@ All answered by the user on 2026-12-04.
     - The per-tab titles and descriptions under Metadata.
 13. **Autoplay:** once per visit (per page instance). Coming back to the tab doesn't replay it;
     the toggle replays on demand.
+14. **Absent-driver tag:** "Not in the race" (replaces "Didn't race" in Decision 4), because a
+    driver who raced only the sprint did race that weekend.
