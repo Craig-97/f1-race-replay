@@ -60,7 +60,7 @@ Out (not this time):
   for races), and theoretical-best laps.
 - **Extra views:** gap bars or charts in the fastest-lap table, and a season-long standings
   page.
-- **Prefetching tab data before a click.** Tab links prefetch only the App Shell; see Data and
+- **Prefetching tab data before a click.** See "Data only when opened" under Data and
   rendering.
 - **Penalties applied after we have cached a race:** the same policy as the classification.
   The `race-${sessionKey}` tag allows a manual revalidate.
@@ -169,7 +169,8 @@ Today's `Classification` table, unchanged apart from its heading becoming `sr-on
 
 **Wide (≥ 1024px):**
 
-- Two panels side by side (`lg:grid-cols-[3fr_2fr]`): **Drivers** on the left and
+- Two panels side by side (`lg:grid-cols-[7fr_6fr]`, and `xl:grid-cols-[3fr_2fr]` from 1280px,
+  so team names fit on one line): **Drivers** on the left and
   **Constructors** on the right.
 - Each panel has a visible `h3` and a real `<table>` in the classification panel style.
 - There is no Drivers / Constructors switch at this width.
@@ -271,9 +272,9 @@ Today's `Classification` table, unchanged apart from its heading becoming `sr-on
     whichever panel the narrow switch shows. When the wrapper's top is at least 120px inside
     the viewport (`inView` with a `-120px` bottom margin, once), it waits 0.4 s and switches to
     After.
-    - On desktop the tables are usually in view as the tab opens, so it plays about 0.4 s after
-      opening. On a phone, where the hero and podium push the tables below the fold, it plays
-      as the user scrolls to them.
+    - It plays about 0.4 s after opening only if the tables are in view then. Often they aren't:
+      the hero and podium push them below the fold on a phone, and on desktop too (at 1440×900
+      they start at y=1053), so it plays as the user scrolls to them.
   - **Once per page instance.** Activity keeps the tab's state, so leaving and returning shows
     whatever the user left (After after autoplay) and it doesn't replay. If the tab is left
     while armed (still on Before, not yet fired), it stays armed and fires when shown and in
@@ -514,13 +515,22 @@ A route group adds no URL segment, so the URLs stay `/races/[year]/[slug]`,
     - The controls row.
     - At < 1024px, the switch and one panel of 22 rows.
     - At ≥ 1024px, two panels of 22 and 11 rows.
-- **Data only when opened.** The tab links are default `<Link>`s. With `partialPrefetching`
-  they prefetch only the route's App Shell (its skeletons), never the page's data. So a tab's
-  OpenF1 requests run only when it is opened: the brief skeleton on a first switch that the
-  user accepted. After a race's first visit, ISR upgrades each tab URL, so later visitors get
-  it fully rendered.
-  - Don't use `prefetch={true}`. For unlisted URLs it starts that upgrade, and so the OpenF1
-    requests, as soon as the link scrolls into view.
+- **Data only when opened.** Next.js answers any prefetch of a page the build didn't render by
+  rendering it in the background (the ISR upgrade), a default `<Link>`'s App Shell prefetch
+  included, and that render fetches the tab's data. So:
+  - The latest race, whose tabs are built ahead, has default tab links: their pages are already
+    rendered, so a switch shows the content at once.
+  - On every other race, the Fastest laps and Championship links are `prefetch={false}`, and so
+    is the tab on screen (a prefetch of itself answers 404 until it's rendered). Classification
+    keeps the default from the other tabs: its data is already loaded, for the podium.
+  - Their skeletons still show on the click: the tab bar prefetches the same two routes' App
+    Shells from the latest race's tabs (`useAppShellPrefetch`), after each tab change and when a
+    pointer or focus arrives. This relies on Next.js sharing a route's shell between its URLs.
+  - A tab's OpenF1 requests run only when it is opened: the brief skeleton on a first switch that
+    the user accepted. Opening it renders and caches that URL for later visitors.
+  - Don't use `prefetch={true}`.
+  - A race that finishes after the last deploy becomes the latest without its tabs being built:
+    its first visit renders them, once.
 - **Activity:** visited tab pages stay alive but hidden (up to 3 routes).
   - New components use `useId` for any `id` / `aria-labelledby`, because hidden pages stay in
     the DOM and fixed ids would collide.

@@ -18,7 +18,8 @@ import { sampleStandings } from '~/test/standings';
 
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
-  useSelectedLayoutSegment: vi.fn()
+  useSelectedLayoutSegment: vi.fn(),
+  useRouter: () => ({ prefetch: vi.fn() })
 }));
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));

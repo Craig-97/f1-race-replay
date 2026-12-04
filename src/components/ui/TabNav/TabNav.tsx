@@ -11,6 +11,8 @@ interface Tab {
   key: string;
   href: string;
   label: ReactNode;
+  // False for a link that mustn't fetch anything until it's clicked
+  prefetch?: false;
 }
 
 interface TabNavProps {
@@ -42,6 +44,7 @@ export const TabNav = ({ tabs, active, tabClassName, ...aria }: TabNavProps) => 
             <li key={tab.key} className={item}>
               <Link
                 href={tab.href}
+                prefetch={tab.prefetch}
                 aria-current={tab.key === active ? 'page' : undefined}
                 onClick={event => {
                   if (!opensElsewhere(event)) select(tab.key);

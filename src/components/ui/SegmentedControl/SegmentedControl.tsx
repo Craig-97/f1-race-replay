@@ -27,6 +27,10 @@ type SegmentedControlProps<T extends string> = Labelled & {
 /*
  * Pick one of a few options: native radios, so arrow keys move the choice and Tab leaves the
  * group. The selected pill slides between options.
+ *
+ * The pill is one element moved between the options' grid cells, not a shared `layoutId` one per
+ * option: Motion measures the page as a `layoutId` element unmounts, which happens while Next.js
+ * is swapping a hidden page for another, and the browser would then lose the scroll position.
  */
 export const SegmentedControl = <T extends string>({
   value,
@@ -38,27 +42,41 @@ export const SegmentedControl = <T extends string>({
   ...aria
 }: SegmentedControlProps<T>) => {
   const id = useId();
+  const selected = options.findIndex(option => option.value === value);
 
   return (
     <div
       role="radiogroup"
       {...aria}
       className={cn(
-        'gap-0.5 rounded-lg border border-line bg-panel p-1',
-        fullWidth ? 'flex' : 'inline-flex w-fit',
+        'grid-flow-col gap-0.5 rounded-lg border border-line bg-panel p-1',
+        // Full-width segments are equal
+        fullWidth ? 'grid auto-cols-[1fr]' : 'inline-grid w-fit',
         className
       )}>
-      {options.map(option => {
+      {/* Before the options, so it's painted behind their text */}
+      {selected >= 0 ? (
+        <motion.span
+          layout
+          layoutDependency={value}
+          transition={instant ? INSTANT : INDICATOR_SPRING}
+          aria-hidden="true"
+          style={{ gridColumn: selected + 1 }}
+          className="row-start-1 rounded-md bg-text"
+        />
+      ) : null}
+      {options.map((option, index) => {
         const checked = option.value === value;
         return (
           <label
             key={option.value}
+            style={{ gridColumn: index + 1 }}
             className={cn(
-              'relative inline-flex h-9 cursor-pointer items-center justify-center rounded-md font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
+              'relative row-start-1 inline-flex h-9 cursor-pointer items-center justify-center rounded-md font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
               'transition-colors duration-150 ease-snap',
               checked ? 'text-bg' : 'text-muted hover:text-text',
               // Full-width segments stretch, so they can start narrower and fit small screens
-              fullWidth ? 'flex-1 px-2' : 'px-3.5'
+              fullWidth ? 'px-2' : 'px-3.5'
             )}>
             <input
               type="radio"
@@ -68,14 +86,6 @@ export const SegmentedControl = <T extends string>({
               onChange={() => onValueChange(option.value)}
               className="sr-only"
             />
-            {checked ? (
-              <motion.span
-                layoutId={`${id}-pill`}
-                transition={instant ? INSTANT : INDICATOR_SPRING}
-                aria-hidden="true"
-                className="absolute inset-0 rounded-md bg-text"
-              />
-            ) : null}
             <span className="relative">{option.label}</span>
           </label>
         );

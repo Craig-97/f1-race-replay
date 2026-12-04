@@ -38,8 +38,8 @@ const RacePodium = async ({ params }: { params: Params }) => {
 const Tabs = async ({ params }: { params: Params }) => {
   const race = await raceFrom(params);
   if (race?.status !== 'finished') return null;
-  const { slug } = await params;
-  return <RaceTabs year={race.year} slug={slug} />;
+  const [{ slug }, latest] = await Promise.all([params, getLatestRace()]);
+  return <RaceTabs year={race.year} slug={slug} builtRace={latest ?? null} />;
 };
 
 /*

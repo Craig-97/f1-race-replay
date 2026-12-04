@@ -1,3 +1,4 @@
+export * from './useAppShellPrefetch';
 export * from './useElapsedSeconds';
 export * from './useEscapeKey';
 export * from './useFadingSwitch';

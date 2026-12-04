@@ -17,7 +17,7 @@ export const StandingsHead = ({ nameLabel, showComparison }: StandingsHeadProps)
         Pos
       </th>
       {showComparison ? (
-        <th scope="col" className={cn(CELL, 'w-14')}>
+        <th scope="col" className={cn(CELL, 'w-11 sm:w-14')}>
           <span className="sr-only">Change</span>
         </th>
       ) : null}
@@ -25,7 +25,7 @@ export const StandingsHead = ({ nameLabel, showComparison }: StandingsHeadProps)
         {nameLabel}
       </th>
       {showComparison ? (
-        <th scope="col" className={cn(CELL, 'w-14 text-right')}>
+        <th scope="col" className={cn(CELL, 'w-12 text-right sm:w-14')}>
           +Pts
         </th>
       ) : null}

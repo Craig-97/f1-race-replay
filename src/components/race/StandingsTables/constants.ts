@@ -7,8 +7,10 @@
  */
 export const STANDINGS_CONTROLS = 'flex min-h-15 items-center gap-4 sm:min-h-11.5';
 export const STANDINGS_LINE = 'min-w-0 flex-1 text-sm';
-// Side by side from lg, drivers the wider; one at a time below
-export const STANDINGS_GRID = 'grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start';
+// Side by side from lg, drivers the wider (less so below xl, so team names stay on one line);
+// one at a time below
+export const STANDINGS_GRID =
+  'grid gap-6 lg:grid-cols-[7fr_6fr] lg:items-start xl:grid-cols-[3fr_2fr]';
 export const STANDINGS_PANEL = 'flex min-w-0 flex-col gap-4';
 // Below lg the switch names the table
 export const STANDINGS_PANEL_HEADING = 'max-lg:sr-only';
