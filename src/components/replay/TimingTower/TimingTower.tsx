@@ -2,7 +2,7 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { SegmentedControl, SegmentedOption } from '~/components/ui';
-import { useEscapeKey } from '~/hooks';
+import { useEscapeKey, useHiddenCount } from '~/hooks';
 import { GapMode, useReplayStore } from '~/state/replay';
 import { TowerRow } from '../TowerRow';
 
@@ -34,6 +34,7 @@ export const TimingTower = () => {
   const byNumber = new Map(drivers.map(driver => [driver.number, driver]));
   const focus = highlighted ?? pinned;
   useEscapeKey(unpin, { enabled: pinned !== null });
+  const hiddenCount = useHiddenCount();
 
   return (
     <div className="flex flex-1 flex-col gap-3 p-3">
@@ -47,7 +48,8 @@ export const TimingTower = () => {
         // radio sits halfway down its label, so it needs more room than a row)
         className="max-lg:[&_input]:scroll-mt-48"
       />
-      <ol aria-label="Running order" className="flex flex-col gap-0.5 lg:flex-1">
+      {/* Fresh rows after the page was hidden, in case that cut off a reorder */}
+      <ol key={hiddenCount} aria-label="Running order" className="flex flex-col gap-0.5 lg:flex-1">
         {rows.map(row => (
           <TowerRow
             key={row.driver}
