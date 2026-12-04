@@ -4,10 +4,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion } from 'motion/react';
 import { TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
-import { useFitsWidth, usePositionFlash } from '~/hooks';
+import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { GapMode, useReplayStore } from '~/state/replay';
+import { TeamDot } from '../TeamDot';
+import { TowerName } from '../TowerName';
+import { TowerPosition } from '../TowerPosition';
 import { gapLabel } from './gapLabel';
 
 interface TowerRowProps {
@@ -21,15 +24,6 @@ interface TowerRowProps {
   /* False for a long seek: the row jumps to its place */
   animate: boolean;
 }
-
-const FLASH_COLOURS = { gain: 'bg-gain', loss: 'bg-loss' };
-
-/* The name column: clipped sideways only (an accent above the line must not be cut) */
-const NAME_CLASS = 'relative flex min-w-0 items-baseline overflow-x-clip';
-const NAME_TEXT_CLASS =
-  'font-display text-base leading-none font-semibold tracking-[0.04em] whitespace-nowrap uppercase';
-/* An invisible copy of the surname, only to measure how wide it is (the text is generated) */
-const NAME_MEASURE_CLASS = 'invisible absolute top-0 left-0 after:content-[attr(data-text)]';
 
 /* Sized to its text at the end of the fixed-width timing column, not stretched across it */
 const TAG =
@@ -71,8 +65,6 @@ export const TowerRow = ({
   const gone = row.status === 'out' || row.status === 'dsq';
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
   const timing = gapLabel(row, { mode, lap });
-  const ring = driver.marker === 'ring';
-  const { containerRef, contentRef, fits } = useFitsWidth(driver.surname);
 
   return (
     <motion.li
@@ -103,40 +95,9 @@ export const TowerRow = ({
           // Faint text is readable on the plain row only, not on a lit or pinned one
           gone && (highlighted || pinned ? 'text-muted' : 'text-faint')
         )}>
-        <span className="relative text-right font-display text-base leading-none font-bold italic">
-          {flash ? (
-            <motion.span
-              key={flash.id}
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 0.6, 0] }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-              className={cn(
-                'absolute -inset-x-1 -inset-y-1.5 rounded-sm',
-                FLASH_COLOURS[flash.kind]
-              )}
-            />
-          ) : null}
-          <span className="relative">{row.position}</span>
-        </span>
-        <span
-          aria-hidden="true"
-          className={cn('size-2.5 rounded-full', ring && 'border-2 bg-bg')}
-          style={ring ? { borderColor: driver.colour } : { backgroundColor: driver.colour }}
-        />
-        {/* The surname, or the code when it would not fit (never cut off with an ellipsis) */}
-        <span ref={containerRef} className={NAME_CLASS}>
-          <span aria-hidden="true" className={NAME_TEXT_CLASS}>
-            {fits ? driver.surname : driver.code}
-          </span>
-          <span
-            ref={contentRef}
-            aria-hidden="true"
-            data-text={driver.surname}
-            className={cn(NAME_TEXT_CLASS, NAME_MEASURE_CLASS)}
-          />
-          <span className="sr-only">{driver.name}</span>
-        </span>
+        <TowerPosition position={row.position} flash={flash} />
+        <TeamDot driver={driver} />
+        <TowerName driver={driver} />
         <span
           className={cn(
             'text-right text-sm leading-none',

@@ -8,6 +8,7 @@ export * from './useHiddenCount';
 export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
 export * from './usePositionFlash';
+export * from './usePreviewPlayback';
 export * from './useReplayClock';
 export * from './useReplayShortcuts';
 export * from './useReplayTimeline';
