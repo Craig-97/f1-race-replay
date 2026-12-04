@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { navigation } from 'next/cache';
 import { notFound } from 'next/navigation';
 import {
   Podium,
@@ -29,13 +30,17 @@ const Hero = async ({ params }: { params: Params }) => {
   return <RaceHero race={race} outline={getCircuitOutline(race.circuitKey)} />;
 };
 
+// Below `navigation()`: a card's per-link prefetch renders only the hero (no OpenF1 calls for a
+// result on hover); this renders when the visitor navigates. Static prerenders still include it
 const RacePodium = async ({ params }: { params: Params }) => {
+  await navigation();
   const result = await resultFrom(params);
   return result ? <Podium classification={result} /> : null;
 };
 
 // Only finished races have results to switch between
 const Tabs = async ({ params }: { params: Params }) => {
+  await navigation();
   const race = await raceFrom(params);
   if (race?.status !== 'finished') return null;
   const [{ slug }, latest] = await Promise.all([params, getLatestRace()]);

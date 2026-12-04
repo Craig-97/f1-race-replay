@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
+import { navigation } from 'next/cache';
 import {
   Classification,
   ClassificationSkeleton,
@@ -23,7 +24,9 @@ export const generateMetadata = async ({
   };
 };
 
+// Below `navigation()`, like the podium: a hover prefetch doesn't fetch the race result
 const RaceClassification = async ({ params }: { params: Params }) => {
+  await navigation();
   const result = await resultFrom(params);
   return result ? <Classification classification={result} /> : null;
 };

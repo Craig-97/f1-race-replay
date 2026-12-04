@@ -1,12 +1,13 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
+import { navigation } from 'next/cache';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { render, renderHook, screen } from '@testing-library/react';
 import { getFastestLaps } from '~/lib/data/fastestLaps';
 import { getRaceResult } from '~/lib/data/raceResult';
 import { getRaceStandings } from '~/lib/data/raceStandings';
-import { getRace } from '~/lib/data/season';
+import { getLatestRace, getRace } from '~/lib/data/season';
 import { Race } from '~/lib/season';
 import ChampionshipPage, { generateMetadata as championshipMetadata } from './championship/page';
 import FastestLapsPage, { generateMetadata as fastestLapsMetadata } from './fastest-laps/page';
@@ -20,6 +21,10 @@ vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
   useSelectedLayoutSegment: vi.fn(),
   useRouter: () => ({ prefetch: vi.fn() })
+}));
+vi.mock('next/cache', async importActual => ({
+  ...(await importActual<object>()),
+  navigation: vi.fn()
 }));
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
@@ -68,7 +73,29 @@ describe('the race page and its tabs', () => {
     vi.mocked(getFastestLaps).mockReset().mockResolvedValue([]);
     vi.mocked(getRaceResult).mockReset().mockResolvedValue(sampleClassification);
     vi.mocked(getRaceStandings).mockReset().mockResolvedValue(sampleStandings);
+    vi.mocked(getRace).mockClear();
+    vi.mocked(getLatestRace).mockClear();
+    vi.mocked(navigation).mockReset().mockResolvedValue(undefined);
     givenRace();
+  });
+
+  // A card's hover prefetch renders up to `navigation()`: the hero, but no result from OpenF1
+  it('renders only the hero until the visitor navigates', async () => {
+    const { promise, resolve: navigate } = Promise.withResolvers<void>();
+    vi.mocked(navigation).mockReturnValue(promise);
+
+    const rendering = renderTab('classification');
+    await vi.waitFor(() => expect(getRace).toHaveBeenCalledOnce());
+    await new Promise(settle => setTimeout(settle, 10));
+    expect(getRace).toHaveBeenCalledOnce();
+    expect(getLatestRace).not.toHaveBeenCalled();
+    expect(getRaceResult).not.toHaveBeenCalled();
+
+    navigate();
+    await rendering;
+    expect(screen.getByRole('heading', { name: 'Podium' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Race results' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Classification' })).toBeInTheDocument();
   });
 
   it.each([
