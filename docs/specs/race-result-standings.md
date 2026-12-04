@@ -149,6 +149,8 @@ Today's `Classification` table, unchanged apart from its heading becoming `sr-on
   fastest sector values.
 - The Time cell has two lines: the time, then "Lap 43" in `text-xs text-faint`.
 - The Gap column is hidden. Everything wraps; nothing is truncated.
+- This compact layout applies below `lg` (1024px), not only on phones: the nine columns don't
+  fit before that.
 
 ### Championship tab (`/races/[year]/[slug]/championship`)
 

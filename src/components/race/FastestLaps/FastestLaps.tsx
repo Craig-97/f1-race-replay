@@ -3,6 +3,7 @@ import { FastestLapRow } from '~/lib/season';
 import { TABLE } from '../Classification/constants';
 import { FastestLapsHead } from '../FastestLapsHead';
 import { FastestLapsRow } from '../FastestLapsRow';
+import { ResultsNote } from '../ResultsNote';
 
 /*
  * Every driver's quickest lap, ranked, with the fastest lap and the quickest sectors in purple.
@@ -30,9 +31,7 @@ export const FastestLaps = ({ laps }: { laps: FastestLapRow[] }) => {
           </table>
         </div>
       ) : (
-        <p className="rounded-xl panel p-5 text-pretty text-muted sm:p-6">
-          Lap times for this race aren&rsquo;t available yet.
-        </p>
+        <ResultsNote>Lap times for this race aren&rsquo;t available yet.</ResultsNote>
       )}
     </section>
   );

@@ -5,6 +5,7 @@ import { useSelectedLayoutSegment } from 'next/navigation';
 import { render, renderHook, screen } from '@testing-library/react';
 import { getFastestLaps } from '~/lib/data/fastestLaps';
 import { getRaceResult } from '~/lib/data/raceResult';
+import { getRaceStandings } from '~/lib/data/raceStandings';
 import { getRace } from '~/lib/data/season';
 import { Race } from '~/lib/season';
 import ChampionshipPage, { generateMetadata as championshipMetadata } from './championship/page';
@@ -13,6 +14,7 @@ import ResultLayout from './layout';
 import RacePage, { generateMetadata as raceMetadata } from './page';
 import { withQueryClient } from '~/test/queryClient';
 import { makeRace, sampleClassification } from '~/test/races';
+import { sampleStandings } from '~/test/standings';
 
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
@@ -21,6 +23,7 @@ vi.mock('next/navigation', async importActual => ({
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
 vi.mock('~/lib/data/fastestLaps', () => ({ getFastestLaps: vi.fn() }));
+vi.mock('~/lib/data/raceStandings', () => ({ getRaceStandings: vi.fn() }));
 
 /* The React Compiler gives these components hooks, so they're called inside one */
 const call = <T,>(component: () => T) => renderHook(component).result.current;
@@ -63,6 +66,7 @@ describe('the race page and its tabs', () => {
   beforeEach(() => {
     vi.mocked(getFastestLaps).mockReset().mockResolvedValue([]);
     vi.mocked(getRaceResult).mockReset().mockResolvedValue(sampleClassification);
+    vi.mocked(getRaceStandings).mockReset().mockResolvedValue(sampleStandings);
     givenRace();
   });
 
@@ -85,6 +89,15 @@ describe('the race page and its tabs', () => {
     expect(getFastestLaps).not.toHaveBeenCalled();
     await renderTab('fastestLaps');
     expect(getFastestLaps).toHaveBeenCalledExactlyOnceWith(makeRace().sessionKey);
+  });
+
+  it('loads the standings for the Championship tab only', async () => {
+    await renderTab('classification');
+    await renderTab('fastestLaps');
+    expect(getRaceStandings).not.toHaveBeenCalled();
+    await renderTab('championship');
+    const { year, sessionKey } = makeRace();
+    expect(getRaceStandings).toHaveBeenCalledExactlyOnceWith({ year, sessionKey });
   });
 
   it('shows an unfinished race with its hero only', async () => {

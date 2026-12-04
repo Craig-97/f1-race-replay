@@ -1,5 +1,6 @@
 import { cn } from '~/lib/cn';
 import { CELL, WIDE_ONLY } from '../Classification/constants';
+import { PointsHeading } from '../PointsHeading';
 
 /* The classification's column headers, shared with its skeleton so the columns line up */
 export const ClassificationHead = () => (
@@ -21,11 +22,7 @@ export const ClassificationHead = () => (
         Time/Gap
       </th>
       <th scope="col" className={cn(CELL, 'text-right')}>
-        {/* "Points" doesn't fit at 375px */}
-        <abbr title="Points" className="no-underline sm:hidden">
-          Pts
-        </abbr>
-        <span className="max-sm:hidden">Points</span>
+        <PointsHeading />
       </th>
     </tr>
   </thead>

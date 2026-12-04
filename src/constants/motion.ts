@@ -46,6 +46,9 @@ export const GANTRY_FADE = { duration: 0.2, ease: 'easeOut' } as const;
 /* How long the track's green flash lasts after a restart (seconds) */
 export const FLASH_SECONDS = 1.1;
 
+/* The championship panel just picked in the Drivers / Constructors switch fading in */
+export const STANDINGS_PANEL_FADE = { duration: 0.15, ease: 'easeOut' } as const;
+
 /* Switching with no animation, for reduced motion */
 export const INSTANT = { duration: 0 } as const;
 

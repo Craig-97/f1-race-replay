@@ -1,7 +1,12 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
-import { ChampionshipSkeleton, RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
-import { finishedRaceFrom, raceFrom } from '~/lib/data';
+import {
+  ChampionshipSkeleton,
+  RaceTabPanel,
+  ResultsErrorBoundary,
+  StandingsTables
+} from '~/components/race';
+import { finishedRaceFrom, getRaceStandings, raceFrom } from '~/lib/data';
 
 type Params = PageProps<'/races/[year]/[slug]/championship'>['params'];
 
@@ -19,8 +24,9 @@ export const generateMetadata = async ({
 };
 
 const RaceChampionship = async ({ params }: { params: Params }) => {
-  await finishedRaceFrom(params);
-  return <ChampionshipSkeleton />;
+  const race = await finishedRaceFrom(params);
+  const standings = await getRaceStandings({ year: race.year, sessionKey: race.sessionKey });
+  return <StandingsTables standings={standings} raceName={race.name} />;
 };
 
 export default function ChampionshipPage({
