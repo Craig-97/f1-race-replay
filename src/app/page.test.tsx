@@ -19,6 +19,12 @@ vi.mock('~/lib/data', () => ({
   getOpeningLap: data.getOpeningLap
 }));
 
+// The cards ask the router for a race's header on hover
+vi.mock('next/navigation', async importActual => ({
+  ...(await importActual<object>()),
+  useRouter: () => ({ prefetch: vi.fn() })
+}));
+
 /* Server Components, so render the page the way the server does */
 const renderPage = async () => {
   const Wrapper = withQueryClient();

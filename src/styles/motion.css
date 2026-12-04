@@ -359,3 +359,39 @@
     }
   }
 }
+
+/*
+ * The calendar card to race page circuit morph (React `<ViewTransition>`, see `CircuitOutline`).
+ * Only the circuit flies: the rest of the page swaps at once, so the old page's snapshot is
+ * dropped. Clicks go through to the page underneath. Reduced motion: no morph.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(.circuit-morph) {
+  animation-duration: 450ms;
+  animation-timing-function: var(--ease-spring);
+}
+
+/* No pair on screen to fly to: the card's circuit goes with its page, rather than fading over */
+::view-transition-old(.circuit-morph):only-child {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

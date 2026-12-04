@@ -12,6 +12,16 @@ vi.mock('~/lib/data', () => ({
   getSeasonYears: async () => [2023, 2024, 2025]
 }));
 
+vi.mock('react', async importActual =>
+  (await import('~/test/viewTransitions')).withMarkedTransitions(await importActual())
+);
+
+// The cards ask the router for a race's header on hover
+vi.mock('next/navigation', async importActual => ({
+  ...(await importActual<object>()),
+  useRouter: () => ({ prefetch: vi.fn() })
+}));
+
 describe('SeasonCalendar', () => {
   it('shows the heading, the switcher, the hero slot and a card per race in order', async () => {
     // An async Server Component: render it the way the server does
@@ -42,5 +52,15 @@ describe('SeasonCalendar', () => {
     expect(
       screen.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent)
     ).toEqual(['Bahrain Grand Prix', 'Saudi Arabian Grand Prix', 'Abu Dhabi Grand Prix']);
+  });
+
+  it('gives each finished race’s circuit a transition name of its own', async () => {
+    const { prelude } = await prerender(<SeasonCalendar year={2025} />);
+    document.body.innerHTML = await new Response(prelude).text();
+    expect(
+      [...document.querySelectorAll('[data-transition]')].map(node =>
+        node.getAttribute('data-transition')
+      )
+    ).toEqual(['circuit-1', 'circuit-2']);
   });
 });

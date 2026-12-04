@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { CircuitOutline } from '~/components/ui';
-import { ROUTES } from '~/constants';
-import { useScrollReveal } from '~/hooks';
+import { circuitTransitionName, RACE_CARD_TRANSITION, ROUTES } from '~/constants';
+import { useIntentPrefetch, useScrollReveal } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
@@ -34,7 +34,8 @@ interface RaceCardProps {
 /*
  * One round of the season. Finished races link to their race page; the others say why not.
  * Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
- * tints the circuit in the winner's team colour and sends a dot round it once.
+ * tints the circuit in the winner's team colour and sends a dot round it once. Following it
+ * morphs the circuit into the race page's.
  */
 export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps) => {
   const Title = TITLE_TAGS[titleLevel];
@@ -43,6 +44,7 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
   });
   const { winner } = race;
   const href = race.status === 'finished' && race.slug ? ROUTES.race(race.year, race.slug) : null;
+  const intentPrefetch = useIntentPrefetch(href);
 
   const body = (
     <>
@@ -74,6 +76,7 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
             teamColour={winner?.teamColour}
             tint={href ? 'hover' : 'none'}
             className="size-full overflow-visible"
+            transitionName={href ? circuitTransitionName(race.sessionKey) : undefined}
           />
         ) : null}
       </div>
@@ -89,6 +92,9 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
       {href ? (
         <MotionLink
           href={href}
+          // The circuit morphs into the race page's, whose header has to be loaded by the click
+          transitionTypes={[RACE_CARD_TRANSITION]}
+          {...intentPrefetch}
           aria-label={`${race.name}, Round ${race.round}, winner ${winner?.code}`}
           initial="rest"
           animate="rest"

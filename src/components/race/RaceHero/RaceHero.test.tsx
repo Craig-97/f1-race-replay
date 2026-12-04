@@ -3,7 +3,21 @@ import { RaceHero } from './RaceHero';
 import { withQueryClient } from '~/test/queryClient';
 import { makeRace, squareOutline } from '~/test/races';
 
+vi.mock('react', async importActual =>
+  (await import('~/test/viewTransitions')).withMarkedTransitions(await importActual())
+);
+
 describe('RaceHero', () => {
+  it('names its circuit as the race’s card does', () => {
+    const { container } = render(<RaceHero race={makeRace()} outline={squareOutline} />, {
+      wrapper: withQueryClient()
+    });
+    expect(container.querySelector('[data-transition]')).toHaveAttribute(
+      'data-transition',
+      'circuit-9839'
+    );
+  });
+
   it('shows round, date, name and circuit, and links to the season and the replay', () => {
     render(<RaceHero race={makeRace()} outline={squareOutline} />, { wrapper: withQueryClient() });
     expect(screen.getByText('Round 24 · 7 Dec 2025')).toBeInTheDocument();
