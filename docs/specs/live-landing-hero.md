@@ -411,7 +411,7 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   it plays the loop.
 - **AC10** Loading `/` makes no request to `/api/replays/*`. The excerpt test fixture is ≤ 32 KB
   of JSON, and the PR notes the measured excerpt size for the live latest race. Compared with
-  master, the gzipped HTML of `/` grows by ≤ 15 KB.
+  master, the gzipped HTML of `/` grows by ≤ 17 KB (Decision 18).
 - **AC11** When `getOpeningLap` returns `null`, `/` is identical to master: `<h1>{year} Season`,
   tabs, the `LatestRaceHero` card, then the cards. There is no intro and no preview. A test
   covers it.
@@ -553,6 +553,9 @@ Answers during the build, from the user (2026-12-04):
 16. The live hero's `Watch full replay` link prefetches only on hover, focus or touch, so `/`
     downloads no timeline on load.
 17. The race clock is reused unchanged, so it reads `0:00:41` where this spec writes `0:41`.
+18. AC10's HTML budget is 17 KB, raised from 15 KB: the built page grows by 16.7 KB gzipped, mostly
+    the excerpt, and LCP stays within AC18.
+19. The race clock is hidden while the intro runs, since `Skip intro` takes its place.
 
 Settled while planning (not user calls):
 
