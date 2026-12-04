@@ -5,10 +5,21 @@ import {
   formatPoints,
   formatRaceTime,
   formatSector,
+  formatTyreAge,
   resultTime,
   standingChange
 } from './resultTime';
 import { ClassificationRow } from './types';
+
+describe('formatTyreAge', () => {
+  it.each([
+    [0, 'New'],
+    [1, '1 lap'],
+    [12, '12 laps']
+  ])('shows %i as "%s"', (laps, label) => {
+    expect(formatTyreAge(laps)).toBe(label);
+  });
+});
 
 const row = (overrides: Partial<ClassificationRow>): ClassificationRow => ({
   position: 2,

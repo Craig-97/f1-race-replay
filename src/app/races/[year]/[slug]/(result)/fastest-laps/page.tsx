@@ -1,7 +1,12 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
-import { FastestLapsSkeleton, RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
-import { finishedRaceFrom, raceFrom } from '~/lib/data';
+import {
+  FastestLaps,
+  FastestLapsSkeleton,
+  RaceTabPanel,
+  ResultsErrorBoundary
+} from '~/components/race';
+import { finishedRaceFrom, getFastestLaps, raceFrom } from '~/lib/data';
 
 type Params = PageProps<'/races/[year]/[slug]/fastest-laps'>['params'];
 
@@ -19,8 +24,8 @@ export const generateMetadata = async ({
 };
 
 const RaceFastestLaps = async ({ params }: { params: Params }) => {
-  await finishedRaceFrom(params);
-  return <FastestLapsSkeleton />;
+  const race = await finishedRaceFrom(params);
+  return <FastestLaps laps={await getFastestLaps(race.sessionKey)} />;
 };
 
 export default function FastestLapsPage({

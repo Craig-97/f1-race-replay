@@ -1,6 +1,7 @@
 export * from './ChampionshipSkeleton';
 export * from './Classification';
 export * from './ClassificationSkeleton';
+export * from './FastestLaps';
 export * from './FastestLapsSkeleton';
 export * from './Podium';
 export * from './PodiumSkeleton';

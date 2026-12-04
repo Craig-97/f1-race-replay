@@ -2,12 +2,12 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { motion, useReducedMotion } from 'motion/react';
+import { TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
 import { useFitsWidth, usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { GapMode, useReplayStore } from '~/state/replay';
-import { TyreBadge } from '../TyreBadge';
 import { gapLabel } from './gapLabel';
 
 interface TowerRowProps {

@@ -28,6 +28,12 @@ export const formatLapTime = (seconds: number) => {
 /* 0.412 → "+0.412" */
 export const formatLapGap = (seconds: number) => `+${formatSector(seconds)}`;
 
+/* Laps a tyre had done before the lap: 0 → "New", 1 → "1 lap", 12 → "12 laps" */
+export const formatTyreAge = (laps: number) => {
+  if (laps === 0) return 'New';
+  return `${laps} ${laps === 1 ? 'lap' : 'laps'}`;
+};
+
 /* 25 → "25"; 0.5 → "0.5" (one decimal only for a half point) */
 export const formatPoints = (points: number) =>
   Number.isInteger(points) ? String(points) : points.toFixed(1);

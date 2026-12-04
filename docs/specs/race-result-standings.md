@@ -111,6 +111,9 @@ Races that aren't finished (upcoming or pending):
     tab panel's top. The panel's `scroll-mt` equals the bar's height, so the content starts
     just under the stuck bar rather than behind it.
   - The hero and podium never move during a switch.
+  - On a viewport tall enough to show the panel's top below the hero and podium, a switch from
+    further down goes to the top of the page instead. This is Next's default, kept by the
+    user's choice, not a bug.
 - **Activity:** Next keeps up to 3 visited routes alive but hidden, so a tab you come back to
   shows exactly as you left it: toggles, switch and scroll inside the table. The layout (hero,
   podium, tab bar) is shared by the three tabs, so it is one instance and is never hidden
@@ -532,7 +535,9 @@ A route group adds no URL segment, so the URLs stay `/races/[year]/[slug]`,
     - Title `Championship after the {name} {year}`.
     - Description "Drivers' and constructors' standings after the {year} {name}: points gained
       and places up or down."
-  - Not-finished and unknown races: `{}`, as today.
+  - Unknown races: `{}`, as today.
+  - Not-finished races: the Classification page keeps its title and description, as today.
+    Fastest laps and Championship return `{}`, since they redirect.
 - **Client components:**
   - `TabNav` and `RaceTabNav`.
   - `StandingsTables`: the toggle and switch state, `useStandingsAutoplay`, and the `motion.tr`

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { render, renderHook, screen } from '@testing-library/react';
+import { getFastestLaps } from '~/lib/data/fastestLaps';
 import { getRaceResult } from '~/lib/data/raceResult';
 import { getRace } from '~/lib/data/season';
 import { Race } from '~/lib/season';
@@ -19,6 +20,7 @@ vi.mock('next/navigation', async importActual => ({
 }));
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
+vi.mock('~/lib/data/fastestLaps', () => ({ getFastestLaps: vi.fn() }));
 
 /* The React Compiler gives these components hooks, so they're called inside one */
 const call = <T,>(component: () => T) => renderHook(component).result.current;
@@ -59,7 +61,8 @@ const givenRace = (overrides: Partial<Race> = {}) =>
 
 describe('the race page and its tabs', () => {
   beforeEach(() => {
-    vi.mocked(getRaceResult).mockResolvedValue(sampleClassification);
+    vi.mocked(getFastestLaps).mockReset().mockResolvedValue([]);
+    vi.mocked(getRaceResult).mockReset().mockResolvedValue(sampleClassification);
     givenRace();
   });
 
@@ -74,6 +77,14 @@ describe('the race page and its tabs', () => {
     expect(screen.getByRole('navigation', { name: 'Race results' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('heading', { level: 2, name: label })).toHaveClass('sr-only');
+  });
+
+  // Each tab's OpenF1 data is only asked for when it is opened
+  it('loads the laps for the Fastest laps tab only', async () => {
+    await renderTab('classification');
+    expect(getFastestLaps).not.toHaveBeenCalled();
+    await renderTab('fastestLaps');
+    expect(getFastestLaps).toHaveBeenCalledExactlyOnceWith(makeRace().sessionKey);
   });
 
   it('shows an unfinished race with its hero only', async () => {
