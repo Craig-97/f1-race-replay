@@ -59,6 +59,48 @@ export interface ClassificationRow {
   gapToLeader: number | { laps: number } | null;
 }
 
+/* A championship standing after a race, and before the weekend */
+export interface StandingChange {
+  /* After the race; null only if OpenF1 has none */
+  position: number | null;
+  /* Before the weekend; null when there's no earlier standing (new, or round 1) */
+  previousPosition: number | null;
+  points: number;
+  previousPoints: number | null;
+  /* Points scored this weekend (sprint included) */
+  pointsGained: number;
+}
+
+export interface DriverStandingRow extends StandingChange {
+  driverNumber: number;
+  code: string;
+  /* "Max Verstappen" */
+  name: string;
+  /* "Verstappen": the name at 375px */
+  surname: string;
+  team: string;
+  teamColour: string;
+  /* false for a driver in the standings who didn't take part this weekend */
+  raced: boolean;
+}
+
+export interface TeamStandingRow extends StandingChange {
+  team: string;
+  teamColour: string;
+}
+
+/* Both championships after a race, in order after it */
+export interface RaceStandings {
+  round: number;
+  /* The round the changes compare with; null when there's nothing to compare (round 1) */
+  previousRound: number | null;
+  /* This weekend's changes include a sprint */
+  includesSprint: boolean;
+  /* null: OpenF1 has no rows for this race yet */
+  drivers: DriverStandingRow[] | null;
+  teams: TeamStandingRow[] | null;
+}
+
 /* One driver's quickest lap of a race; every figure is null for a driver with no timed lap */
 export interface FastestLapRow {
   /* null for a driver with no timed lap */

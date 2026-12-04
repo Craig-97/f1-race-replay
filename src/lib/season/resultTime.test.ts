@@ -2,9 +2,11 @@ import {
   formatGap,
   formatLapGap,
   formatLapTime,
+  formatPoints,
   formatRaceTime,
   formatSector,
-  resultTime
+  resultTime,
+  standingChange
 } from './resultTime';
 import { ClassificationRow } from './types';
 
@@ -62,6 +64,46 @@ describe('formatLapGap', () => {
   it('writes a plus and three decimals, with no unit', () => {
     expect(formatLapGap(0.412)).toBe('+0.412');
     expect(formatLapGap(12.3)).toBe('+12.300');
+  });
+});
+
+describe('formatPoints', () => {
+  it('writes whole points without decimals and a half point with one', () => {
+    expect(formatPoints(25)).toBe('25');
+    expect(formatPoints(0)).toBe('0');
+    expect(formatPoints(0.5)).toBe('0.5');
+    expect(formatPoints(12.5)).toBe('12.5');
+  });
+});
+
+describe('standingChange', () => {
+  it('counts places gained and lost', () => {
+    expect(standingChange({ position: 12, previousPosition: 16 })).toEqual({
+      kind: 'up',
+      places: 4
+    });
+    expect(standingChange({ position: 19, previousPosition: 18 })).toEqual({
+      kind: 'down',
+      places: 1
+    });
+  });
+
+  it('marks no change, and a missing position after, as the same', () => {
+    expect(standingChange({ position: 3, previousPosition: 3 })).toEqual({
+      kind: 'same',
+      places: 0
+    });
+    expect(standingChange({ position: null, previousPosition: 3 })).toEqual({
+      kind: 'same',
+      places: 0
+    });
+  });
+
+  it('marks a standing with nothing before it as new', () => {
+    expect(standingChange({ position: 20, previousPosition: null })).toEqual({
+      kind: 'new',
+      places: 0
+    });
   });
 });
 

@@ -1,0 +1,97 @@
+import 'server-only';
+import { cacheLife, cacheTag } from 'next/cache';
+import { Driver, getDrivers, getDriverStandings, getTeamStandings } from '~/lib/openf1';
+import { RaceStandings } from '~/lib/season';
+import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
+import { getRaceResult } from './raceResult';
+import { getSeason } from './season';
+
+/*
+ * This season's entries, up to and including this weekend (a sprint-only driver), of drivers in
+ * the standings who aren't in the race's classification, for their names; null when the lookup
+ * failed (it is retried with the next refresh)
+ */
+const findAbsentDrivers = async ({
+  driverNumbers,
+  meetingKey
+}: {
+  driverNumbers: number[];
+  meetingKey: { gte: number; lte: number };
+}): Promise<Driver[] | null> => {
+  if (driverNumbers.length === 0) return [];
+  try {
+    return await getDrivers({ driverNumber: driverNumbers, meetingKey });
+  } catch {
+    return null;
+  }
+};
+
+/*
+ * Both championships after a finished race, compared with the previous race. Two OpenF1 requests
+ * (both meetings in each), plus one when a driver in the standings didn't race. Kept for good once
+ * both tables are in and every name was looked up; rechecked hourly until then. Throws when
+ * OpenF1 fails on the standings, so nothing is cached.
+ */
+export const getRaceStandings = async ({
+  year,
+  sessionKey
+}: {
+  year: number;
+  sessionKey: number;
+}): Promise<RaceStandings> => {
+  'use cache';
+  cacheTag(`race-${sessionKey}`);
+
+  const season = await getSeason(year);
+  const race = season.find(candidate => candidate.sessionKey === sessionKey);
+  if (!race?.round) throw new Error(`No race ${sessionKey} in ${year}`);
+  const { round } = race;
+  // Rounds skip cancelled races, so the round before is the previous race that ran
+  const previous = season.find(candidate => candidate.round === round - 1);
+  const first = season.find(candidate => candidate.round === 1) ?? race;
+
+  const meetingKey = previous ? [previous.meetingKey, race.meetingKey] : race.meetingKey;
+  const [driverRows, teamRows, classification] = await Promise.all([
+    getDriverStandings({ meetingKey }),
+    getTeamStandings({ meetingKey }),
+    getRaceResult(sessionKey)
+  ]);
+
+  const absentDrivers = await findAbsentDrivers({
+    driverNumbers: absentDriverNumbers({
+      rows: driverRows,
+      raceSessionKey: sessionKey,
+      classification
+    }),
+    meetingKey: { gte: first.meetingKey, lte: race.meetingKey }
+  });
+
+  const sources = <S extends { meetingKey: number; sessionKey: number }>(rows: S[]) => ({
+    rows: rows.filter(row => row.meetingKey === race.meetingKey),
+    raceSessionKey: sessionKey,
+    previousRows: previous ? rows.filter(row => row.sessionKey === previous.sessionKey) : []
+  });
+  const drivers = buildDriverStandings({
+    ...sources(driverRows),
+    classification,
+    absentDrivers: absentDrivers ?? []
+  });
+  const teams = buildTeamStandings({ ...sources(teamRows), classification });
+
+  const compared = [...(drivers ?? []), ...(teams ?? [])].some(
+    row => row.previousPosition !== null
+  );
+  const includesSprint = [...driverRows, ...teamRows].some(
+    row => row.meetingKey === race.meetingKey && row.sessionKey !== sessionKey
+  );
+
+  if (drivers && teams && absentDrivers) cacheLife('max');
+  else cacheLife('hours');
+  return {
+    round,
+    previousRound: compared && previous ? previous.round : null,
+    includesSprint,
+    drivers,
+    teams
+  };
+};

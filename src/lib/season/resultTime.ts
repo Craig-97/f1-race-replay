@@ -1,4 +1,4 @@
-import { ClassificationRow } from './types';
+import { ClassificationRow, StandingChange } from './types';
 
 const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
@@ -27,6 +27,27 @@ export const formatLapTime = (seconds: number) => {
 
 /* 0.412 → "+0.412" */
 export const formatLapGap = (seconds: number) => `+${formatSector(seconds)}`;
+
+/* 25 → "25"; 0.5 → "0.5" (one decimal only for a half point) */
+export const formatPoints = (points: number) =>
+  Number.isInteger(points) ? String(points) : points.toFixed(1);
+
+/*
+ * Places gained or lost over the weekend: up 2 from P5 to P3, "new" with no earlier standing,
+ * "same" when unchanged (or OpenF1 has no position after)
+ */
+export const standingChange = ({
+  position,
+  previousPosition
+}: Pick<StandingChange, 'position' | 'previousPosition'>): {
+  kind: 'up' | 'down' | 'same' | 'new';
+  places: number;
+} => {
+  if (previousPosition === null) return { kind: 'new', places: 0 };
+  if (position === null || position === previousPosition) return { kind: 'same', places: 0 };
+  if (position < previousPosition) return { kind: 'up', places: previousPosition - position };
+  return { kind: 'down', places: position - previousPosition };
+};
 
 /* 12.594 → "+12.594s"; { laps: 1 } → "+1 Lap" */
 export const formatGap = (gap: number | { laps: number }) => {

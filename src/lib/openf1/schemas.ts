@@ -117,6 +117,7 @@ const sessionResultSchema = z
 
 const driverSchema = z
   .object({
+    meeting_key: z.number().int(),
     session_key: z.number().int(),
     driver_number: z.number().int(),
     name_acronym: z.string(),
@@ -127,6 +128,7 @@ const driverSchema = z
     team_colour: z.string().nullish()
   })
   .transform(d => ({
+    meetingKey: d.meeting_key,
     sessionKey: d.session_key,
     driverNumber: d.driver_number,
     code: d.name_acronym,

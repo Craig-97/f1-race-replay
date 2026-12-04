@@ -44,8 +44,9 @@ In:
     switch and show one at a time.
   - One **Before / After** toggle switches both tables. The rows slide between the two orders,
     and the change plays by itself once when the tab is opened.
-- **Names for standings drivers who didn't race this weekend**, looked up from the season's
-  earlier sessions. This costs one extra request, and only when such a driver exists.
+- **Names for standings drivers who aren't in the race's classification**, looked up from the
+  season's sessions up to and including this weekend's. This costs one extra request, and only
+  when such a driver exists.
 - **Fail soft:** missing or partial beta data, or an OpenF1 failure, only affects that tab's
   content. The hero, podium, tab bar and other tabs still work.
 - **Lap and stint schemas** keep fields they currently drop (sector times, tyre age at the
@@ -330,16 +331,18 @@ ORs repeated keys.
   n ≤ (lapEnd ?? ∞)`.
 
 **Absent drivers only:**
-`drivers?driver_number=<a>&driver_number=<b>&meeting_key>=<season's first meeting>&meeting_key<<this meeting>`.
+`drivers?driver_number=<a>&driver_number=<b>&meeting_key>=<season's first meeting>&meeting_key<=<this meeting>`.
 
-- One request, about 85 rows per driver. Take each driver's row with the greatest
-  `session_key`.
+- One request, about 85 rows per driver. Take each driver's latest row: the greatest
+  `meeting_key`, then the greatest `session_key` within it. Session keys alone aren't in date
+  order (2024 meeting 1233's sessions are 9663–9673, above later meetings' keys).
+- The range includes this meeting, so a driver who drove only the sprint is named from this
+  weekend's entry. In round 1 the range is just this meeting.
 - Checked: São Paulo 2024's absent drivers (Sargeant, Ricciardo, Magnussen) appear in **no**
   session of that weekend (`drivers?meeting_key=1249&driver_number=…` returns "No results"). So
-  the weekend-only lookup in the request would not find them; the season range does (253 rows
-  for all three).
+  the weekend-only lookup would not find them; the season range does (253 rows for all three).
 - The request is only made when at least one standings driver is missing from the race's
-  drivers.
+  classification.
 
 **Driver names for drivers who raced:** reuse `getRaceResult(sessionKey)` (cached `max`; the
 podium in the layout already loads it). Its `ClassificationRow`s carry code, name, surname, team and colour. No extra

@@ -92,6 +92,7 @@ export const drivers: Driver[] = [
   { number: 2, code: 'BBB', name: 'Bob DE BRAVO', last: null, team: 'Red', colour: '#FF0000' },
   { number: 3, code: 'CCC', name: 'Cat CHARLIE', last: null, team: 'Blue', colour: null }
 ].map(d => ({
+  meetingKey: 1,
   sessionKey: 1,
   driverNumber: d.number,
   code: d.code,
