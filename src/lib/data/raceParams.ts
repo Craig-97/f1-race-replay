@@ -1,0 +1,30 @@
+import 'server-only';
+import { notFound, redirect } from 'next/navigation';
+import { ROUTES } from '~/constants';
+import { getRaceResult } from './raceResult';
+import { getRace } from './season';
+
+/* What the race page and its tabs share to turn their URL into data */
+
+type RaceParams = Promise<{ year: string; slug: string }>;
+
+/* The race the URL names, or null (unknown year or slug, or a cancelled race) */
+export const raceFrom = async (params: RaceParams) => {
+  const { year, slug } = await params;
+  return /^\d{4}$/.test(year) ? getRace(Number(year), slug) : null;
+};
+
+/* The official result, for finished races only (the others have none to show) */
+export const resultFrom = async (params: RaceParams) => {
+  const race = await raceFrom(params);
+  if (!race) notFound();
+  return race.status === 'finished' ? getRaceResult(race.sessionKey) : null;
+};
+
+/* The finished race a results tab is for: an unfinished one goes to its race page instead */
+export const finishedRaceFrom = async (params: RaceParams) => {
+  const race = await raceFrom(params);
+  if (!race) notFound();
+  if (race.status !== 'finished') redirect(ROUTES.race(race.year, (await params).slug));
+  return race;
+};

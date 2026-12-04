@@ -10,4 +10,5 @@ export * from './SegmentedControl';
 export * from './Skeleton';
 export * from './SoundOffIcon';
 export * from './SoundOnIcon';
+export * from './TabNav';
 export * from './TeamBar';
