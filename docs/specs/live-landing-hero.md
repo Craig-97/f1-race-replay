@@ -8,7 +8,7 @@ Branch: `feature/live-landing-hero`
 `/` is the portfolio's front door, and after its first two seconds it is static apart from card
 hovers. This makes it show what the app does straight away. The latest race's opening lap plays
 on a large circuit, with team-coloured cars and a top-5 tower that reorders as they overtake. On
-the first visit of a session, a lights-out intro starts it. Clicking a race card also moves its
+every load, a lights-out intro starts it. Clicking a race card also moves its
 circuit into the race page's hero in one continuous motion.
 
 ## Scope
@@ -19,7 +19,7 @@ In:
   map, a top-5 timing tower with spring reorders, the lap counter and race clock, a pause control,
   the headline "Rewatch every Grand Prix" and a "Watch full replay" link. The season calendar sits
   below it.
-- A lights-out intro, once per browser session: five lights come on and go out, the headline
+- A lights-out intro on every full load of `/`: five lights come on and go out, the headline
   launches and the cars leave the grid. Under 3 seconds, skippable, silent, never blocking.
 - A small, cached excerpt of the race (the opening lap only), built on the server from the
   existing replay timeline and sent as a prop. The full timeline is never sent to `/`.
@@ -111,12 +111,11 @@ then the pause button. The tower rows are plain list items (`<ol aria-label="Top
 buttons, so they add no tab stops. The map keeps `TrackMap`'s `role="img"` label. A visually
 hidden line on the stage says "Preview of the opening lap of the {year} {race name}".
 
-### The intro (first visit of a session)
+### The intro (every full load of `/`)
 
 1. A tiny inline `<script>` at the top of `LiveRaceHero` (`IntroScript`, a Server Component) runs
-   before the hero paints. If `sessionStorage['intro-played']` is unset and
-   `prefers-reduced-motion` is not `reduce`, it sets `document.documentElement.dataset.intro =
-'play'` and stores the flag. It is wrapped in `try`, so a blocked storage just skips the intro.
+   before the hero paints. If `prefers-reduced-motion` is not `reduce`, it sets
+   `document.documentElement.dataset.intro = 'play'`. It uses no storage (Decision 22).
    `<html>` gets `suppressHydrationWarning` in `src/app/layout.tsx`, since the script changes its
    attributes before hydration.
 2. With `data-intro="play"`, CSS keyframes in `motion.css` run from first paint, without waiting
@@ -141,11 +140,11 @@ hidden line on the stage says "Preview of the opening lap of the {year} {race na
    stop) or `Escape` ends the intro at once. It sets `data-intro="done"`,
    which removes the animations so everything is in its end state, and the preview starts from
    lights out. If focus was on `Skip intro`, it moves to the pause button.
-5. A reload, another visit in the same tab session, or arriving at `/` by an in-app link: no
-   intro (Decision 11). The hero uses the normal CSS `entrance` and the cars start at
-   hydration. A new tab or window plays it again. If the visitor leaves `/` mid-intro, the client
-   sets `data-intro="done"` on hide, so the intro never replays when `/` is shown again. Showing a
-   hidden subtree restarts CSS animations, and this stops that from replaying it.
+5. Every reload or full load plays it again. Arriving at `/` by an in-app link: no intro
+   (Decision 11), so the hero uses the normal CSS `entrance` and the cars start at hydration. If
+   the visitor leaves `/` mid-intro, the client sets `data-intro="done"` on hide, so the intro
+   never replays when `/` is shown again. Showing a hidden subtree restarts CSS animations, and
+   this stops that from replaying it.
 6. **Silent:** there is no audio on `/`. Browsers block an `AudioContext` until a user gesture,
    and an unexpected sound on a landing page is bad UX. The full replay keeps its sounds.
 
@@ -417,13 +416,12 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   covers it.
 - **AC12** `npm run build` passes. `/` is prerendered with the same hourly revalidation as on
   master, and the build log shows no more OpenF1 requests than master's build.
-- **AC13** Load `/` in a fresh tab session with motion allowed. The gantry slides in over the
+- **AC13** Load `/` with motion allowed. The gantry slides in over the
   map, the five light columns come on one by one about 0.3 s apart, and all go out together at
   about 2.0 s. The cars leave the grid within 100 ms of lights out, the headline launches at
   lights out, and the gantry is gone by 2.8 s.
-- **AC14** In the same tab session, a reload of `/`, or arriving at `/` by an in-app link, shows
-  no intro. The hero uses the normal entrance and the cars start once the page is interactive. A
-  new tab plays the intro again.
+- **AC14** A reload of `/` plays the intro again. Arriving at `/` by an in-app link shows no
+  intro: the hero uses the normal entrance and the cars start once the page is interactive.
 - **AC15** During the intro, `Watch full replay`, the header links and the cards are clickable,
   the page scrolls, and the intro causes no layout shift (CLS 0 from it in the Performance panel).
 - **AC16** During the intro, `Skip intro` is focusable before `Watch full replay`. Activating it,
@@ -432,7 +430,7 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   the intro.
 - **AC17** No `AudioContext` is created on `/`, and no sound plays.
 - **AC18** The headline is visible from the first paint, so LCP is not delayed by the intro.
-  Lighthouse mobile LCP on `/` (fresh session) is within 200 ms of master.
+  Lighthouse mobile LCP on `/` (with the intro) is within 200 ms of master.
 - **AC19** At 375px: no sideways scroll, the headline wraps, `Watch full replay` is on the first
   screen at 375×667, the map is full width, tower names show the surname or the code (never an
   ellipsis), and the pause and skip buttons are at least 44×44.
@@ -472,7 +470,7 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
 - Hydration slower than 2 s (DevTools CPU 6× and Slow 4G): the cars still start at or right after
   lights out, never before, and the gantry doesn't stick.
 - Leave `/` by a link mid-intro, then come back: no replay of the intro, and no stuck gantry.
-- `sessionStorage` blocked (Safari private mode, or storage disabled): no intro, no errors.
+- Reload `/` several times: the intro plays each time, with no stuck gantry.
 - Reduced motion switched on while the preview is playing: it keeps the visitor's choice (it
   doesn't jump), and new pages behave as AC9.
 - Morph: from `/` and from `/races/2025`; the latest race's card on `/` (the hero above also
@@ -560,6 +558,8 @@ Answers during the build, from the user (2026-12-04):
     (master scrolls to the tab panel). Tab switches and Back keep their scroll positions.
 21. AC20 is about race pages the server has already generated: the first-ever visit to a race may
     swap without a morph.
+22. The lights-out intro plays on every full load or refresh of `/`, replacing "once per browser
+    session" in Decisions 2 and 11. In-app arrivals still show no intro.
 
 Settled while planning (not user calls):
 
