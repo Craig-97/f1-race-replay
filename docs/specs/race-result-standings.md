@@ -1,6 +1,6 @@
 # Race result: tabs for classification, fastest laps and championship
 
-Status: Approved
+Status: Built
 Branch: `feature/race-result-standings`
 
 ## Why
