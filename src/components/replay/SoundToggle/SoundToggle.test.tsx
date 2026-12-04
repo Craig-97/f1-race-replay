@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { getSoundSnapshot, setSoundMuted } from '~/lib/preferences';
 import { decodeTimeline } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
+import { PlayPauseButton } from '../PlayPauseButton';
 import { SoundToggle } from './SoundToggle';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
@@ -19,12 +20,14 @@ const renderToggle = () => {
     <ReplayStoreProvider timeline={timeline}>
       <Capture />
       <SoundToggle />
+      <PlayPauseButton />
     </ReplayStoreProvider>
   );
   return store!;
 };
 
 const button = () => screen.queryByRole('button', { name: 'Mute sound' });
+const play = () => screen.getByRole('button', { name: 'Play' });
 const gone = () => waitFor(() => expect(button()).not.toBeInTheDocument(), { timeout: 3000 });
 
 describe('SoundToggle', () => {
@@ -77,42 +80,39 @@ describe('SoundToggle', () => {
     expect(button()).toBeInTheDocument();
   });
 
-  it('stays while it has focus, from Tab or a click, and goes once focus moves on', async () => {
+  it('leaves on time after a click, handing focus to Play', async () => {
     const user = userEvent.setup();
     const store = renderToggle();
-    await user.tab();
-    expect(button()).toHaveFocus();
-
-    act(() => store.getState().seek(30));
-    await new Promise(resolve => setTimeout(resolve, 600));
-    expect(button()).toBeInTheDocument();
-    expect(button()).toHaveFocus();
-
-    await user.tab();
-    await gone();
-
-    act(() => store.getState().seek(8));
     await user.click(button()!);
-    act(() => store.getState().seek(30));
-    await new Promise(resolve => setTimeout(resolve, 600));
     expect(button()).toHaveFocus();
+
+    act(() => store.getState().seek(11));
+    expect(play()).toHaveFocus();
+    await gone();
+    expect(play()).toHaveFocus();
   });
 
-  it('stays when the window loses focus, and goes once focus really moves on', async () => {
+  it('leaves on time when Tabbed to, and cannot take focus back on its way out', async () => {
     const user = userEvent.setup();
     const store = renderToggle();
     await user.tab();
+    expect(button()).toHaveFocus();
+
     act(() => store.getState().seek(30));
+    expect(play()).toHaveFocus();
+    expect(button()).toHaveAttribute('inert');
 
-    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-    act(() => button()!.blur());
-    await new Promise(resolve => setTimeout(resolve, 600));
-    expect(button()).toBeInTheDocument();
+    // Back before the start while it is still leaving: usable again
+    act(() => store.getState().seek(0));
+    expect(button()).not.toHaveAttribute('inert');
+  });
 
-    hasFocus.mockReturnValue(true);
-    button()!.focus();
-    await user.tab();
+  it('leaves focus alone when it is somewhere else', async () => {
+    const store = renderToggle();
+
+    act(() => store.getState().seek(30));
     await gone();
-    hasFocus.mockRestore();
+
+    expect(document.body).toHaveFocus();
   });
 });

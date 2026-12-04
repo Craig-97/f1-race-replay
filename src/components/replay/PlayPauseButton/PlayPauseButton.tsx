@@ -23,8 +23,13 @@ const stateFor = ({ playing, ended }: { playing: boolean; ended: boolean }) => {
  * into place as it swaps. Icon only on phones, with the label for screen readers.
  */
 export const PlayPauseButton = ({ className }: { className?: string }) => {
-  const { playing, ended, toggle } = useReplayStore(
-    useShallow(s => ({ playing: s.playing, ended: s.ended, toggle: s.toggle }))
+  const { playing, ended, toggle, playButtonRef } = useReplayStore(
+    useShallow(s => ({
+      playing: s.playing,
+      ended: s.ended,
+      toggle: s.toggle,
+      playButtonRef: s.playButtonRef
+    }))
   );
   const reduceMotion = useReducedMotion();
   const state = stateFor({ playing, ended });
@@ -32,6 +37,7 @@ export const PlayPauseButton = ({ className }: { className?: string }) => {
 
   return (
     <Button
+      ref={playButtonRef}
       variant="primary"
       onClick={toggle}
       className={cn('w-11 shrink-0 px-0 sm:w-auto sm:min-w-32 sm:px-5', className)}>
