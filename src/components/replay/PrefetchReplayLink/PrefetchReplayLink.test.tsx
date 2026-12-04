@@ -110,7 +110,7 @@ describe('PrefetchReplayLink', () => {
 
   it('leaves a timeline already in the cache alone', async () => {
     const { client, link } = renderLink();
-    await client.prefetchQuery(replayTimelineQuery(42));
+    await client.query(replayTimelineQuery(42));
     fetchMock.mockClear();
 
     await userEvent.hover(link);

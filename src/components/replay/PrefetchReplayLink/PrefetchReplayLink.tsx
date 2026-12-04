@@ -3,7 +3,7 @@
 import { ComponentProps, useRef, useState } from 'react';
 import Link from 'next/link';
 import { preload } from 'react-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { noop, useQueryClient } from '@tanstack/react-query';
 import { ROUTES } from '~/constants';
 import { replayTimelineQuery } from '~/lib/replay/query';
 
@@ -39,7 +39,8 @@ export const PrefetchReplayLink = ({
     // The same preload the replay page asks for, made first: the query's fetch takes its
     // response, and React drops the page's preload as a duplicate, so it's one download
     preload(ROUTES.replayTimeline(sessionKey), { as: 'fetch', crossOrigin: 'anonymous' });
-    void queryClient.prefetchQuery(query);
+    // Errors are the player's to show: it asks for the same query
+    queryClient.query(query).catch(noop);
   };
 
   return (
