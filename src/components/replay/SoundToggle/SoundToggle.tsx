@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SoundOffIcon, SoundOnIcon } from '~/components/ui';
 import {
@@ -11,7 +11,8 @@ import {
   INSTANT,
   PLAY_ICON_SPRING
 } from '~/constants';
-import { useSoundMuted, useStartLights } from '~/hooks';
+import { useFocusHandoff, useSoundMuted, useStartLights } from '~/hooks';
+import { useReplayStore } from '~/state/replay';
 import { BUTTON_CLASS, SOUND_TOGGLE_CLASS } from './constants';
 
 /*
@@ -19,20 +20,21 @@ import { BUTTON_CLASS, SOUND_TOGGLE_CLASS } from './constants';
  * whether it is on, so a screen reader doesn't hear the name change under it. The setting is
  * saved and shared by every replay. It is shown while the start can still play (from the grid
  * until the gantry has left), springing in and away like the gantry; `M` mutes either way. If it
- * has focus when it would leave (keyboard or click), it stays until focus moves on, so focus
- * never drops to the page.
+ * has focus when it leaves (keyboard or click), focus moves to Play / Pause, so it never drops
+ * to the page.
  * Phones draw it at 32px with a 44px tap area.
  */
 export const SoundToggle = () => {
   const { muted, toggleMuted } = useSoundMuted();
   const { open } = useStartLights();
   const reduceMotion = useReducedMotion();
-  const [focused, setFocused] = useState(false);
+  const playButtonRef = useReplayStore(s => s.playButtonRef);
+  const buttonRef = useFocusHandoff<HTMLButtonElement>({ leaving: !open, to: playButtonRef });
   const noteId = useId();
 
   return (
     <AnimatePresence>
-      {open || focused ? (
+      {open ? (
         <motion.div
           key="sound"
           initial={GANTRY_OFFSCREEN}
@@ -44,17 +46,13 @@ export const SoundToggle = () => {
           transition={reduceMotion ? INSTANT : { y: GANTRY_ENTER_SPRING, opacity: GANTRY_FADE }}
           className={SOUND_TOGGLE_CLASS}>
           <button
+            ref={buttonRef}
             type="button"
             aria-label="Mute sound"
             aria-pressed={muted}
             aria-describedby={noteId}
             title={muted ? 'Unmute sound' : 'Mute sound'}
             onClick={toggleMuted}
-            onFocus={() => setFocused(true)}
-            onBlur={() => {
-              // Switching windows blurs the button without moving focus off it
-              if (document.hasFocus()) setFocused(false);
-            }}
             className={BUTTON_CLASS}>
             <span className="grid size-5 place-items-center *:[grid-area:1/1]">
               <AnimatePresence initial={false}>

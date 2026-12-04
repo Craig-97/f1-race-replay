@@ -25,6 +25,11 @@ export interface ReplayState {
    * not state: the map reads it without React rendering. Set once at creation, never replaced.
    */
   clock: MotionValue<number>;
+  /*
+   * The Play / Pause button under the map, for handing focus to it. Set once at creation; React
+   * fills it in while the button is mounted.
+   */
+  playButtonRef: { current: HTMLButtonElement | null };
   playing: boolean;
   speed: Speed;
   gapMode: GapMode;
@@ -191,6 +196,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
     return {
       timeline,
       clock,
+      playButtonRef: { current: null },
       seekId: 0,
       ...opening(),
       play: () => {
