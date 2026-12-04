@@ -445,9 +445,12 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   master: no morph, the hero outline draws as today, and no console errors (including duplicate
   `view-transition-name`).
 - **AC22** With reduced motion, a card click swaps to the race page with no morph.
-- **AC23** Hovering a card triggers one per-link prefetch whose server render makes no OpenF1
-  requests. After the navigation, the race page still shows its podium, tabs and classification,
-  and the latest race's page is still fully prerendered at build.
+- **AC23** Hovering a card triggers one per-link prefetch whose server render asks for no race
+  result: it stops below `navigation()` (a unit test covers this). The first request of any kind
+  for a race page not generated yet still makes Next prerender the whole page in the background,
+  fetching that race's result once, as master does (accepted by the user, 2026-12-04). After the
+  navigation, the race page still shows its podium, tabs and classification, and the latest
+  race's page is still fully prerendered at build.
 - **AC24** `npm run typecheck`, `npm run lint`, `npm run format:check`, `npx vitest run`
   (PowerShell) and `npm run build` all pass.
 - **AC25** For a race whose tracking data is approximate, the preview plays and shows
