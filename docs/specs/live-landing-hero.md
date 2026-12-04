@@ -556,6 +556,10 @@ Answers during the build, from the user (2026-12-04):
 18. AC10's HTML budget is 17 KB, raised from 15 KB: the built page grows by 16.7 KB gzipped, mostly
     the excerpt, and LCP stays within AC18.
 19. The race clock is hidden while the intro runs, since `Skip intro` takes its place.
+20. A card click lands at the top of the race page, so the hero is on screen and the morph can play
+    (master scrolls to the tab panel). Tab switches and Back keep their scroll positions.
+21. AC20 is about race pages the server has already generated: the first-ever visit to a race may
+    swap without a morph.
 
 Settled while planning (not user calls):
 
