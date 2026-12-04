@@ -11,6 +11,23 @@ export const formatRaceTime = (seconds: number) => {
   return `${hours}:${pad(minutes, 2)}:${pad(secs, 2)}.${pad(millis % 1000, 3)}`;
 };
 
+/* 18.085 → "18.085" (seconds to the millisecond) */
+export const formatSector = (seconds: number) => {
+  const millis = Math.round(seconds * 1000);
+  return `${Math.floor(millis / 1000)}.${pad(millis % 1000, 3)}`;
+};
+
+/* 86.725 → "1:26.725"; 58.1 → "58.100" (no minutes under a minute) */
+export const formatLapTime = (seconds: number) => {
+  const millis = Math.round(seconds * 1000);
+  const minutes = Math.floor(millis / 60_000);
+  const rest = formatSector((millis % 60_000) / 1000);
+  return minutes > 0 ? `${minutes}:${rest.padStart(6, '0')}` : rest;
+};
+
+/* 0.412 → "+0.412" */
+export const formatLapGap = (seconds: number) => `+${formatSector(seconds)}`;
+
 /* 12.594 → "+12.594s"; { laps: 1 } → "+1 Lap" */
 export const formatGap = (gap: number | { laps: number }) => {
   if (typeof gap === 'number') return `+${gap.toFixed(3)}s`;

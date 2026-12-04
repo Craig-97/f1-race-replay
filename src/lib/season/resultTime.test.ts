@@ -1,4 +1,11 @@
-import { formatGap, formatRaceTime, resultTime } from './resultTime';
+import {
+  formatGap,
+  formatLapGap,
+  formatLapTime,
+  formatRaceTime,
+  formatSector,
+  resultTime
+} from './resultTime';
 import { ClassificationRow } from './types';
 
 const row = (overrides: Partial<ClassificationRow>): ClassificationRow => ({
@@ -25,6 +32,36 @@ describe('formatRaceTime', () => {
 
   it('carries rounding into the seconds', () => {
     expect(formatRaceTime(59.9996)).toBe('0:01:00.000');
+  });
+});
+
+describe('formatLapTime', () => {
+  it('writes minutes, seconds and milliseconds', () => {
+    expect(formatLapTime(86.725)).toBe('1:26.725');
+    expect(formatLapTime(65.04)).toBe('1:05.040');
+  });
+
+  it('leaves out the minutes under a minute', () => {
+    expect(formatLapTime(58.1)).toBe('58.100');
+  });
+
+  it('carries rounding into the minutes', () => {
+    expect(formatLapTime(119.9996)).toBe('2:00.000');
+  });
+});
+
+describe('formatSector', () => {
+  it('writes seconds to the millisecond', () => {
+    expect(formatSector(18.085)).toBe('18.085');
+    expect(formatSector(32.6)).toBe('32.600');
+    expect(formatSector(9.05)).toBe('9.050');
+  });
+});
+
+describe('formatLapGap', () => {
+  it('writes a plus and three decimals, with no unit', () => {
+    expect(formatLapGap(0.412)).toBe('+0.412');
+    expect(formatLapGap(12.3)).toBe('+12.300');
   });
 });
 
