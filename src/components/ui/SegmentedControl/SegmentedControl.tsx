@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { motion } from 'motion/react';
 import { INDICATOR_SPRING, INSTANT } from '~/constants';
+import { useHiddenCount } from '~/hooks';
 import { cn } from '~/lib/cn';
 
 export interface SegmentedOption<T extends string = string> {
@@ -42,6 +43,7 @@ export const SegmentedControl = <T extends string>({
   ...aria
 }: SegmentedControlProps<T>) => {
   const id = useId();
+  const hiddenCount = useHiddenCount();
   const selected = options.findIndex(option => option.value === value);
 
   return (
@@ -57,6 +59,8 @@ export const SegmentedControl = <T extends string>({
       {/* Before the options, so it's painted behind their text */}
       {selected >= 0 ? (
         <motion.span
+          // Fresh after the page was hidden, in case that cut off a slide
+          key={hiddenCount}
           layout
           layoutDependency={value}
           transition={instant ? INSTANT : INDICATOR_SPRING}

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { useHiddenCount } from '~/hooks';
 import { byPreviousPosition, StandingChange, StandingsView } from '~/lib/season';
 import { TABLE } from '../Classification/constants';
 import { StandingsHead } from '../StandingsHead';
@@ -25,6 +26,7 @@ export const StandingsTable = ({
   moves,
   rows
 }: StandingsTableProps) => {
+  const hiddenCount = useHiddenCount();
   const ordered =
     view === 'before' ? rows.toSorted((a, b) => byPreviousPosition(a.standing, b.standing)) : rows;
 
@@ -33,7 +35,8 @@ export const StandingsTable = ({
       <table className={TABLE}>
         <caption className="sr-only">{caption}</caption>
         <StandingsHead nameLabel={nameLabel} showComparison={showComparison} />
-        <tbody>
+        {/* Fresh rows after the page was hidden, in case that cut off a reshuffle */}
+        <tbody key={hiddenCount}>
           {ordered.map(row => (
             <StandingsRow
               key={row.key}

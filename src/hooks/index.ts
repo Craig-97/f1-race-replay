@@ -4,6 +4,7 @@ export * from './useEscapeKey';
 export * from './useFadingSwitch';
 export * from './useFitsWidth';
 export * from './useFocusHandoff';
+export * from './useHiddenCount';
 export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
 export * from './usePositionFlash';
