@@ -1,5 +1,7 @@
+export * from './useAppShellPrefetch';
 export * from './useElapsedSeconds';
 export * from './useEscapeKey';
+export * from './useFadingSwitch';
 export * from './useFitsWidth';
 export * from './useFocusHandoff';
 export * from './useOutlineDraw';
@@ -11,7 +13,9 @@ export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
 export * from './useScrollReveal';
 export * from './useSoundMuted';
+export * from './useStandingsAutoplay';
 export * from './useStartLights';
 export * from './useStartSounds';
+export * from './useTabUnderline';
 export * from './useTrackStatusTint';
 export * from './useViewBoxScale';

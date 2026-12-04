@@ -51,6 +51,18 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'Leader' })).toBeChecked();
   });
 
+  it('puts the pill behind the chosen option', async () => {
+    render(<GapToggle />);
+    const pill = screen.getByRole('radiogroup').querySelector(':scope > [aria-hidden="true"]');
+    expect(pill).toHaveStyle({ gridColumn: '1' });
+    await userEvent.click(screen.getByText('Leader'));
+    // The same element, moved: swapping one for another would measure the page as it unmounted
+    expect(screen.getByRole('radiogroup').querySelector(':scope > [aria-hidden="true"]')).toBe(
+      pill
+    );
+    expect(pill).toHaveStyle({ gridColumn: '2' });
+  });
+
   it('keeps separate groups apart', async () => {
     render(
       <>

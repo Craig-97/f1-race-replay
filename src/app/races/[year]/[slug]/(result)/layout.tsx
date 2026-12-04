@@ -1,0 +1,72 @@
+import { Suspense } from 'react';
+import { notFound } from 'next/navigation';
+import {
+  Podium,
+  PodiumSkeleton,
+  RaceHero,
+  RaceHeroSkeleton,
+  RaceTabs,
+  RaceTabsSkeleton,
+  ResultsErrorBoundary
+} from '~/components/race';
+import { getLatestRace, raceFrom, resultFrom } from '~/lib/data';
+import { getCircuitOutline } from '~/lib/track';
+
+type Params = LayoutProps<'/races/[year]/[slug]'>['params'];
+
+/*
+ * Only the latest race is built ahead, with its tabs; every other race page gets the App Shell at
+ * once and is prerendered on its first visit (ISR)
+ */
+export const generateStaticParams = async () => {
+  const latest = await getLatestRace();
+  return latest?.slug ? [{ year: String(latest.year), slug: latest.slug }] : [];
+};
+
+const Hero = async ({ params }: { params: Params }) => {
+  const race = await raceFrom(params);
+  if (!race) notFound();
+  return <RaceHero race={race} outline={getCircuitOutline(race.circuitKey)} />;
+};
+
+const RacePodium = async ({ params }: { params: Params }) => {
+  const result = await resultFrom(params);
+  return result ? <Podium classification={result} /> : null;
+};
+
+// Only finished races have results to switch between
+const Tabs = async ({ params }: { params: Params }) => {
+  const race = await raceFrom(params);
+  if (race?.status !== 'finished') return null;
+  const [{ slug }, latest] = await Promise.all([params, getLatestRace()]);
+  return <RaceTabs year={race.year} slug={slug} builtRace={latest ?? null} />;
+};
+
+/*
+ * The race page around its results tabs: the hero, podium and tab bar stay mounted while the tab
+ * below them changes. The replay is outside this route group.
+ */
+export default function RaceResultLayout({
+  params,
+  children
+}: LayoutProps<'/races/[year]/[slug]'>) {
+  return (
+    <div className="page-container flex flex-col pt-8 pb-16 sm:pt-10 sm:pb-24">
+      <div className="flex flex-col gap-12 sm:gap-16">
+        <Suspense fallback={<RaceHeroSkeleton />}>
+          <Hero params={params} />
+        </Suspense>
+        <ResultsErrorBoundary heading="Podium">
+          <Suspense fallback={<PodiumSkeleton />}>
+            <RacePodium params={params} />
+          </Suspense>
+        </ResultsErrorBoundary>
+      </div>
+      {/* A direct child of the page column, so the bar stays stuck all the way down a tab */}
+      <Suspense fallback={<RaceTabsSkeleton />}>
+        <Tabs params={params} />
+      </Suspense>
+      {children}
+    </div>
+  );
+}

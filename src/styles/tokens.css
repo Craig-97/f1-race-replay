@@ -38,6 +38,9 @@
   --color-tyre-inter: #22c55e;
   --color-tyre-wet: #3b9cff;
 
+  /* fastest lap / sector (6.8:1 on bg) */
+  --color-fastest: #b57bff;
+
   /* Timing tower position flashes */
   --color-gain: #22c55e;
   --color-loss: #ff3b30;

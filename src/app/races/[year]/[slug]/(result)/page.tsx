@@ -1,0 +1,41 @@
+import { Suspense } from 'react';
+import { Metadata } from 'next';
+import {
+  Classification,
+  ClassificationSkeleton,
+  RaceTabPanel,
+  ResultsErrorBoundary
+} from '~/components/race';
+import { raceFrom, resultFrom } from '~/lib/data';
+
+type Params = PageProps<'/races/[year]/[slug]'>['params'];
+
+export const instant = true;
+
+export const generateMetadata = async ({
+  params
+}: PageProps<'/races/[year]/[slug]'>): Promise<Metadata> => {
+  const race = await raceFrom(params);
+  if (!race) return {};
+  return {
+    title: `${race.name} ${race.year}`,
+    description: `Results of the ${race.year} ${race.name}, its fastest laps and the championship after it, and its replay as live timing.`
+  };
+};
+
+const RaceClassification = async ({ params }: { params: Params }) => {
+  const result = await resultFrom(params);
+  return result ? <Classification classification={result} /> : null;
+};
+
+export default function RacePage({ params }: PageProps<'/races/[year]/[slug]'>) {
+  return (
+    <RaceTabPanel>
+      <ResultsErrorBoundary heading="Classification" hideHeading>
+        <Suspense fallback={<ClassificationSkeleton />}>
+          <RaceClassification params={params} />
+        </Suspense>
+      </ResultsErrorBoundary>
+    </RaceTabPanel>
+  );
+}

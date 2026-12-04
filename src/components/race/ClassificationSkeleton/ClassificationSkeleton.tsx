@@ -2,7 +2,6 @@ import { Skeleton } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { CELL, CODE, DRIVER, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { ClassificationHead } from '../ClassificationHead';
-import { SECTION_HEADING } from '../constants';
 
 // A full grid
 const ROWS = 20;
@@ -15,8 +14,8 @@ const LINE = 'h-lh';
  * cells, with a placeholder in each cell sized like its content.
  */
 export const ClassificationSkeleton = () => (
-  <section aria-busy="true" className="flex flex-col gap-5">
-    <h2 className={SECTION_HEADING}>Classification</h2>
+  <section aria-busy="true">
+    <h2 className="sr-only">Classification</h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <table aria-hidden="true" className={TABLE}>
         <ClassificationHead />
