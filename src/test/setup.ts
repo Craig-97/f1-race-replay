@@ -13,6 +13,18 @@ globalThis.ResizeObserver ??= class {
   disconnect = vi.fn();
 };
 
+// Nor an IntersectionObserver: nothing scrolls into view unless a test mocks `inView`
+globalThis.IntersectionObserver ??= class {
+  root = null;
+  rootMargin = '';
+  scrollMargin = '';
+  thresholds = [];
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords = () => [];
+};
+
 afterEach(() => {
   cleanup();
 });

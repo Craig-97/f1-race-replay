@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { motion } from 'motion/react';
-import { INDICATOR_SPRING } from '~/constants';
+import { INDICATOR_SPRING, INSTANT } from '~/constants';
 import { cn } from '~/lib/cn';
 
 export interface SegmentedOption<T extends string = string> {
@@ -19,6 +19,8 @@ type SegmentedControlProps<T extends string> = Labelled & {
   options: SegmentedOption<T>[];
   // Stretch to fill the width, with equal segments
   fullWidth?: boolean;
+  // Put the pill on a changed value without sliding: for a change nobody should see happen
+  instant?: boolean;
   className?: string;
 };
 
@@ -31,6 +33,7 @@ export const SegmentedControl = <T extends string>({
   onValueChange,
   options,
   fullWidth = false,
+  instant = false,
   className,
   ...aria
 }: SegmentedControlProps<T>) => {
@@ -68,7 +71,7 @@ export const SegmentedControl = <T extends string>({
             {checked ? (
               <motion.span
                 layoutId={`${id}-pill`}
-                transition={INDICATOR_SPRING}
+                transition={instant ? INSTANT : INDICATOR_SPRING}
                 aria-hidden="true"
                 className="absolute inset-0 rounded-md bg-text"
               />

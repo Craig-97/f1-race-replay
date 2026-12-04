@@ -59,6 +59,9 @@ export interface ClassificationRow {
   gapToLeader: number | { laps: number } | null;
 }
 
+/* Which side of a race the championship tables show: as they stood going in, or coming out */
+export type StandingsView = 'before' | 'after';
+
 /* A championship standing after a race, and before the weekend */
 export interface StandingChange {
   /* After the race; null only if OpenF1 has none */
@@ -80,8 +83,6 @@ export interface DriverStandingRow extends StandingChange {
   surname: string;
   team: string;
   teamColour: string;
-  /* false for a driver in the standings who didn't take part this weekend */
-  raced: boolean;
 }
 
 export interface TeamStandingRow extends StandingChange {

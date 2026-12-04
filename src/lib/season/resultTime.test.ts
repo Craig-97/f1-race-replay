@@ -1,4 +1,5 @@
 import {
+  byPreviousPosition,
   formatGap,
   formatLapGap,
   formatLapTime,
@@ -152,5 +153,17 @@ describe('resultTime', () => {
 
   it('shows a dash when OpenF1 has no figure', () => {
     expect(resultTime(row({ gapToLeader: null }))).toBe('—');
+  });
+});
+
+describe('byPreviousPosition', () => {
+  it('orders by the place before the weekend, those without one last and as they came', () => {
+    const rows = [
+      { id: 'a', previousPosition: 2 },
+      { id: 'b', previousPosition: null },
+      { id: 'c', previousPosition: 1 },
+      { id: 'd', previousPosition: null }
+    ];
+    expect(rows.toSorted(byPreviousPosition).map(row => row.id)).toEqual(['c', 'a', 'b', 'd']);
   });
 });

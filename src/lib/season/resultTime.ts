@@ -55,6 +55,16 @@ export const standingChange = ({
   return { kind: 'down', places: position - previousPosition };
 };
 
+/*
+ * Sorts championship rows into their order before the weekend. Those with no earlier standing go
+ * last, keeping the order they came in.
+ */
+export const byPreviousPosition = (
+  a: Pick<StandingChange, 'previousPosition'>,
+  b: Pick<StandingChange, 'previousPosition'>
+) =>
+  (a.previousPosition ?? Number.MAX_SAFE_INTEGER) - (b.previousPosition ?? Number.MAX_SAFE_INTEGER);
+
 /* 12.594 → "+12.594s"; { laps: 1 } → "+1 Lap" */
 export const formatGap = (gap: number | { laps: number }) => {
   if (typeof gap === 'number') return `+${gap.toFixed(3)}s`;

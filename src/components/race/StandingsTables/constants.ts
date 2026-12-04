@@ -1,5 +1,12 @@
 /* The Championship tab's layout, shared with its skeleton */
 
+/*
+ * The line about the comparison, wrapping, with Before / After at its natural width. As tall as
+ * the toggle, or on a phone as the longest line (three, on a sprint weekend), whatever is in it,
+ * so the tables don't move when the skeleton gives way.
+ */
+export const STANDINGS_CONTROLS = 'flex min-h-15 items-center gap-4 sm:min-h-11.5';
+export const STANDINGS_LINE = 'min-w-0 flex-1 text-sm';
 // Side by side from lg, drivers the wider; one at a time below
 export const STANDINGS_GRID = 'grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start';
 export const STANDINGS_PANEL = 'flex min-w-0 flex-col gap-4';

@@ -15,7 +15,6 @@ export const makeDriverStanding = (
   surname: 'Verstappen',
   team: 'Red Bull Racing',
   teamColour: '#4781D7',
-  raced: true,
   ...overrides
 });
 
@@ -30,7 +29,7 @@ const makeTeamStanding = (overrides: Partial<TeamStandingRow>): TeamStandingRow 
   ...overrides
 });
 
-/* A sprint weekend: places gained and lost, no change, a new driver and an absent one */
+/* A sprint weekend: places gained and lost, no change, a new driver and one with no position */
 export const sampleStandings: RaceStandings = {
   round: 21,
   previousRound: 20,
@@ -76,8 +75,7 @@ export const sampleStandings: RaceStandings = {
       driverNumber: 2,
       code: 'SAR',
       name: 'Logan Sargeant',
-      surname: 'Sargeant',
-      raced: false
+      surname: 'Sargeant'
     })
   ],
   teams: [

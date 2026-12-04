@@ -125,7 +125,7 @@ export const buildDriverStandings = ({
       const result = classified.get(driverNumber);
       if (result) {
         const { code, name, surname, team, teamColour } = result;
-        return { ...change, driverNumber, code, name, surname, team, teamColour, raced: true };
+        return { ...change, driverNumber, code, name, surname, team, teamColour };
       }
       const driver = absent.get(driverNumber);
       const name = driver ? driverName(driver.fullName) : `Car ${driverNumber}`;
@@ -136,8 +136,7 @@ export const buildDriverStandings = ({
         name,
         surname: driver ? driverSurname(driver) : name,
         team: driver?.teamName ?? '',
-        teamColour: driver?.teamColour ?? FALLBACK_TEAM_COLOUR,
-        raced: false
+        teamColour: driver?.teamColour ?? FALLBACK_TEAM_COLOUR
       };
     }) ?? null
   );

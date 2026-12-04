@@ -4,7 +4,9 @@ import { CELL, CODE, DRIVER, TABLE } from '../Classification/constants';
 import { SECTION_HEADING } from '../constants';
 import { StandingsHead } from '../StandingsHead';
 import {
+  STANDINGS_CONTROLS,
   STANDINGS_GRID,
+  STANDINGS_LINE,
   STANDINGS_PANEL,
   STANDINGS_PANEL_HEADING,
   STANDINGS_SWITCH
@@ -21,15 +23,19 @@ const LINE = 'h-lh';
 
 /*
  * The Championship tab's layout while the standings stream in: the switch below lg, the line
- * about the comparison, and the real tables with a placeholder in each cell.
+ * about the comparison beside Before / After, and the real tables with a placeholder in each cell.
  */
 export const ChampionshipSkeleton = () => (
   <section aria-busy="true" className="flex flex-col gap-5">
     <h2 className="sr-only">Championship</h2>
     {/* The switch's height: its segments, padding and border */}
     <Skeleton className={cn('h-11.5 w-full rounded-lg', STANDINGS_SWITCH)} />
-    <div className="text-sm">
-      <Skeleton className={cn(LINE, 'w-64')} />
+    <div className={STANDINGS_CONTROLS}>
+      <div className={STANDINGS_LINE}>
+        <Skeleton className={cn(LINE, 'w-full max-w-64')} />
+      </div>
+      {/* Before / After: as tall as the switch, and its two segments wide */}
+      <Skeleton className="h-11.5 w-40 shrink-0 rounded-lg" />
     </div>
     <div className={STANDINGS_GRID}>
       {PANELS.map(panel => (
@@ -37,7 +43,7 @@ export const ChampionshipSkeleton = () => (
           <h3 className={cn(SECTION_HEADING, STANDINGS_PANEL_HEADING)}>{panel.title}</h3>
           <div className="overflow-hidden rounded-xl border border-line bg-panel">
             <table aria-hidden="true" className={TABLE}>
-              <StandingsHead nameLabel={panel.nameLabel} showChange />
+              <StandingsHead nameLabel={panel.nameLabel} showComparison />
               <tbody>
                 {Array.from({ length: panel.rows }, (_, index) => (
                   <tr key={index} className="border-b border-line last:border-0">

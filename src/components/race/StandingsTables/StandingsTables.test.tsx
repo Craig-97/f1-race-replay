@@ -1,8 +1,20 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RaceStandings } from '~/lib/season';
 import { StandingsTables } from './StandingsTables';
 import { sampleStandings } from '~/test/standings';
+
+const motionState = vi.hoisted(() => ({ reduce: true, see: (): void => undefined }));
+
+vi.mock('motion/react', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  // Reduced motion keeps the autoplay out of the way unless a test is about it
+  useReducedMotion: () => motionState.reduce,
+  inView: (_: Element, onSeen: () => void) => {
+    motionState.see = onSeen;
+    return () => undefined;
+  }
+}));
 
 const renderTables = (overrides: Partial<RaceStandings> = {}) =>
   render(
@@ -12,10 +24,20 @@ const renderTables = (overrides: Partial<RaceStandings> = {}) =>
     />
   );
 
-const drivers = () =>
-  screen.getByRole('table', { name: 'Drivers’ championship after the São Paulo Grand Prix' });
-const teams = () =>
-  screen.getByRole('table', { name: 'Constructors’ championship after the São Paulo Grand Prix' });
+const drivers = (when = 'after') =>
+  screen.getByRole('table', { name: `Drivers’ championship ${when} the São Paulo Grand Prix` });
+const teams = (when = 'after') =>
+  screen.getByRole('table', {
+    name: `Constructors’ championship ${when} the São Paulo Grand Prix`
+  });
+
+// The drivers' codes, in row order
+const order = (table: HTMLElement) =>
+  within(table)
+    .getAllByRole('rowheader')
+    .map(header => header.textContent!.slice(0, 3));
+
+const view = (name: 'Before' | 'After') => screen.getByRole('radio', { name });
 
 const headers = (table: HTMLElement) =>
   within(table)
@@ -31,6 +53,15 @@ const cells = (name: RegExp) =>
 const NOTE = 'Standings for this race aren’t available yet.';
 
 describe('StandingsTables', () => {
+  beforeEach(() => {
+    motionState.reduce = true;
+    motionState.see = () => undefined;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('has both championships with the columns from the spec', () => {
     renderTables();
     expect(screen.getByRole('heading', { level: 2, name: 'Championship' })).toHaveClass('sr-only');
@@ -49,13 +80,11 @@ describe('StandingsTables', () => {
     expect(cells(/Ferrari/)).toEqual(['2', '1Up 1 place', 'Ferrari', '–', '557']);
   });
 
-  it('tags only a driver who isn’t in the race, and shows "–" for a missing position', () => {
+  it('shows "–" for a missing position', () => {
     renderTables();
-    expect(screen.getAllByText('Not in the race')).toHaveLength(1);
     const [position, , name] = cells(/^SAR/);
     expect(position).toBe('–');
     expect(name).toContain('Logan Sargeant');
-    expect(name).toContain('Not in the race');
   });
 
   it.each([
@@ -66,12 +95,67 @@ describe('StandingsTables', () => {
     expect(screen.getByText(line)).toBeInTheDocument();
   });
 
-  it('has no change column when there is nothing to compare with', () => {
+  it('has no toggle, change or +Pts columns when there is nothing to compare with', () => {
+    motionState.reduce = false;
     renderTables({ round: 1, previousRound: null, includesSprint: true });
     expect(screen.getByText('After round 1')).toBeInTheDocument();
-    expect(headers(drivers())).toEqual(['Pos', 'Driver', '+Pts', 'PtsPoints']);
-    expect(headers(teams())).toEqual(['Pos', 'Team', '+Pts', 'PtsPoints']);
-    expect(cells(/^GAS/)).toHaveLength(4);
+    expect(headers(drivers())).toEqual(['Pos', 'Driver', 'PtsPoints']);
+    expect(headers(teams())).toEqual(['Pos', 'Team', 'PtsPoints']);
+    expect(cells(/^GAS/)).toHaveLength(3);
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Standings before or after this race' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the order, positions and points from before the race, and back', async () => {
+    renderTables({
+      drivers: sampleStandings.drivers!.map(driver => ({
+        ...driver,
+        previousPoints: driver.previousPosition === null ? null : 100 - driver.previousPosition
+      }))
+    });
+    expect(view('After')).toBeChecked();
+    expect(order(drivers())).toEqual(['VER', 'GAS', 'OCO', 'BEA', 'SAR']);
+
+    await userEvent.click(view('Before'));
+    // No earlier standing goes last, with no position
+    expect(order(drivers('before'))).toEqual(['VER', 'OCO', 'GAS', 'SAR', 'BEA']);
+    expect(cells(/^GAS/)).toEqual(['4', expect.any(String), expect.any(String), '+17', '96']);
+    expect(cells(/^BEA/)).toEqual(['–', 'New', expect.any(String), '–', '0']);
+    expect(teams('before')).toBeInTheDocument();
+    // What the weekend changed is hidden, from screen readers too
+    for (const text of ['+17', 'Up 2 places']) {
+      const gain = screen.getByText(text).closest('[aria-hidden="true"]');
+      await waitFor(() => expect(gain).toHaveStyle({ opacity: '0' }));
+    }
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(view('After')).toBeChecked();
+    expect(order(drivers())).toEqual(['VER', 'GAS', 'OCO', 'BEA', 'SAR']);
+    expect(screen.getByText('+17')).toHaveAttribute('aria-hidden', 'false');
+    await waitFor(() => expect(screen.getByText('+17')).toHaveStyle({ opacity: '1' }));
+  });
+
+  it('raises only the rows that gained places, over the ones they overtake', () => {
+    renderTables();
+    const row = (name: RegExp) => screen.getByRole('rowheader', { name }).closest('tr');
+    expect(row(/^GAS/)).toHaveClass('relative', 'z-10', 'bg-row');
+    expect(row(/Ferrari/)).toHaveClass('z-10');
+    for (const name of [/^VER/, /^OCO/, /^BEA/]) expect(row(name)).not.toHaveClass('z-10');
+  });
+
+  it('opens on Before with motion allowed, and plays After once the tables are seen', () => {
+    motionState.reduce = false;
+    vi.useFakeTimers();
+    renderTables();
+    expect(view('Before')).toBeChecked();
+    expect(screen.getByText('+17')).toHaveAttribute('aria-hidden', 'true');
+
+    act(() => motionState.see());
+    act(() => vi.advanceTimersByTime(400));
+    expect(view('After')).toBeChecked();
+    expect(drivers()).toBeInTheDocument();
+    expect(screen.getByText('+17')).toHaveAttribute('aria-hidden', 'false');
   });
 
   // CSS only: from lg both panels show and the switch is hidden

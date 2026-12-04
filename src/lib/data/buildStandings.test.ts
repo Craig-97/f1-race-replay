@@ -82,8 +82,7 @@ describe('buildDriverStandings', () => {
       name: 'Pierre Gasly',
       surname: 'Gasly',
       team: 'Alpine',
-      teamColour: '#000000',
-      raced: true
+      teamColour: '#000000'
     });
   });
 
@@ -95,8 +94,7 @@ describe('buildDriverStandings', () => {
       name: 'Daniel Ricciardo',
       surname: 'Ricciardo',
       team: 'RB',
-      teamColour: '#6692FF',
-      raced: false
+      teamColour: '#6692FF'
     });
     // Session 9673 (meeting 1233) has a greater key than his last race, 9582 (meeting 1243)
     const renamed = absentDrivers.map(driver =>
@@ -116,8 +114,7 @@ describe('buildDriverStandings', () => {
       name: 'Car 2',
       surname: 'Car 2',
       team: '',
-      teamColour: FALLBACK_TEAM_COLOUR,
-      raced: false
+      teamColour: FALLBACK_TEAM_COLOUR
     });
   });
 

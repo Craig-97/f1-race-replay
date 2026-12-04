@@ -49,6 +49,17 @@ export const FLASH_SECONDS = 1.1;
 /* The championship panel just picked in the Drivers / Constructors switch fading in */
 export const STANDINGS_PANEL_FADE = { duration: 0.15, ease: 'easeOut' } as const;
 
+/* Championship rows sliding between their places before and after a race: slow enough to read */
+export const STANDINGS_REORDER_SPRING = {
+  type: 'spring',
+  bounce: 0.2,
+  visualDuration: 0.6
+} satisfies Transition;
+
+/* What a weekend changed in the championship fading in as the rows settle, and out again at once */
+export const STANDINGS_GAIN_FADE_IN = { duration: 0.2, ease: 'easeOut', delay: 0.45 } as const;
+export const STANDINGS_GAIN_FADE_OUT = { duration: 0.15, ease: 'easeOut' } as const;
+
 /* Switching with no animation, for reduced motion */
 export const INSTANT = { duration: 0 } as const;
 
