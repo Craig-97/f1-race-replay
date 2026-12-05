@@ -1,25 +1,35 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dropIntro, introStore } from '~/state/intro';
 import { SkipIntroButton } from './SkipIntroButton';
 
 describe('SkipIntroButton', () => {
-  afterEach(() => {
-    delete document.documentElement.dataset.intro;
+  beforeEach(() => {
+    introStore.setState(introStore.getInitialState());
   });
 
   it('ends the intro and goes away', async () => {
-    document.documentElement.dataset.intro = 'play';
     render(<SkipIntroButton />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Skip intro' }));
 
-    expect(document.documentElement.dataset.intro).toBe('done');
+    expect(introStore.getState().phase).toBe('done');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('is only displayed by the intro’s CSS', () => {
+  it('isn’t there without an intro', () => {
+    dropIntro();
+
     render(<SkipIntroButton />);
 
-    expect(screen.getByRole('button').closest('.intro-only')).not.toBeNull();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('is displayed and put away by the intro’s CSS', () => {
+    render(<SkipIntroButton />);
+
+    const button = screen.getByRole('button');
+    expect(button.closest('.intro-only')).not.toBeNull();
+    expect(button.closest('.intro-skip')).not.toBeNull();
   });
 });

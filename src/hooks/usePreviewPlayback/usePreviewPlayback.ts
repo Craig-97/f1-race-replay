@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { animate, inView, useMotionValueEvent, useReducedMotion } from 'motion/react';
 import { INSTANT } from '~/constants';
 import { useReplayStoreApi } from '~/state/replay';
-import { IntroPhase } from '../useIntroPhase';
 import {
   IN_VIEW_AMOUNT,
   LOOP_FADE_IN,
@@ -29,7 +28,7 @@ interface Options {
   /* The visitor's choice from the pause button; null until they make one */
   paused: boolean | null;
   /* The lights-out intro, from `useIntroPhase` */
-  intro: { phase: IntroPhase; lightsOut: boolean };
+  intro: { playing: boolean; lightsOut: boolean };
 }
 
 /*
@@ -56,7 +55,7 @@ export const usePreviewPlayback = ({ paused: choice, intro }: Options) => {
   const [openedStill] = useState(() => reduceMotion === true);
   // The server can't know, so its HTML (and hydration) always shows the preview as not paused
   const paused = choice ?? (hydrated && openedStill);
-  const holding = intro.phase === 'play' && !intro.lightsOut;
+  const holding = intro.playing && !intro.lightsOut;
   const held = useRef(false);
   const running = !paused && onScreen && tabVisible && !holding && !looping;
 

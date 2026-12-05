@@ -2,7 +2,6 @@ import { Activity, useEffect } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { decodeTimeline, openingLapExcerpt, towerAt } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
-import { IntroPhase } from '../useIntroPhase';
 import { useReplayClock } from '../useReplayClock';
 import { usePreviewPlayback } from './usePreviewPlayback';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
@@ -50,11 +49,11 @@ vi.mock('motion/react', async importOriginal => ({
 
 let store: ReplayStore;
 
-const NO_INTRO = { phase: 'none', lightsOut: false } as const;
+const NO_INTRO = { playing: false, lightsOut: false };
 
 interface PreviewProps {
   paused: boolean | null;
-  intro?: { phase: IntroPhase; lightsOut: boolean };
+  intro?: { playing: boolean; lightsOut: boolean };
 }
 
 const Preview = ({ paused, intro = NO_INTRO }: PreviewProps) => {
@@ -233,28 +232,28 @@ describe('usePreviewPlayback', () => {
   });
 
   it('waits on the grid for the intro’s lights, then starts from lights out', async () => {
-    const view = render(tree({ intro: { phase: 'play', lightsOut: false } }));
+    const view = render(tree({ intro: { playing: true, lightsOut: false } }));
     see();
     await advance(1500);
 
     expect(playing()).toBe(false);
     expect(time()).toBe(0);
 
-    view.rerender(tree({ intro: { phase: 'play', lightsOut: true } }));
+    view.rerender(tree({ intro: { playing: true, lightsOut: true } }));
     expect(time()).toBeCloseTo(timeline.lightsOut, 0);
     await advance(1000);
     expect(time()).toBeCloseTo(timeline.lightsOut + 5, 0);
 
     // The gantry leaving afterwards doesn't send the cars back
-    view.rerender(tree({ intro: { phase: 'done', lightsOut: true } }));
+    view.rerender(tree({ intro: { playing: false, lightsOut: true } }));
     expect(time()).toBeCloseTo(timeline.lightsOut + 5, 0);
   });
 
   it('starts from lights out when the intro is skipped', async () => {
-    const view = render(tree({ intro: { phase: 'play', lightsOut: false } }));
+    const view = render(tree({ intro: { playing: true, lightsOut: false } }));
     see();
 
-    view.rerender(tree({ intro: { phase: 'done', lightsOut: false } }));
+    view.rerender(tree({ intro: { playing: false, lightsOut: false } }));
 
     expect(time()).toBe(timeline.lightsOut);
     await advance(1000);
@@ -262,7 +261,7 @@ describe('usePreviewPlayback', () => {
   });
 
   it('starts from the top of the excerpt on a page whose intro is already over', async () => {
-    render(tree({ intro: { phase: 'done', lightsOut: false } }));
+    render(tree({ intro: { playing: false, lightsOut: false } }));
     see();
 
     expect(time()).toBe(0);

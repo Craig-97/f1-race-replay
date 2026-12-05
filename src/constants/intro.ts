@@ -1,7 +1,4 @@
-/* The landing page's lights-out intro: the names its script, CSS (`motion.css`) and hook share */
-
-/* `sessionStorage`: set once the intro has played in this tab */
-export const INTRO_STORAGE_KEY = 'intro-played';
+/* The landing page's lights-out intro: the names its CSS (`motion.css`) and components share */
 
 /* CSS animations that end at lights out, and when the gantry has left */
 export const INTRO_LIGHTS_OUT_ANIMATION = 'intro-lights-out';

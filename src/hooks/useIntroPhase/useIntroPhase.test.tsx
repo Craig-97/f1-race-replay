@@ -1,9 +1,17 @@
-import { Activity, StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PREVIEW_PAUSE_ID, SKIP_INTRO_ATTRIBUTE } from '~/constants';
+import { dropIntro, introStore } from '~/state/intro';
 import { useIntroPhase } from './useIntroPhase';
+
+const motionState = vi.hoisted(() => ({ reduce: false }));
+
+vi.mock('motion/react', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useReducedMotion: () => motionState.reduce
+}));
 
 const fakeAnimation = (animationName: string) => {
   let finish: () => void = () => undefined;
@@ -19,10 +27,10 @@ let lights: ReturnType<typeof fakeAnimation>;
 let exit: ReturnType<typeof fakeAnimation>;
 
 const Intro = () => {
-  const { phase, lightsOut, skip } = useIntroPhase();
+  const { phase, playing, lightsOut, skip } = useIntroPhase();
   return (
     <>
-      <p>{`${phase} ${lightsOut ? 'out' : 'on'}`}</p>
+      <p>{`${phase} ${playing ? 'playing' : 'still'} ${lightsOut ? 'out' : 'on'}`}</p>
       <button onClick={skip} {...{ [SKIP_INTRO_ATTRIBUTE]: true }}>
         Skip
       </button>
@@ -31,15 +39,9 @@ const Intro = () => {
   );
 };
 
-const page = (hidden = false) => (
-  <Activity mode={hidden ? 'hidden' : 'visible'}>
-    <Intro />
-  </Activity>
-);
-
-const attribute = () => document.documentElement.dataset.intro;
+const phase = () => introStore.getState().phase;
 const shows = (text: string) => expect(screen.getByText(text)).toBeInTheDocument();
-/* Lets the animation promises, the effects' microtask and the attribute observer run */
+/* Lets the animation promises and the effects after them run */
 const settle = (change: () => void = () => undefined) =>
   act(async () => {
     change();
@@ -48,49 +50,47 @@ const settle = (change: () => void = () => undefined) =>
 
 describe('useIntroPhase', () => {
   beforeEach(() => {
+    motionState.reduce = false;
+    introStore.setState(introStore.getInitialState());
     lights = fakeAnimation('intro-lights-out');
     exit = fakeAnimation('intro-gantry-out');
     document.getAnimations = () => [lights, exit] as unknown as Animation[];
-    document.documentElement.dataset.intro = 'play';
   });
 
   afterEach(() => {
-    delete document.documentElement.dataset.intro;
     Reflect.deleteProperty(document, 'getAnimations');
     document.body.innerHTML = '';
   });
 
-  it('is none without an intro', async () => {
-    delete document.documentElement.dataset.intro;
-
+  it('is playing from the first render of a loaded page', async () => {
     render(<Intro />);
     await settle();
 
-    shows('none on');
+    shows('play playing on');
   });
 
-  it('is none on the server and while hydrating, then follows the attribute', async () => {
+  it('hydrates as playing even when there is no intro any more, then catches up', async () => {
     const container = document.body.appendChild(document.createElement('div'));
     container.innerHTML = renderToString(<Intro />);
-    expect(container).toHaveTextContent('none on');
+    expect(container).toHaveTextContent('play playing on');
+    dropIntro();
+    const recovered = vi.fn();
 
-    render(<Intro />, { container, hydrate: true });
+    render(<Intro />, { container, hydrate: true, onRecoverableError: recovered });
     await settle();
 
-    shows('play on');
+    shows('none still on');
+    expect(recovered).not.toHaveBeenCalled();
   });
 
   it('reports lights out, then is done when the gantry has left', async () => {
     render(<Intro />);
-    await settle();
-    shows('play on');
 
     await settle(lights.finish);
-    shows('play out');
+    shows('play playing out');
 
     await settle(exit.finish);
-    shows('done out');
-    expect(attribute()).toBe('done');
+    shows('done still out');
   });
 
   it('catches up when both animations had finished before it mounted', async () => {
@@ -100,8 +100,7 @@ describe('useIntroPhase', () => {
     render(<Intro />);
     await settle();
 
-    expect(attribute()).toBe('done');
-    shows('done out');
+    shows('done still out');
   });
 
   it('counts a cancelled animation as finished', async () => {
@@ -109,7 +108,7 @@ describe('useIntroPhase', () => {
 
     await settle(lights.cancel);
 
-    shows('play out');
+    shows('play playing out');
   });
 
   it('keeps playing through React’s development double-run of effects', async () => {
@@ -120,7 +119,27 @@ describe('useIntroPhase', () => {
     );
     await settle();
 
-    expect(attribute()).toBe('play');
+    expect(phase()).toBe('play');
+  });
+
+  it('never plays with reduced motion, and drops the intro', async () => {
+    motionState.reduce = true;
+
+    render(<Intro />);
+    await settle();
+
+    shows('none still on');
+    expect(phase()).toBe('none');
+  });
+
+  it('stays without an intro once there is none', async () => {
+    dropIntro();
+
+    render(<Intro />);
+    await userEvent.keyboard('{Escape}');
+    await settle(exit.finish);
+
+    shows('none still on');
   });
 
   it('ends on skip and hands the skip button’s focus to the pause button', async () => {
@@ -128,7 +147,7 @@ describe('useIntroPhase', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Skip' }));
 
-    expect(attribute()).toBe('done');
+    expect(phase()).toBe('done');
     expect(screen.getByRole('button', { name: 'Pause' })).toHaveFocus();
   });
 
@@ -137,18 +156,7 @@ describe('useIntroPhase', () => {
 
     await userEvent.keyboard('{Escape}');
 
-    expect(attribute()).toBe('done');
+    expect(phase()).toBe('done');
     expect(document.body).toHaveFocus();
-  });
-
-  it('ends when its page is hidden, and is forgotten when it is shown again', async () => {
-    const view = render(page());
-
-    await settle(() => view.rerender(page(true)));
-    expect(attribute()).toBe('done');
-
-    await settle(() => view.rerender(page()));
-    expect(attribute()).toBeUndefined();
-    shows('none on');
   });
 });

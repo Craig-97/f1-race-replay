@@ -4,7 +4,7 @@ import { buttonVariants, Entrance, EntranceItem, PlayIcon } from '~/components/u
 import { ROUTES } from '~/constants';
 import { ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
-import { IntroScript } from '../IntroScript';
+import { IntroScope } from '../IntroScope';
 import { SkipIntroButton } from '../SkipIntroButton';
 import {
   DETAILS_CLASS,
@@ -35,8 +35,7 @@ export const LiveRaceHero = ({ race, excerpt }: LiveRaceHeroProps) => {
   const { winner, slug, name, year } = race;
 
   return (
-    <div className={WRAPPER_CLASS}>
-      <IntroScript />
+    <IntroScope className={WRAPPER_CLASS}>
       <section aria-labelledby="live-hero" className={SECTION_CLASS}>
         <TeamGlow colour={winner?.teamColour} />
         <div className={GRID_CLASS}>
@@ -90,6 +89,6 @@ export const LiveRaceHero = ({ race, excerpt }: LiveRaceHeroProps) => {
           </div>
         </div>
       </section>
-    </div>
+    </IntroScope>
   );
 };

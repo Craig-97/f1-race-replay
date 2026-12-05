@@ -1,6 +1,7 @@
+import { Suspense } from 'react';
 import { Metadata, Viewport } from 'next';
 import { Barlow_Semi_Condensed, Geist, Geist_Mono } from 'next/font/google';
-import { SiteFooter, SiteHeader } from '~/components/layout';
+import { IntroTracker, SiteFooter, SiteHeader } from '~/components/layout';
 import { MotionProvider, QueryProvider } from '~/components/providers';
 import { cn } from '~/lib/cn';
 import '~/styles/index.css';
@@ -30,10 +31,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      // The landing intro's script sets `data-intro` here before React hydrates
-      suppressHydrationWarning
       className={cn(barlow.variable, geistSans.variable, geistMono.variable, 'h-full antialiased')}>
       <body className="flex min-h-full flex-col">
+        {/* Its pathname isn't known while a page's shell is prerendered */}
+        <Suspense>
+          <IntroTracker />
+        </Suspense>
         <MotionProvider>
           <SiteHeader />
           <main id="main" className="flex flex-1 flex-col">

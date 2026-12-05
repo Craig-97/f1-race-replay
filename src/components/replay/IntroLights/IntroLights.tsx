@@ -20,7 +20,8 @@ const Lamp = () => (
 
 /*
  * The landing intro's start-light gantry over the top of the map. All CSS, so it plays from first
- * paint without waiting for hydration, and only while `<html data-intro="play">`. Decorative.
+ * paint without waiting for hydration, and only inside `data-intro="play"` (`IntroScope`).
+ * Decorative.
  */
 export const IntroLights = () => (
   <div aria-hidden="true" className="intro-only">
