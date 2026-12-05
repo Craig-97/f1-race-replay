@@ -113,11 +113,10 @@ hidden line on the stage says "Preview of the opening lap of the {year} {race na
 
 ### The intro (every full load of `/`)
 
-1. A tiny inline `<script>` at the top of `LiveRaceHero` (`IntroScript`, a Server Component) runs
-   before the hero paints. If `prefers-reduced-motion` is not `reduce`, it sets
-   `document.documentElement.dataset.intro = 'play'`. It uses no storage (Decision 22).
-   `<html>` gets `suppressHydrationWarning` in `src/app/layout.tsx`, since the script changes its
-   attributes before hydration.
+1. No inline script and no storage (Decisions 22 and 23). A small client store (`src/state/intro`:
+   `play | done | none`) drives `data-intro` on a wrapper round the hero (`IntroScope`). The server
+   and hydration always read `play`; it only changes in the browser. `IntroTracker`, mounted in
+   the root layout, drops the intro whenever the pathname isn't `/`.
 2. With `data-intro="play"`, CSS keyframes in `motion.css` run from first paint, without waiting
    for hydration (the convention for anything that plays on load):
    - The gantry (`IntroLights`, a new Server Component in `src/components/replay`, beside
@@ -141,10 +140,10 @@ hidden line on the stage says "Preview of the opening lap of the {year} {race na
    which removes the animations so everything is in its end state, and the preview starts from
    lights out. If focus was on `Skip intro`, it moves to the pause button.
 5. Every reload or full load plays it again. Arriving at `/` by an in-app link: no intro
-   (Decision 11), so the hero uses the normal CSS `entrance` and the cars start at hydration. If
-   the visitor leaves `/` mid-intro, the client sets `data-intro="done"` on hide, so the intro
-   never replays when `/` is shown again. Showing a hidden subtree restarts CSS animations, and
-   this stops that from replaying it.
+   (Decision 11), so the hero uses the normal CSS `entrance` and the cars start at hydration.
+   Leaving `/` mid-intro drops it, so it never replays when `/` is shown again. With reduced motion
+   there is no intro (a media query, plus `useReducedMotion` for the script side). If JavaScript
+   never runs, CSS still plays it and hides `Skip intro` at 3 s.
 6. **Silent:** there is no audio on `/`. Browsers block an `AudioContext` until a user gesture,
    and an unexpected sound on a landing page is bad UX. The full replay keeps its sounds.
 
@@ -153,7 +152,7 @@ hidden line on the stage says "Preview of the opening lap of the {year} {race na
 When `getOpeningLap` returns `null` (no finished race, the timeline is incomplete, OpenF1 failed,
 or the build was too slow), `/` renders exactly what master renders today: `SeasonCalendar` with
 the `<h1>{year} Season</h1>` heading and `LatestRaceHero` in its `hero` slot (or no hero before
-any race has finished). There is no intro script on that path.
+any race has finished). There is no intro on that path.
 
 ### Card-to-race-page morph
 
@@ -187,7 +186,7 @@ All springs come from `~/constants/motion`, and CSS easings from `motion.css`. O
 `opacity` animate, apart from the existing `pathLength` outline draw and the view transition's own
 group geometry.
 
-**Intro (CSS, from first paint, gated by `:root[data-intro='play']`).** Times are from first paint:
+**Intro (CSS, from first paint, gated by `[data-intro='play']`).** Times are from first paint:
 
 | What                   | From → to                                                                            | When             | Curve                                                                                                                             |
 | ---------------------- | ------------------------------------------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -201,8 +200,8 @@ group geometry.
 
 It is over by 2.8 s. When the intro doesn't play, the headline uses the normal `entrance-item`
 rise and the streak is static. Interrupting it (Skip, Escape, leaving the route) sets
-`data-intro="done"`, which jumps everything to the end state. Reduced motion: the script never
-sets `play`, and a `prefers-reduced-motion: reduce` media query also turns these utilities off.
+`data-intro="done"`, which jumps everything to the end state. Reduced motion: a
+`prefers-reduced-motion: reduce` media query turns these utilities off.
 
 **Preview.**
 
@@ -305,9 +304,9 @@ headingLevel={2} />` when there is an excerpt, else today's tree.
   about 11 KB gzipped of inline flight data to the HTML.
 
 **Client components:** `ReplayPreview` (owns the `ReplayStoreProvider` and the store made from
-`decodeTimeline(excerpt)`), `PreviewTower`, `PreviewPauseButton`, `SkipIntroButton`, plus the
+`decodeTimeline(excerpt)`), `PreviewTower`, `PreviewPauseButton`, `SkipIntroButton`, `IntroScope`, plus the
 reused `TrackMap`, `CarMarker`, `TrackStatusTint`, `LapCounter` and `RaceClock`. `LiveRaceHero`,
-`IntroScript` and `IntroLights` are Server Components. The preview store is created per mount
+`IntroLights` are Server Components. The preview store is created per mount
 (never at module level). On the server it renders the grid frame, so the HTML shows the cars on
 the grid before hydration.
 
@@ -320,10 +319,11 @@ the grid before hydration.
   reduced motion, and resets the stage opacity on show. `useReplayClock` is mounted unchanged
   beside it. `useStartSounds`, `useReplayShortcuts` and `useResetReplayOnHide` are not mounted in
   the preview.
-- `useIntroPhase()` in `src/hooks/useIntroPhase`: `'none' | 'play' | 'done'` from
-  `<html data-intro>`, with `useSyncExternalStore` (a `MutationObserver` subscription; the server
-  snapshot is `'none'`). It also resolves when lights out has passed (by the CSS animation's
-  `finished`), and handles `Escape` and the skip while playing.
+- `useIntroPhase()` in `src/hooks/useIntroPhase`: reads the intro store, resolves when lights out
+  has passed (by the CSS animation's `finished`), and handles `Escape` and the skip while
+  playing.
+- `useIntroTracker()` and `useTopLanding()`: drop the intro away from `/`, and land a card click
+  at the top of the race page.
 
 **Race page (`src/app/races/[year]/[slug]/(result)/layout.tsx` and `(result)/page.tsx`):**
 `RacePodium`, `Tabs` and `RaceClassification` each `await navigation()` (from `next/cache`) before
@@ -362,12 +362,10 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
    `SeasonCalendar` (default 1). Wire `src/app/page.tsx` for both paths. Test that the fallback
    renders today's tree and the hero path renders `h1` "Rewatch every Grand Prix" with
    `h2 "{year} Season"`. Layout at 375 / 768 / 1024 / 1440.
-5. **Lights-out intro** (app). Add `IntroScript` and `SkipIntroButton` in `src/components/home`,
-   `IntroLights` in `src/components/replay` (exported from the barrel), and `useIntroPhase`. Add
-   the keyframes, utilities and `--ease-lamp` to `src/styles/motion.css`, and
-   `suppressHydrationWarning` on `<html>` in `src/app/layout.tsx`. Sync the preview start to
-   lights out. Tests for `useIntroPhase` (play → done on the gantry's end, on Skip, on Escape, on
-   hide; `finished` already settled at mount).
+5. **Lights-out intro** (app). Add `IntroScope` and `SkipIntroButton` in `src/components/home`,
+   `IntroLights` in `src/components/replay`, `IntroTracker` in `src/components/layout`, the intro
+   store and `useIntroPhase`. Add the keyframes, utilities and `--ease-lamp` to
+   `src/styles/motion.css`. Sync the preview start to lights out.
 6. **Card-to-race morph** (app). Add the `transitionName` prop on `CircuitOutline` (the
    `ViewTransition` wrapper, the aspect-ratio box and the `onShare` drawn-on-arrival behaviour).
    Use it in `RaceCard` and `RaceHero`. Add the intent prefetch upgrade and
@@ -567,3 +565,7 @@ Settled while planning (not user calls):
   lights anyway. The replay keeps its sounds.
 - The link label is "Watch full replay", as the user worded it, to set it apart from the preview.
   The replay page and race page keep "Watch replay".
+
+23. No injected script for the intro (no `dangerouslySetInnerHTML`): it is rendered playing by the
+    server and gated by CSS. As a result it also plays when JavaScript is blocked, and `Escape`
+    pressed before hydration is ignored.
