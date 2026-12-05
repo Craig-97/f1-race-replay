@@ -99,6 +99,59 @@ describe('removePositionGlitches edge cases', () => {
     expect(removePositionGlitches(reported, { ...options, progress: {} }).events).toEqual(reported);
   });
 
+  /*
+   * Ten cars 8 m apart on the grid, lights out at 10 s, all at 50 m/s; car 10 also gains the
+   * metres in `gain` over the first seconds (8 m passes a car, 32 m four)
+   */
+  const startWith = (gain: number[]): GlitchOptions => ({
+    ...options,
+    progress: Object.fromEntries(
+      carsUpTo(10).map(car => [
+        car,
+        Array.from(
+          { length: 121 },
+          (_, second) =>
+            100 -
+            8 * (car - 1) +
+            Math.max(second - 10, 0) * 50 +
+            (car === 10 ? gain[Math.min(Math.max(second - 10, 0), gain.length - 1)] : 0)
+        )
+      ])
+    )
+  });
+  const startGrid = carsUpTo(10).map((car): Events[number] => [0, car, car]);
+
+  it('keeps a big gain at the start while the car’s location catches up', () => {
+    // Car 10's timing has it P6 at 10.8 s, but its once-a-second location only passes cars 9
+    // to 6 by 13 s; at 13.2 s it's reported P5, which the location (P6 then) agrees with, all
+    // within 3 s of the jump
+    const reported: Events = [
+      ...startGrid,
+      ...to([1, 2, 3, 4, 5, 10, 6, 7, 8, 9], 108).slice(5),
+      [132, 10, 5],
+      [132, 5, 6]
+    ];
+
+    expect(removePositionGlitches(reported, startWith([0, 0, 12, 36, 48]))).toEqual({
+      events: reported,
+      glitches: []
+    });
+  });
+
+  it('drops a false gain at the start that drifts back while the location moves a place', () => {
+    // As 2026 Qatar's HAM: reported P10 > P7, then P8 at 13.2 s, while the location only
+    // passes car 9
+    const reported: Events = [
+      ...startGrid,
+      ...to([1, 2, 3, 4, 5, 6, 10, 7, 8, 9], 108).slice(6),
+      [132, 10, 8],
+      [132, 7, 7]
+    ];
+    const { glitches } = removePositionGlitches(reported, startWith([0, 0, 12]));
+
+    expect(glitches).toEqual([{ driver: 10, from: 108, to: 132, reported: [7], located: 10 }]);
+  });
+
   it('keeps one car per place and the final order through random bursts, stops and pit stops', () => {
     // A fixed-seed generator, so a failure repeats
     let seed = 7;

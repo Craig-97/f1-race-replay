@@ -16,6 +16,12 @@ type PositionEvent = ReplayTimeline['positions'][number];
  */
 const MIN_PLACES = 3;
 const MAX_GLITCH_TENTHS = 30;
+/*
+ * How far the location must move during a run to show the reports were right and it lagged. In
+ * every false run measured it moved at most one place (cars displaced by Qatar's burst drift back
+ * a place at a time while their locations stand still)
+ */
+const CATCH_UP_PLACES = 2;
 // Location isn't trusted this long either side of the time in the pit lane (glitchy in the
 // lane, and the outline doesn't follow it) or after a red flag (cars restart from the lane)
 const PIT_MARGIN_TENTHS = 50;
@@ -51,6 +57,8 @@ interface Judgement {
   position: number;
   /* Reported position this far from the located one; null = can't tell (location not trusted) */
   off: number | null;
+  /* Where the location puts the car among the cars compared; null as for `off` */
+  located: number | null;
   /* The same just before this report */
   offBefore: number | null;
   /* The car's reported position before this report */
@@ -177,26 +185,26 @@ const judge = (
       ? comparableCars(time, { options, distrusted })
       : new Map<number, number>();
     const cars = [...located.keys()];
-    const offBy = (state: Map<number, number>) => {
+    const placesIn = (state: Map<number, number>) => {
       const placeOf = places(state, { located, cars: cars.filter(car => state.has(car)) });
-      return (car: number) => {
-        if (!judged || !located.has(car) || !state.has(car)) return null;
-        const place = placeOf(car);
-        return Math.abs(place.reported - place.located);
-      };
+      return (car: number) => (judged && located.has(car) && state.has(car) ? placeOf(car) : null);
     };
-    const before = offBy(new Map(reported));
+    const offOf = (place: { reported: number; located: number } | null) =>
+      place && Math.abs(place.reported - place.located);
+    const before = placesIn(new Map(reported));
     const previous = new Map(group.map(([, car]) => [car, reported.get(car)]));
-    const offBefore = new Map(group.map(([, car]) => [car, before(car)]));
+    const offBefore = new Map(group.map(([, car]) => [car, offOf(before(car))]));
     group.forEach(([, car, position]) => reported.set(car, position));
-    const after = offBy(reported);
+    const after = placesIn(reported);
     const lastByCar = new Map(group.map(([, car, position]) => [car, position]));
     lastByCar.forEach((position, car) => {
       const list = judgements.get(car) ?? [];
+      const place = after(car);
       list.push({
         time,
         position,
-        off: after(car),
+        off: offOf(place),
+        located: place?.located ?? null,
         offBefore: offBefore.get(car) ?? null,
         previous: previous.get(car)
       });
@@ -210,7 +218,10 @@ const judge = (
  * A car's false runs: from a report that is MIN_PLACES off its location (the one before it
  * wasn't) to its next report that agrees again, within MAX_GLITCH_TENTHS. The run must also take
  * the car MIN_PLACES from where it was reported before it, so a car the location already puts a
- * place or two off can still swap a place and take it back.
+ * place or two off can still swap a place and take it back. A run whose reports stay put (the
+ * report that ends it is under MIN_PLACES from them) while the location moves CATCH_UP_PLACES or
+ * more to meet them is a genuine move the once-a-second location lagged behind (a big gain at the
+ * start, cars 8 m apart), so it stands.
  */
 const glitchesOf = (
   car: number,
@@ -226,8 +237,14 @@ const glitchesOf = (
       if (next.time - first.time > MAX_GLITCH_TENTHS || next.off === null) break;
       if (next.off < MIN_PLACES) {
         const reported = judgements.slice(start, end).map(j => j.position);
-        const moved = Math.max(...reported.map(p => Math.abs(p - (first.previous ?? p))));
-        if (moved < MIN_PLACES) break;
+        const furthest = (from: number) => Math.max(...reported.map(p => Math.abs(p - from)));
+        const moved = first.previous === undefined ? 0 : furthest(first.previous);
+        // A real move stays reported while the location catches up with it
+        const caughtUp =
+          furthest(next.position) < MIN_PLACES &&
+          furthest(next.located!) < MIN_PLACES &&
+          Math.abs(next.located! - first.located!) >= CATCH_UP_PLACES;
+        if (moved < MIN_PLACES || caughtUp) break;
         found.push({
           driver: car,
           from: first.time,
