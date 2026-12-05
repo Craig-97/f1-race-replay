@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { openingLapExcerpt } from '~/lib/replay';
-import { introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { LiveRaceHero } from './LiveRaceHero';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 import { withQueryClient } from '~/test/queryClient';
@@ -21,7 +21,7 @@ const serverHtml = () => {
 
 describe('LiveRaceHero', () => {
   beforeEach(() => {
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
     // jsdom runs no CSS: an intro whose animations are still going
     document.getAnimations = () =>
       ['intro-lights-out', 'intro-gantry-out'].map(

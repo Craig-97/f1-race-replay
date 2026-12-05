@@ -7,8 +7,7 @@ import { cn } from '~/lib/cn';
 import { towerAt } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
 import { PreviewTowerRow } from '../PreviewTowerRow';
-
-const TOP = 5;
+import { TOP } from './constants';
 
 /* The top five of the running order at the preview's current moment */
 export const PreviewTower = ({ className }: { className?: string }) => {

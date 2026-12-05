@@ -1,7 +1,7 @@
 import { Activity } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { openingLapExcerpt, ReplayTimeline } from '~/lib/replay';
-import { dropIntro, introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { ReplayPreview } from './ReplayPreview';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
@@ -44,7 +44,7 @@ describe('ReplayPreview in a loaded page', () => {
   const audio = vi.fn();
 
   beforeEach(() => {
-    dropIntro();
+    useIntroStore.getState().drop();
     fetchMock.mockClear();
     audio.mockClear();
     vi.stubGlobal('fetch', fetchMock);
@@ -54,7 +54,7 @@ describe('ReplayPreview in a loaded page', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
   });
 
   // AC10 and AC17: the preview plays from its prop alone, and silently

@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { act, render, screen } from '@testing-library/react';
-import { dropIntro, endIntro, introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { IntroScope } from './IntroScope';
 
 const scope = () => (
@@ -12,7 +12,7 @@ const marked = () => screen.getByText('Hero').parentElement;
 
 describe('IntroScope', () => {
   beforeEach(() => {
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
   });
 
   it('puts the playing intro in the server’s HTML, so CSS starts it at first paint', () => {
@@ -23,10 +23,10 @@ describe('IntroScope', () => {
     render(scope());
     expect(marked()).toHaveAttribute('data-intro', 'play');
 
-    act(endIntro);
+    act(() => useIntroStore.getState().end());
     expect(marked()).toHaveAttribute('data-intro', 'done');
 
-    act(() => void dropIntro());
+    act(() => useIntroStore.getState().drop());
     expect(marked()).not.toHaveAttribute('data-intro');
   });
 });

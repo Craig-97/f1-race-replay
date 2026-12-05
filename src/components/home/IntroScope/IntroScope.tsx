@@ -1,8 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { useStore } from 'zustand';
-import { introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 
 interface IntroScopeProps {
   children: ReactNode;
@@ -14,7 +13,7 @@ interface IntroScopeProps {
  * (`motion.css`) reads. The server's HTML says `play`; without an intro there is no attribute.
  */
 export const IntroScope = ({ children, className }: IntroScopeProps) => {
-  const phase = useStore(introStore, state => state.phase);
+  const phase = useIntroStore(s => s.phase);
 
   return (
     <div data-intro={phase === 'none' ? undefined : phase} className={className}>

@@ -1,8 +1,7 @@
 import { Activity } from 'react';
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime';
-import { useStore } from 'zustand';
 import { act, render, screen } from '@testing-library/react';
-import { endIntro, introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { useIntroTracker } from './useIntroTracker';
 
 const Tracker = () => {
@@ -10,7 +9,7 @@ const Tracker = () => {
   return null;
 };
 
-const Landing = () => <p>{useStore(introStore, state => state.phase)}</p>;
+const Landing = () => <p>{useIntroStore(s => s.phase)}</p>;
 
 /* The root layout around `/`, which Next keeps alive in Activity while another page is shown */
 const app = (at: string) => (
@@ -22,11 +21,11 @@ const app = (at: string) => (
   </PathnameContext>
 );
 
-const phase = () => introStore.getState().phase;
+const phase = () => useIntroStore.getState().phase;
 
 describe('useIntroTracker', () => {
   beforeEach(() => {
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
   });
 
   it('leaves the intro alone on a loaded `/`', () => {
@@ -54,7 +53,7 @@ describe('useIntroTracker', () => {
 
   it('shows `/` as on any visit after an intro that ran to its end', async () => {
     const view = render(app('/'));
-    act(endIntro);
+    act(() => useIntroStore.getState().end());
     expect(screen.getByText('done')).toBeVisible();
 
     await act(async () => view.rerender(app('/races/2025')));

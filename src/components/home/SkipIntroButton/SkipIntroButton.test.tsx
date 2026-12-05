@@ -1,11 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { dropIntro, introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { SkipIntroButton } from './SkipIntroButton';
 
 describe('SkipIntroButton', () => {
   beforeEach(() => {
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
   });
 
   it('ends the intro and goes away', async () => {
@@ -13,12 +13,12 @@ describe('SkipIntroButton', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Skip intro' }));
 
-    expect(introStore.getState().phase).toBe('done');
+    expect(useIntroStore.getState().phase).toBe('done');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('isn’t there without an intro', () => {
-    dropIntro();
+    useIntroStore.getState().drop();
 
     render(<SkipIntroButton />);
 

@@ -3,8 +3,8 @@ import { renderToString } from 'react-dom/server';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PREVIEW_PAUSE_ID, SKIP_INTRO_ATTRIBUTE } from '~/constants';
-import { dropIntro, introStore } from '~/state/intro';
-import { useIntroPhase } from './useIntroPhase';
+import { useIntroStore } from '~/state/intro';
+import { finishIntro, useIntroPhase } from './useIntroPhase';
 
 const motionState = vi.hoisted(() => ({ reduce: false }));
 
@@ -27,11 +27,13 @@ let lights: ReturnType<typeof fakeAnimation>;
 let exit: ReturnType<typeof fakeAnimation>;
 
 const Intro = () => {
-  const { phase, playing, lightsOut, skip } = useIntroPhase();
+  const { playing, lightsOut } = useIntroPhase();
+  // What the markup says, as `IntroScope` reads it
+  const phase = useIntroStore(s => s.phase);
   return (
     <>
       <p>{`${phase} ${playing ? 'playing' : 'still'} ${lightsOut ? 'out' : 'on'}`}</p>
-      <button onClick={skip} {...{ [SKIP_INTRO_ATTRIBUTE]: true }}>
+      <button onClick={finishIntro} {...{ [SKIP_INTRO_ATTRIBUTE]: true }}>
         Skip
       </button>
       <button id={PREVIEW_PAUSE_ID}>Pause</button>
@@ -39,7 +41,7 @@ const Intro = () => {
   );
 };
 
-const phase = () => introStore.getState().phase;
+const phase = () => useIntroStore.getState().phase;
 const shows = (text: string) => expect(screen.getByText(text)).toBeInTheDocument();
 /* Lets the animation promises and the effects after them run */
 const settle = (change: () => void = () => undefined) =>
@@ -51,7 +53,7 @@ const settle = (change: () => void = () => undefined) =>
 describe('useIntroPhase', () => {
   beforeEach(() => {
     motionState.reduce = false;
-    introStore.setState(introStore.getInitialState());
+    useIntroStore.setState(useIntroStore.getInitialState());
     lights = fakeAnimation('intro-lights-out');
     exit = fakeAnimation('intro-gantry-out');
     document.getAnimations = () => [lights, exit] as unknown as Animation[];
@@ -73,7 +75,7 @@ describe('useIntroPhase', () => {
     const container = document.body.appendChild(document.createElement('div'));
     container.innerHTML = renderToString(<Intro />);
     expect(container).toHaveTextContent('play playing on');
-    dropIntro();
+    useIntroStore.getState().drop();
     const recovered = vi.fn();
 
     render(<Intro />, { container, hydrate: true, onRecoverableError: recovered });
@@ -133,7 +135,7 @@ describe('useIntroPhase', () => {
   });
 
   it('stays without an intro once there is none', async () => {
-    dropIntro();
+    useIntroStore.getState().drop();
 
     render(<Intro />);
     await userEvent.keyboard('{Escape}');

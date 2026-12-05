@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useStore } from 'zustand';
 import { useReducedMotion } from 'motion/react';
 import {
   INTRO_EXIT_ANIMATION,
@@ -7,15 +6,16 @@ import {
   PREVIEW_PAUSE_ID,
   SKIP_INTRO_ATTRIBUTE
 } from '~/constants';
-import { dropIntro, endIntro, introStore } from '~/state/intro';
+import { useIntroStore } from '~/state/intro';
 import { useEscapeKey } from '../useEscapeKey';
 
-const finishIntro = () => {
+/* Ends a playing intro: the gantry has left, or the visitor skipped it */
+export const finishIntro = () => {
   // The skip button goes with the intro: its focus moves on first, so it never drops to the page
   if (document.activeElement?.closest(`[${SKIP_INTRO_ATTRIBUTE}]`)) {
     document.getElementById(PREVIEW_PAUSE_ID)?.focus({ preventScroll: true });
   }
-  endIntro();
+  useIntroStore.getState().end();
 };
 
 /*
@@ -37,21 +37,21 @@ const whenAnimationEnds = (name: string, onEnd: () => void) => {
 };
 
 /*
- * The landing page's lights-out intro, which the server's HTML already shows as playing and CSS
- * plays from first paint. `phase` is what the markup says; it is the same on the server and while
- * hydrating. `playing` is whether the intro is really running, which it never is with reduced
- * motion (CSS shows none, and it is dropped here). `lightsOut` turns true once the lights have gone
- * out, whether that was before or after this mounted. The intro ends when the gantry has left, on
- * Escape or on `skip`.
+ * Runs the landing page's lights-out intro, which the server's HTML already shows as playing and
+ * CSS plays from first paint. `playing` is whether the intro is really running, which it never is
+ * with reduced motion (CSS shows none, and it is dropped here). `lightsOut` turns true once the
+ * lights have gone out, whether that was before or after this mounted. The intro ends when the
+ * gantry has left, on Escape or on `finishIntro`. Mount once per page, beside the preview it starts;
+ * anything else only reads `useIntroStore`.
  */
 export const useIntroPhase = () => {
-  const phase = useStore(introStore, state => state.phase);
+  const phase = useIntroStore(s => s.phase);
   const reduceMotion = useReducedMotion() === true;
   const playing = phase === 'play' && !reduceMotion;
   const [lightsOut, setLightsOut] = useState(false);
 
   useEffect(() => {
-    if (phase === 'play' && reduceMotion) dropIntro();
+    if (phase === 'play' && reduceMotion) useIntroStore.getState().drop();
   }, [phase, reduceMotion]);
 
   useEffect(() => {
@@ -65,5 +65,5 @@ export const useIntroPhase = () => {
 
   useEscapeKey(finishIntro, { enabled: playing });
 
-  return { phase, playing, lightsOut, skip: finishIntro };
+  return { playing, lightsOut };
 };

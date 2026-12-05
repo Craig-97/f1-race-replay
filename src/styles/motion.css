@@ -356,10 +356,16 @@
  * load with the intro it never plays its `entrance-item` rise, so ending the intro can't start one.
  */
 @utility intro-headline {
-  --intro-launch-from: -16px;
+  /* Held back no further than leaves it 8px or more clear of the panel's edge, at its padding */
+  --intro-launch-from: -12px;
 
   @media (width >= 40rem) {
     --intro-launch-from: -24px;
+  }
+
+  /* From 1024px to 1279px the panel is padded 24px (`GRID_CLASS`) */
+  @media (64rem <= width < 80rem) {
+    --intro-launch-from: -16px;
   }
 
   @media (prefers-reduced-motion: no-preference) {

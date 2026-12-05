@@ -2,17 +2,16 @@
 
 import { ComponentProps, useRef, useState } from 'react';
 import Link from 'next/link';
-import { preload } from 'react-dom';
 import { noop, useQueryClient } from '@tanstack/react-query';
-import { ROUTES } from '~/constants';
+import { preloadReplayTimeline } from '~/hooks';
 import { replayTimelineQuery } from '~/lib/replay/query';
 
 type PrefetchReplayLinkProps = ComponentProps<typeof Link> & {
   /* The finished race whose timeline to fetch ahead */
   sessionKey: number;
   /*
-   * Also hold back the replay page's own prefetch until then, for a page that mustn't download
-   * the timeline just by loading: prefetching a prebuilt replay page preloads it
+   * Also hold back the replay page's own prefetch until then, for a page that should ask for
+   * nothing of the replay just by loading
    */
   deferRoute?: boolean;
 };
@@ -36,9 +35,9 @@ export const PrefetchReplayLink = ({
     const query = replayTimelineQuery(sessionKey);
     if (asked.current || queryClient.getQueryData(query.queryKey)) return;
     asked.current = true;
-    // The same preload the replay page asks for, made first: the query's fetch takes its
-    // response, and React drops the page's preload as a duplicate, so it's one download
-    preload(ROUTES.replayTimeline(sessionKey), { as: 'fetch', crossOrigin: 'anonymous' });
+    // The same preload the player asks for, made first: the query's fetch takes its response,
+    // and React drops the player's preload as a duplicate, so it's one download
+    preloadReplayTimeline(sessionKey);
     // Errors are the player's to show: it asks for the same query
     queryClient.query(query).catch(noop);
   };
