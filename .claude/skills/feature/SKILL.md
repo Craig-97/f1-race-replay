@@ -57,6 +57,10 @@ styles, motion, copy, layout, or the data a page shows. Skip it for changes the 
 such as types, refactors, tests, tooling and data-layer work with no visible effect. In that case
 the spec's Screenshots section says "None: no visible change". If you're unsure, ask the user.
 
+When visual-qa runs too, tell qa-tester that visual-qa owns how things look and move. qa-tester
+uses a browser only for what a screenshot or watching can't show (console and server errors,
+network requests, payload sizes, production-only behaviour).
+
 ## 4. Fix loop
 
 1. Collect every QA failure, visual blocker/should-fix and review blocker/should-fix. Drop
