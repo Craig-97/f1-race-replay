@@ -1,6 +1,6 @@
 # Live landing hero
 
-Status: Approved
+Status: Built
 Branch: `feature/live-landing-hero`
 
 ## Why
