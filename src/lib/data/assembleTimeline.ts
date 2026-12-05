@@ -134,6 +134,9 @@ export const assembleTimeline = async ({
     raceControl,
     results,
     progress: Object.fromEntries(perDriver.map(([n, { series }]) => [n, series])),
-    positionQuality: positionQuality(perDriver.map(([, stats]) => stats))
+    positionQuality: positionQuality(perDriver.map(([, stats]) => stats)),
+    staleLocation: perDriver
+      .filter(([, { positionRate }]) => positionRate < MIN_POSITION_RATE)
+      .map(([n]) => n)
   });
 };

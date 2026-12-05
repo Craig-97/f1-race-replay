@@ -386,7 +386,9 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   lists five rows whose order matches the full replay's tower at the same race time (compare
   `/races/{year}/{slug}/replay` scrubbed to the same "0:xx"). Rows slide to new places on an
   overtake, with a green or red flash. A car entering or leaving the top five slides or fades
-  instead of popping.
+  instead of popping. In 2026 Qatar the top five stays Russell, Antonelli, Norris, Piastri,
+  Hadjar from lights out until Norris drops to seventh at 10 s, with no rows overlapping and no
+  false gain or loss chips (Decision 24).
 - **AC3** The status row shows `Lap 1 / {total}` and the race clock (`Lights out in 0:0x`, then
   `0:xx`). They advance at 5× wall-clock speed (for a ~90 s opening lap, one loop takes 18-25 s).
 - **AC4** When the excerpt ends, the stage fades out, returns to the grid, fades in, holds about
@@ -456,6 +458,10 @@ everything (`navigation.md`: "Static prerenders still include the content"), and
   colour, and one that has lost places shows `−n` in the loss colour. A car level with its grid
   slot shows no chip. A screen reader hears it as "up n places from the grid" or "down n places
   from the grid".
+- **AC27** Replay timelines drop OpenF1 positions that sit 3 or more places from the car's location
+  and correct themselves within 3 s (Decision 24), in the full replay and the hero alike. Genuine
+  one-place swaps, lasting moves (spins, stops, retirements) and approximate races are unchanged,
+  and every moment still has one car per place.
 
 ## QA notes
 
@@ -569,3 +575,14 @@ Settled while planning (not user calls):
 23. No injected script for the intro (no `dangerouslySetInnerHTML`): it is rendered playing by the
     server and gated by CSS. As a result it also plays when JavaScript is blocked, and `Escape`
     pressed before hydration is ignored.
+24. False position bursts from OpenF1 are dropped where the timeline is built, so the hero and the
+    full replay agree (2026 Qatar, 7.4-10 s after lights out: Russell P1 > P13 > P1, Norris
+    P3 > P22 > P7, Hadjar P1, while the car locations keep Russell first). The user's rule: a
+    reported position is dropped only when it is **3 or more places** from where the car's location
+    puts it **and** the car is back in agreement **within 3 s**; the cars it displaced are held
+    with it, so places stay unique. Nothing is dropped for an approximate race, before lights out,
+    after the flag, during or for 20 s after a red flag, within 5 s of a car's time in the pit lane,
+    for a retired car, for a car with stale location, or for a car whose location and position
+    disagree for longer than 3 s. Tuned on 12 races from 2025-26: 2 places would also catch genuine
+    one-place swaps, and 4 misses 6 of Qatar's 16 false runs. Known miss: 2025 Bahrain, about
+    lap 40, Russell P3 > P10 > P2 over 3.6 s (longer than 3 s, so it stays).
