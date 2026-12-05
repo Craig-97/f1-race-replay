@@ -8,7 +8,8 @@ import {
   RaceHeroSkeleton,
   RaceTabs,
   RaceTabsSkeleton,
-  ResultsErrorBoundary
+  ResultsErrorBoundary,
+  TopLanding
 } from '~/components/race';
 import { getLatestRace, raceFrom, resultFrom } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
@@ -57,6 +58,7 @@ export default function RaceResultLayout({
 }: LayoutProps<'/races/[year]/[slug]'>) {
   return (
     <div className="page-container flex flex-col pt-8 pb-16 sm:pt-10 sm:pb-24">
+      <TopLanding />
       <div className="flex flex-col gap-12 sm:gap-16">
         <Suspense fallback={<RaceHeroSkeleton />}>
           <Hero params={params} />

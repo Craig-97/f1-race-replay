@@ -22,5 +22,6 @@ export * from './useStandingsAutoplay';
 export * from './useStartLights';
 export * from './useStartSounds';
 export * from './useTabUnderline';
+export * from './useTopLanding';
 export * from './useTrackStatusTint';
 export * from './useViewBoxScale';

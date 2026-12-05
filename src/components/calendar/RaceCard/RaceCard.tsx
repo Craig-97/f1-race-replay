@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { CircuitOutline } from '~/components/ui';
 import { circuitTransitionName, RACE_CARD_TRANSITION, ROUTES } from '~/constants';
-import { useIntentPrefetch, useScrollReveal } from '~/hooks';
+import { landAtTop, useIntentPrefetch, useScrollReveal } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
@@ -94,6 +94,9 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
           href={href}
           // The circuit morphs into the race page's, whose header has to be loaded by the click
           transitionTypes={[RACE_CARD_TRANSITION]}
+          // The race page starts at the top, its circuit on screen: see `useTopLanding`
+          scroll={false}
+          onNavigate={() => landAtTop(href)}
           {...intentPrefetch}
           aria-label={`${race.name}, Round ${race.round}, winner ${winner?.code}`}
           initial="rest"

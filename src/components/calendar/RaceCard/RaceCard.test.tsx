@@ -1,20 +1,40 @@
 import { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useTopLanding } from '~/hooks';
 import { RaceCard } from './RaceCard';
 import { makeRace, squareOutline } from '~/test/races';
 
 const router = vi.hoisted(() => ({ prefetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
-// Shows the transition type, which a real link keeps to itself
+// Shows what the card tells the router, which a real link keeps to itself. A click navigates
 vi.mock('next/link', () => ({
   default: ({
     transitionTypes,
+    scroll,
+    onNavigate,
     ...props
-  }: ComponentProps<'a'> & { transitionTypes?: string[] }) => (
-    <a {...props} data-types={transitionTypes?.join()} />
+  }: ComponentProps<'a'> & {
+    transitionTypes?: string[];
+    scroll?: boolean;
+    onNavigate?: () => void;
+  }) => (
+    <a
+      {...props}
+      data-types={transitionTypes?.join()}
+      data-scroll={String(scroll)}
+      onClick={event => {
+        event.preventDefault();
+        onNavigate?.();
+      }}
+    />
   )
 }));
+
+const Arrival = () => {
+  useTopLanding();
+  return null;
+};
 
 const renderCard = (props: ComponentProps<typeof RaceCard>) =>
   render(
@@ -91,5 +111,22 @@ describe('RaceCard', () => {
     expect(router.prefetch).toHaveBeenCalledExactlyOnceWith('/races/2025/abu-dhabi', {
       kind: 'full'
     });
+  });
+
+  it('lands its race page at the top, scrolling nothing itself', () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal('scrollTo', scrollTo);
+    renderCard({ race: makeRace(), outline: squareOutline, index: 0 });
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('data-scroll', 'false');
+
+    fireEvent.click(link);
+    expect(scrollTo).not.toHaveBeenCalled();
+    window.history.pushState(null, '', '/races/2025/abu-dhabi');
+    render(<Arrival />);
+
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 0, behavior: 'instant' });
+    window.history.pushState(null, '', '/');
+    vi.unstubAllGlobals();
   });
 });
