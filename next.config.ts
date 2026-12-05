@@ -10,11 +10,12 @@ const nextConfig: NextConfig = {
   // which a queued request can overrun)
   staticPageGenerationTimeout: 180,
   experimental: {
-    // A route segment under this many gzipped bytes travels inside its child's prefetch (default
-    // 2048). Kept below the size of the race result layout's App Shell, which at the default is
-    // inlined there but not on a generated race page: the router predicts one race's tree from
-    // another's, then asks the shell for a segment it hasn't got (a 404 in the console on hover)
-    prefetchInlining: { maxSize: 512 },
+    // Every route segment is prefetched as its own file. By default Next folds a small one into its
+    // child's file, deciding by gzipped size, so a race page's App Shell and a generated race page
+    // can disagree about which files exist. The router predicts one race's route tree from
+    // another's, then asks the shell for a file it hasn't got: a 404 in the console on hover. A
+    // `maxSize` threshold only holds until the race layouts or their skeletons change size
+    prefetchInlining: false,
     // One build worker: each worker has its own OpenF1 throttle, and together they overrun
     // OpenF1's 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build getNumberOfWorkers); the site
     // prerenders well under 100 pages.
