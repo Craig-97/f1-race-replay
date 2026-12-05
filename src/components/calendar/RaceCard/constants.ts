@@ -10,6 +10,8 @@ export const CARD_HOVER = {
 export const ROW_STAGGER = 0.04;
 export const MAX_COLUMNS = 4;
 
+export const TITLE_TAGS = { 2: 'h2', 3: 'h3' } as const;
+
 /* Text styles the skeleton shares, so its placeholder rows are exactly one line of each */
 export const CARD_TEXT = {
   // Round and date, circuit and country

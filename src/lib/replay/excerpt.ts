@@ -1,0 +1,85 @@
+import { deltaDecode, deltaEncode } from './encode';
+import { ReplayTimeline } from './types';
+
+/* Seconds the excerpt starts before lights out, and runs on after the leader starts lap 2 */
+const LEAD_IN = 3;
+const LAP_TWO_TAIL = 2;
+/* Bounds the payload when lap 1 runs long (a red flag) or no lap 2 start is known */
+const MAX_AFTER_LIGHTS_OUT = 150;
+
+type Timed<K extends 'positions' | 'pits' | 'trackStatus'> = ReplayTimeline[K][number];
+
+/* The span [from, to] (tenths) cut to the window [start, end], or null when they don't overlap */
+const clip = (
+  [from, to]: [number, number],
+  { start, end }: { start: number; end: number }
+): [number, number] | null => {
+  if (to <= start || from >= end) return null;
+  return [Math.max(from, start), Math.min(to, end)];
+};
+
+/*
+ * The race's opening lap as a timeline of its own, for the landing page's preview: from 3 s before
+ * lights out to 2 s after the leader starts lap 2 (at most 150 s after lights out), in whole
+ * seconds. Every time moves to the new `t0`; `chequered` stays after the end, so the tower never
+ * switches to the classification. Gaps and stints are left out (the preview shows neither).
+ */
+export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
+  const from = Math.max(timeline.lightsOut - LEAD_IN, 0);
+  const lapTwoStarts = Object.values(timeline.laps)
+    .map(starts => starts[1])
+    .filter(start => start !== undefined);
+  const lapTwo = lapTwoStarts.length > 0 ? Math.ceil(Math.min(...lapTwoStarts) / 10) : Infinity;
+  const to = Math.min(
+    lapTwo + LAP_TWO_TAIL,
+    timeline.lightsOut + MAX_AFTER_LIGHTS_OUT,
+    timeline.duration
+  );
+  const duration = to - from;
+  // The window in the payload's tenths
+  const start = from * 10;
+  const end = to * 10;
+  const shift = (time: number) => time - start;
+
+  return {
+    ...timeline,
+    t0: new Date(Date.parse(timeline.t0) + from * 1000).toISOString(),
+    duration,
+    lightsOut: timeline.lightsOut - from,
+    progress: Object.fromEntries(
+      Object.entries(timeline.progress).map(([driver, deltas]) => [
+        driver,
+        // A car that retires inside the window keeps its shorter series
+        deltaEncode(Array.from(deltaDecode(deltas).subarray(from, to + 1)))
+      ])
+    ),
+    laps: Object.fromEntries(
+      Object.entries(timeline.laps).map(([driver, starts]) => [
+        driver,
+        starts
+          .slice(0, 2)
+          .filter(time => time >= start && time <= end)
+          .map(shift)
+      ])
+    ),
+    // The grid (time 0), then the changes inside the window
+    positions: timeline.positions.flatMap(([time, driver, position]): Timed<'positions'>[] => {
+      if (time === 0) return [[0, driver, position]];
+      return time >= start && time <= end ? [[shift(time), driver, position]] : [];
+    }),
+    gaps: { step: 40, values: {}, intervals: {} },
+    stints: [],
+    // [driver, pit exit, tenths in the lane]: the time in the lane, clipped to the window
+    pits: timeline.pits.flatMap(([driver, exit, lane]): Timed<'pits'>[] => {
+      const span = clip([exit - lane, exit], { start, end });
+      return span ? [[driver, shift(span[1]), span[1] - span[0]]] : [];
+    }),
+    trackStatus: timeline.trackStatus.flatMap(
+      ([periodFrom, periodTo, kind]): Timed<'trackStatus'>[] => {
+        const span = clip([periodFrom, periodTo], { start, end });
+        return span ? [[shift(span[0]), shift(span[1]), kind]] : [];
+      }
+    ),
+    chequered: Math.max(shift(timeline.chequered), duration * 10 + 10)
+  };
+};

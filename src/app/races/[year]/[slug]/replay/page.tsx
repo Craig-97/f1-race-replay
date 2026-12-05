@@ -1,9 +1,7 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { preload } from 'react-dom';
 import { ReplayHeader, ReplayPlayer, ReplaySkeleton } from '~/components/replay';
-import { ROUTES } from '~/constants';
 import { getLatestRace, getRace } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
 
@@ -40,9 +38,6 @@ export const generateMetadata = async ({
 const Replay = async ({ params }: { params: Params }) => {
   const race = await replayableRace(params);
   if (!race) notFound();
-  // Starts the timeline download with the HTML rather than after hydration. The player's
-  // fetch has the same URL and mode, so the browser hands it the preloaded response.
-  preload(ROUTES.replayTimeline(race.sessionKey), { as: 'fetch', crossOrigin: 'anonymous' });
   return (
     <ReplayPlayer
       key={race.sessionKey}

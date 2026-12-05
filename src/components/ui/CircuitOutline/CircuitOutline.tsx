@@ -1,8 +1,10 @@
 'use client';
 
+import { ViewTransition } from 'react';
 import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
-import { useOutlineDraw } from '~/hooks';
+import { announceMorph, useMorphArrival, useOutlineDraw } from '~/hooks';
 import { CircuitOutline as CircuitShape, startTick } from '~/lib/track';
+import { MORPH_FRAME_CLASS, MORPH_SHARE } from './constants';
 
 interface CircuitOutlineProps {
   outline: CircuitShape;
@@ -20,6 +22,11 @@ interface CircuitOutlineProps {
    */
   tint?: 'none' | 'always' | 'hover';
   className?: string;
+  /*
+   * Pairs this outline with the one of the same name on the page a card navigation leaves or
+   * reaches, so it flies between them. Unique among the outlines on screen.
+   */
+  transitionName?: string;
 }
 
 const LINE = {
@@ -36,18 +43,20 @@ export const CircuitOutline = ({
   drawDuration = 1.6,
   teamColour,
   tint = 'none',
-  className
+  className,
+  transitionName
 }: CircuitOutlineProps) => {
   const reduceMotion = useReducedMotion();
   const ownProgress = useOutlineDraw({ duration: drawDuration, enabled: !progress });
   const drawn = progress ?? ownProgress;
+  useMorphArrival({ name: transitionName, progress: drawn });
   // The tick appears as the line closes the lap
   const tickOpacity = useTransform(drawn, [0.85, 1], [0, 1]);
   const tick = startTick(outline);
   const lineColour = tint === 'always' && teamColour ? teamColour : 'rgb(255 255 255 / 0.55)';
   const fade = reduceMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' as const };
 
-  return (
+  const drawing = (
     <svg
       viewBox={outline.viewBox.join(' ')}
       preserveAspectRatio="xMidYMid meet"
@@ -110,5 +119,28 @@ export const CircuitOutline = ({
         </motion.g>
       ) : null}
     </svg>
+  );
+
+  if (!transitionName) return drawing;
+
+  const [, , width, height] = outline.viewBox;
+  // As a fraction, not its quotient: shorter in the HTML of a season of cards
+  const shape = `${width} / ${height}`;
+
+  return (
+    <div className={MORPH_FRAME_CLASS}>
+      <ViewTransition
+        name={transitionName}
+        share={MORPH_SHARE}
+        default="none"
+        onShare={() => announceMorph(transitionName)}>
+        {/* The circuit's own shape on both pages, so the morph moves and scales it unstretched */}
+        <div
+          className="max-h-full max-w-full"
+          style={{ width: `min(100cqw, 100cqh * ${shape})`, aspectRatio: shape }}>
+          {drawing}
+        </div>
+      </ViewTransition>
+    </div>
   );
 };

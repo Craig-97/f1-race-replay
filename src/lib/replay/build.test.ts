@@ -146,6 +146,43 @@ describe('buildReplayTimeline', () => {
     ]);
   });
 
+  describe('with a burst of false positions', () => {
+    // Six cars that the location keeps in number order; 10 s after lights out OpenF1 puts car 1
+    // fourth for 1.5 s
+    const sixCars = (positionQuality: ReplayInputs['positionQuality']) =>
+      buildReplayTimeline({
+        ...inputs,
+        drivers: [1, 2, 3, 4, 5, 6].map(n => ({ ...drivers[0], driverNumber: n, code: `C${n}` })),
+        progress: Object.fromEntries(
+          [1, 2, 3, 4, 5, 6].map(n => [
+            n,
+            Array.from({ length: 103 }, (_, second) => Math.max(second - 10, 0) * (60 - n))
+          ])
+        ),
+        positions: [
+          ...[1, 2, 3, 4, 5, 6].map(n => ({ time: at(-5), driverNumber: n, position: n })),
+          ...[1, 2, 3, 4].map(n => ({
+            time: at(10),
+            driverNumber: n,
+            position: n === 1 ? 4 : n - 1
+          })),
+          ...[1, 2, 3, 4].map(n => ({ time: at(11.5), driverNumber: n, position: n }))
+        ],
+        pits: [],
+        raceControl: [],
+        positionQuality
+      }).positions;
+    const grid = [1, 2, 3, 4, 5, 6].map(n => [0, n, n]);
+
+    it('drops them when the location is good', () => {
+      expect(sixCars('good')).toEqual(grid);
+    });
+
+    it('keeps them as reported when the location is approximate', () => {
+      expect(sixCars('approximate')).toHaveLength(14);
+    });
+  });
+
   it('samples the gap to the leader every 4 s: tenths, laps down as negatives', () => {
     const { step } = timeline.gaps;
     const values = decodeGaps(timeline.gaps.values);

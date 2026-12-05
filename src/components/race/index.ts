@@ -12,3 +12,4 @@ export * from './RaceTabs';
 export * from './RaceTabsSkeleton';
 export * from './ResultsErrorBoundary';
 export * from './StandingsTables';
+export * from './TopLanding';

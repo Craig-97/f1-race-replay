@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { PrefetchReplayLink } from '~/components/replay';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
-import { ROUTES } from '~/constants';
+import { circuitTransitionName, ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
 
@@ -69,6 +69,7 @@ export const RaceHero = ({ race, outline }: RaceHeroProps) => {
               teamColour={race.winner?.teamColour}
               tint={race.winner ? 'always' : 'none'}
               className="size-full overflow-visible"
+              transitionName={circuitTransitionName(race.sessionKey)}
             />
           ) : null}
         </div>

@@ -1,4 +1,5 @@
 export * from './fastestLaps';
+export * from './openingLap';
 export * from './raceParams';
 export * from './raceResult';
 export * from './raceStandings';
