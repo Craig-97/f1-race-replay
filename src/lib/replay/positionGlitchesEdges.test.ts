@@ -121,36 +121,51 @@ describe('removePositionGlitches edge cases', () => {
   });
   const startGrid = carsUpTo(10).map((car): Events[number] => [0, car, car]);
 
-  it('keeps a big gain at the start while the car’s location catches up', () => {
-    // Car 10's timing has it P6 at 10.8 s, but its once-a-second location only passes cars 9
-    // to 6 by 13 s; at 13.2 s it's reported P5, which the location (P6 then) agrees with, all
-    // within 3 s of the jump
-    const reported: Events = [
-      ...startGrid,
-      ...to([1, 2, 3, 4, 5, 10, 6, 7, 8, 9], 108).slice(5),
-      [132, 10, 5],
-      [132, 5, 6]
-    ];
+  /* `cars` head for the pit lane: left out of the comparison from 12 s, mid-run */
+  const pitting = (cars: number[]): GlitchOptions['pits'] => cars.map(car => [car, 300, 130]);
 
-    expect(removePositionGlitches(reported, startWith([0, 0, 12, 36, 48]))).toEqual({
-      events: reported,
-      glitches: []
-    });
-  });
+  it.each([
+    { cars: 'no car', pits: [] },
+    { cars: 'three cars ahead', pits: pitting([1, 2, 3]) }
+  ])(
+    'keeps a big gain at the start while the car’s location catches up, with $cars pitting',
+    ({ pits }) => {
+      // Car 10's timing has it P6 at 10.8 s, but its once-a-second location only passes cars 9
+      // to 6 by 13 s; at 13.2 s it's reported P5, which the location (P6 then) agrees with, all
+      // within 3 s of the jump
+      const reported: Events = [
+        ...startGrid,
+        ...to([1, 2, 3, 4, 5, 10, 6, 7, 8, 9], 108).slice(5),
+        [132, 10, 5],
+        [132, 5, 6]
+      ];
 
-  it('drops a false gain at the start that drifts back while the location moves a place', () => {
-    // As 2026 Qatar's HAM: reported P10 > P7, then P8 at 13.2 s, while the location only
-    // passes car 9
-    const reported: Events = [
-      ...startGrid,
-      ...to([1, 2, 3, 4, 5, 6, 10, 7, 8, 9], 108).slice(6),
-      [132, 10, 8],
-      [132, 7, 7]
-    ];
-    const { glitches } = removePositionGlitches(reported, startWith([0, 0, 12]));
+      expect(removePositionGlitches(reported, { ...startWith([0, 0, 12, 36, 48]), pits })).toEqual({
+        events: reported,
+        glitches: []
+      });
+    }
+  );
 
-    expect(glitches).toEqual([{ driver: 10, from: 108, to: 132, reported: [7], located: 10 }]);
-  });
+  it.each([
+    { cars: 'no car', pits: [] },
+    { cars: 'a car ahead', pits: pitting([3]) }
+  ])(
+    'drops a false gain at the start that drifts back while the location passes one car, with $cars pitting',
+    ({ pits }) => {
+      // As 2026 Qatar's HAM: reported P10 > P7, then P8 at 13.2 s, while the location only
+      // passes car 9
+      const reported: Events = [
+        ...startGrid,
+        ...to([1, 2, 3, 4, 5, 6, 10, 7, 8, 9], 108).slice(6),
+        [132, 10, 8],
+        [132, 7, 7]
+      ];
+      const { glitches } = removePositionGlitches(reported, { ...startWith([0, 0, 12]), pits });
+
+      expect(glitches).toEqual([{ driver: 10, from: 108, to: 132, reported: [7], located: 10 }]);
+    }
+  );
 
   it('keeps one car per place and the final order through random bursts, stops and pit stops', () => {
     // A fixed-seed generator, so a failure repeats

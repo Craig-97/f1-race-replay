@@ -17,9 +17,9 @@ type PositionEvent = ReplayTimeline['positions'][number];
 const MIN_PLACES = 3;
 const MAX_GLITCH_TENTHS = 30;
 /*
- * How far the location must move during a run to show the reports were right and it lagged. In
- * every false run measured it moved at most one place (cars displaced by Qatar's burst drift back
- * a place at a time while their locations stand still)
+ * How many cars the location must pass during a run to show the reports were right and it lagged.
+ * In every false run measured it passed at most one (cars displaced by Qatar's burst drift back a
+ * place at a time while their locations stand still)
  */
 const CATCH_UP_PLACES = 2;
 // Location isn't trusted this long either side of the time in the pit lane (glitchy in the
@@ -57,8 +57,8 @@ interface Judgement {
   position: number;
   /* Reported position this far from the located one; null = can't tell (location not trusted) */
   off: number | null;
-  /* Where the location puts the car among the cars compared; null as for `off` */
-  located: number | null;
+  /* Metres of every car compared at this time, by car (empty when location can't judge) */
+  distances: Map<number, number>;
   /* The same just before this report */
   offBefore: number | null;
   /* The car's reported position before this report */
@@ -199,12 +199,11 @@ const judge = (
     const lastByCar = new Map(group.map(([, car, position]) => [car, position]));
     lastByCar.forEach((position, car) => {
       const list = judgements.get(car) ?? [];
-      const place = after(car);
       list.push({
         time,
         position,
-        off: offOf(place),
-        located: place?.located ?? null,
+        off: offOf(after(car)),
+        distances: located,
         offBefore: offBefore.get(car) ?? null,
         previous: previous.get(car)
       });
@@ -215,13 +214,31 @@ const judge = (
 };
 
 /*
+ * How many cars the car's location passed between two of its reports, the way it was reported
+ * moving at `from` (gaining or losing places). Only cars compared at both times count, so a car
+ * entering or leaving the comparison (pit lane, retirement) doesn't look like a pass.
+ */
+const passedOnTrack = (car: number, { from, to }: { from: Judgement; to: Judgement }) => {
+  const gained = from.position < (from.previous ?? from.position);
+  const ahead = (distances: Map<number, number>, other: number) =>
+    distances.get(other)! > distances.get(car)!;
+  return [...from.distances.keys()].filter(
+    other =>
+      other !== car &&
+      to.distances.has(other) &&
+      ahead(from.distances, other) === gained &&
+      ahead(to.distances, other) !== gained
+  ).length;
+};
+
+/*
  * A car's false runs: from a report that is MIN_PLACES off its location (the one before it
  * wasn't) to its next report that agrees again, within MAX_GLITCH_TENTHS. The run must also take
  * the car MIN_PLACES from where it was reported before it, so a car the location already puts a
  * place or two off can still swap a place and take it back. A run whose reports stay put (the
- * report that ends it is under MIN_PLACES from them) while the location moves CATCH_UP_PLACES or
- * more to meet them is a genuine move the once-a-second location lagged behind (a big gain at the
- * start, cars 8 m apart), so it stands.
+ * report that ends it is under MIN_PLACES from them) while the car's location passes
+ * CATCH_UP_PLACES cars or more the same way is a genuine move the once-a-second location lagged
+ * behind (a big gain at the start, cars 8 m apart), so it stands.
  */
 const glitchesOf = (
   car: number,
@@ -242,8 +259,7 @@ const glitchesOf = (
         // A real move stays reported while the location catches up with it
         const caughtUp =
           furthest(next.position) < MIN_PLACES &&
-          furthest(next.located!) < MIN_PLACES &&
-          Math.abs(next.located! - first.located!) >= CATCH_UP_PLACES;
+          passedOnTrack(car, { from: first, to: next }) >= CATCH_UP_PLACES;
         if (moved < MIN_PLACES || caughtUp) break;
         found.push({
           driver: car,
