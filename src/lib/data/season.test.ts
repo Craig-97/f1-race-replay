@@ -13,6 +13,8 @@ vi.mock('~/lib/openf1', () => ({
 
 const hours = (n: number) => n * 60 * 60 * 1000;
 const now = Date.parse('2026-12-02T12:00:00Z');
+// Abu Dhabi's date_end
+const abuDhabiEnd = Date.parse('2026-12-06T15:00:00Z');
 
 const race = (sessionKey: number, endTime: number): Session => ({
   sessionKey,
@@ -40,9 +42,9 @@ const seasons: Record<number, { sessions: Session[]; winners: number[] }> = {
   2026: {
     sessions: [
       race(11428, Date.parse('2026-11-29T18:00:00Z')),
-      // Ended 4 h ago, but OpenF1 has no result yet
-      race(11430, now - hours(4)),
-      race(11436, Date.parse('2026-12-06T15:00:00Z'))
+      // Ended 2 days ago, but OpenF1 has no result yet
+      race(11430, now - hours(48)),
+      race(11436, abuDhabiEnd)
     ],
     winners: [11428]
   }
@@ -103,6 +105,26 @@ describe('getSeason', () => {
     expect(cacheTag).toHaveBeenCalledWith('season-2026');
   });
 
+  it('rechecks a season after a minute while a race is waiting to count as finished', async () => {
+    vi.setSystemTime(abuDhabiEnd + hours(0.25));
+
+    const races = await getSeason(2026);
+
+    expect(races.at(-1)?.status).toBe('pending');
+    expect(cacheLife).toHaveBeenCalledWith('minutes');
+  });
+
+  it('marks a race finished 30 minutes after it ends, once it has a result', async () => {
+    vi.setSystemTime(abuDhabiEnd + hours(0.5));
+    seasons[2026].winners.push(11436);
+
+    try {
+      expect((await getSeason(2026)).at(-1)?.status).toBe('finished');
+    } finally {
+      seasons[2026].winners.pop();
+    }
+  });
+
   it('caches a season for good once every race is finished or cancelled', async () => {
     await getSeason(2025);
 
@@ -131,6 +153,21 @@ describe('getLatestRace', () => {
     expect(cacheTag).toHaveBeenCalledWith('latest-race');
   });
 
+  it('rechecks after a minute while a race is settling, then picks it once finished', async () => {
+    vi.setSystemTime(abuDhabiEnd + hours(0.25));
+    await expect(getLatestRace()).resolves.toMatchObject({ sessionKey: 11428 });
+    expect(cacheLife).toHaveBeenLastCalledWith('minutes');
+
+    vi.setSystemTime(abuDhabiEnd + hours(0.5));
+    seasons[2026].winners.push(11436);
+    try {
+      await expect(getLatestRace()).resolves.toMatchObject({ sessionKey: 11436 });
+      expect(cacheLife).toHaveBeenLastCalledWith('hours');
+    } finally {
+      seasons[2026].winners.pop();
+    }
+  });
+
   it('falls back to last season before this season has a finished race', async () => {
     vi.setSystemTime(Date.parse('2026-01-15T12:00:00Z'));
 
@@ -147,6 +184,13 @@ describe('getRace', () => {
   it('caches a race that can still change for hours', async () => {
     await expect(getRace(2026, 'race-11436')).resolves.toMatchObject({ status: 'upcoming' });
     expect(cacheLife).toHaveBeenLastCalledWith('hours');
+  });
+
+  it('rechecks a settling race after a minute', async () => {
+    vi.setSystemTime(abuDhabiEnd + hours(0.25));
+
+    await expect(getRace(2026, 'race-11436')).resolves.toMatchObject({ status: 'pending' });
+    expect(cacheLife).toHaveBeenLastCalledWith('minutes');
   });
 
   it('is null for an unknown slug', async () => {

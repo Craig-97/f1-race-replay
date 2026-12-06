@@ -1,7 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { getDrivers, getMeetings, getSessionResults, getSessions } from '~/lib/openf1';
-import { FIRST_SEASON, pickLatestRace, Race } from '~/lib/season';
+import { FIRST_SEASON, isSettling, pickLatestRace, Race } from '~/lib/season';
 import { buildSeason } from './buildSeason';
 
 const currentYear = () => new Date().getUTCFullYear();
@@ -11,7 +11,8 @@ const isSettled = (race: Race) => race.status === 'finished' || race.status === 
 /*
  * A season's races in calendar order with status and winner. Four OpenF1 requests: sessions and
  * meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
- * it is frozen into the entry: `max` once every race is settled, `hours` while any can change.
+ * it is frozen into the entry: `max` once every race is settled, `minutes` while a race is running
+ * or waiting to count as finished (see `isSettling`), `hours` otherwise.
  */
 export const getSeason = async (year: number): Promise<Race[]> => {
   'use cache';
@@ -38,6 +39,7 @@ export const getSeason = async (year: number): Promise<Race[]> => {
 
   const races = buildSeason({ year, sessions, meetings, results, drivers, now });
   if (races.length > 0 && races.every(isSettled)) cacheLife('max');
+  else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return races;
 };
@@ -58,25 +60,32 @@ export const getSeasonYears = async (): Promise<number[]> => {
 
 /*
  * The finished race with the greatest end time this season (or last season, before this one's
- * first race is finished). Hourly, so a new race takes over 3–5 hours after the chequered flag.
+ * first race is finished). Hourly, but every minute while a race is settling, so a new race takes
+ * over a few minutes after it counts as finished (30 minutes after `date_end`, with a result).
  */
 export const getLatestRace = async (): Promise<Race | null> => {
   'use cache';
-  cacheLife('hours');
   cacheTag('latest-race');
 
-  const year = currentYear();
+  const now = Date.now();
+  const year = new Date(now).getUTCFullYear();
   const [current, previous] = await Promise.all([getSeason(year), getSeason(year - 1)]);
+  if (current.some(race => isSettling(race, now))) cacheLife('minutes');
+  else cacheLife('hours');
   return pickLatestRace({ current, previous }) ?? null;
 };
 
-/* The race with this slug in the season, or null. Finished races don't change: `max` */
+/*
+ * The race with this slug in the season, or null. Finished races don't change: `max`. A settling
+ * race is rechecked every minute, anything else hourly.
+ */
 export const getRace = async (year: number, slug: string): Promise<Race | null> => {
   'use cache';
   cacheTag(`season-${year}`);
 
   const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
   if (race?.status === 'finished') cacheLife('max');
+  else if (race && isSettling(race, Date.now())) cacheLife('minutes');
   else cacheLife('hours');
   return race;
 };
