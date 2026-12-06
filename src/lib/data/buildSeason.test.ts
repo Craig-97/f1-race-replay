@@ -58,12 +58,12 @@ const sessions = [
     startTime: Date.parse('2026-11-29T16:00:00Z'),
     endTime: Date.parse('2026-11-29T18:00:00Z')
   }),
-  // Ended 2 h before `now`, result already in: still pending
+  // Ended 20 min before `now`, result already in: still pending
   session({
     sessionKey: 99,
     meetingKey: 99,
-    startTime: now - hours(4),
-    endTime: now - hours(2)
+    startTime: now - hours(2.5),
+    endTime: now - hours(1 / 3)
   })
 ];
 
