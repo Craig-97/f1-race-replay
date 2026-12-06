@@ -1,3 +1,4 @@
+import { ComponentProps } from 'react';
 import { preload } from 'react-dom';
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -7,6 +8,13 @@ import { PrefetchReplayLink } from './PrefetchReplayLink';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 import { withQueryClient } from '~/test/queryClient';
 
+// The route prefetch is Next's own; only what the link asks of it matters here
+vi.mock('next/link', () => ({
+  default: ({ prefetch, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) => (
+    <a {...props} data-prefetch={String(prefetch)} />
+  )
+}));
+
 vi.mock('react-dom', async importOriginal => ({
   ...(await importOriginal<object>()),
   preload: vi.fn()
@@ -14,10 +22,10 @@ vi.mock('react-dom', async importOriginal => ({
 
 const fetchMock = vi.fn<typeof fetch>();
 
-const renderLink = () => {
+const renderLink = ({ deferRoute }: { deferRoute?: boolean } = {}) => {
   const client = new QueryClient();
   render(
-    <PrefetchReplayLink sessionKey={42} href="/races/2025/abu-dhabi/replay">
+    <PrefetchReplayLink sessionKey={42} href="/races/2025/abu-dhabi/replay" deferRoute={deferRoute}>
       Watch replay
     </PrefetchReplayLink>,
     { wrapper: withQueryClient(client) }
@@ -85,9 +93,24 @@ describe('PrefetchReplayLink', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the route prefetch at Next’s default', () => {
+    const { link } = renderLink();
+
+    expect(link).toHaveAttribute('data-prefetch', 'undefined');
+  });
+
+  it('can hold the route prefetch back until the visitor shows intent', async () => {
+    const { link } = renderLink({ deferRoute: true });
+    expect(link).toHaveAttribute('data-prefetch', 'false');
+
+    await userEvent.hover(link);
+
+    expect(link).toHaveAttribute('data-prefetch', 'undefined');
+  });
+
   it('leaves a timeline already in the cache alone', async () => {
     const { client, link } = renderLink();
-    await client.prefetchQuery(replayTimelineQuery(42));
+    await client.query(replayTimelineQuery(42));
     fetchMock.mockClear();
 
     await userEvent.hover(link);

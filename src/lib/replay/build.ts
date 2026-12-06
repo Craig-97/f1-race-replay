@@ -11,6 +11,7 @@ import {
   SessionResult,
   Stint
 } from './inputs';
+import { removePositionGlitches } from './positionGlitches';
 import { trackStatusPeriods } from './trackStatus';
 import {
   FinishStatus,
@@ -39,6 +40,8 @@ export interface ReplayInputs {
   progress: Record<number, number[]>;
   /* From `positionQuality` */
   positionQuality: PositionQuality;
+  /* Cars whose location is stale or missing: the position check leaves them out */
+  staleLocation?: number[];
 }
 
 const groupByDriver = <T extends { driverNumber: number }>(rows: T[]) =>
@@ -177,7 +180,8 @@ export const buildReplayTimeline = ({
   raceControl,
   results,
   progress,
-  positionQuality
+  positionQuality,
+  staleLocation = []
 }: ReplayInputs): ReplayTimeline => {
   const { t0 } = window;
   const lapsByDriver = groupByDriver(laps);
@@ -204,6 +208,34 @@ export const buildReplayTimeline = ({
     lapEnd(
       lapsByDriver.get(winner?.driverNumber ?? -1)?.find(lap => lap.lapNumber === totalLaps)
     ) ?? window.end;
+  // `pit.time` is OpenF1's `date`, the pit exit time, so the player counts back by the lane time
+  const pitStops = pits
+    .filter(pit => pit.laneDuration !== null && pit.time >= window.lightsOut)
+    .toSorted((a, b) => a.time - b.time)
+    .map((pit): ReplayTimeline['pits'][number] => [
+      pit.driverNumber,
+      toTenths(pit.time, t0),
+      Math.round(pit.laneDuration! * 10)
+    ]);
+  const trackStatus = periods.map((period): ReplayTimeline['trackStatus'][number] => [
+    toTenths(period.from, t0),
+    toTenths(period.to, t0),
+    period.kind
+  ]);
+  const chequeredAt = toTenths(chequered ?? winnerFinish, t0);
+  // Approximate locations can't judge OpenF1's positions, so they're kept as reported
+  const reported = positionEvents(positions, window);
+  const ranked =
+    positionQuality === 'good'
+      ? removePositionGlitches(reported, {
+          progress,
+          pits: pitStops,
+          trackStatus,
+          lightsOut: toTenths(window.lightsOut, t0),
+          chequered: chequeredAt,
+          untrusted: staleLocation
+        }).events
+      : reported;
 
   return {
     version: REPLAY_VERSION,
@@ -227,24 +259,16 @@ export const buildReplayTimeline = ({
         }).map(time => toTenths(time, t0))
       ])
     ),
-    positions: positionEvents(positions, window),
+    positions: ranked,
     gaps: {
       step: 40,
       values: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toLeader])),
       intervals: Object.fromEntries(numbers.map(driver => [driver, gaps.get(driver)!.toAhead]))
     },
     stints: replayStints(stints, totalLaps),
-    // `pit.time` is OpenF1's `date`, the pit exit time, so the player counts back by the lane time
-    pits: pits
-      .filter(pit => pit.laneDuration !== null && pit.time >= window.lightsOut)
-      .toSorted((a, b) => a.time - b.time)
-      .map(pit => [pit.driverNumber, toTenths(pit.time, t0), Math.round(pit.laneDuration! * 10)]),
-    trackStatus: periods.map(period => [
-      toTenths(period.from, t0),
-      toTenths(period.to, t0),
-      period.kind
-    ]),
-    chequered: toTenths(chequered ?? winnerFinish, t0),
+    pits: pitStops,
+    trackStatus,
+    chequered: chequeredAt,
     classification: results
       .toSorted((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
       .map(result => ({

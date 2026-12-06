@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { navigation } from 'next/cache';
 import { notFound } from 'next/navigation';
 import {
   Podium,
@@ -7,7 +8,8 @@ import {
   RaceHeroSkeleton,
   RaceTabs,
   RaceTabsSkeleton,
-  ResultsErrorBoundary
+  ResultsErrorBoundary,
+  TopLanding
 } from '~/components/race';
 import { getLatestRace, raceFrom, resultFrom } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
@@ -29,13 +31,17 @@ const Hero = async ({ params }: { params: Params }) => {
   return <RaceHero race={race} outline={getCircuitOutline(race.circuitKey)} />;
 };
 
+// Below `navigation()`: a card's per-link prefetch renders only the hero (no OpenF1 calls for a
+// result on hover); this renders when the visitor navigates. Static prerenders still include it
 const RacePodium = async ({ params }: { params: Params }) => {
+  await navigation();
   const result = await resultFrom(params);
   return result ? <Podium classification={result} /> : null;
 };
 
 // Only finished races have results to switch between
 const Tabs = async ({ params }: { params: Params }) => {
+  await navigation();
   const race = await raceFrom(params);
   if (race?.status !== 'finished') return null;
   const [{ slug }, latest] = await Promise.all([params, getLatestRace()]);
@@ -52,6 +58,7 @@ export default function RaceResultLayout({
 }: LayoutProps<'/races/[year]/[slug]'>) {
   return (
     <div className="page-container flex flex-col pt-8 pb-16 sm:pt-10 sm:pb-24">
+      <TopLanding />
       <div className="flex flex-col gap-12 sm:gap-16">
         <Suspense fallback={<RaceHeroSkeleton />}>
           <Hero params={params} />

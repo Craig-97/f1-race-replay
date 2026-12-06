@@ -11,7 +11,7 @@ const fetchMock = vi.fn<typeof fetch>();
 
 /* Starts the query and returns its settled outcome, after every retry delay has passed */
 const settle = async (client: QueryClient) => {
-  const outcome = client.fetchQuery(replayTimelineQuery(42)).then(
+  const outcome = client.query(replayTimelineQuery(42)).then(
     data => ({ data, error: undefined }),
     (error: unknown) => ({ data: undefined, error })
   );
@@ -41,7 +41,7 @@ describe('replayTimelineQuery', () => {
     fetchMock.mockImplementation(async () => json(sampleTimeline));
 
     const { data } = await settle(client);
-    const again = await client.fetchQuery(replayTimelineQuery(42));
+    const again = await client.query(replayTimelineQuery(42));
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/replays/42');
     expect(data?.progress[1]).toBeInstanceOf(Float32Array);
@@ -80,7 +80,7 @@ describe('replayTimelineQuery', () => {
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockImplementation(async () => json(sampleTimeline));
-    const outcome = client.fetchQuery(replayTimelineQuery(42));
+    const outcome = client.query(replayTimelineQuery(42));
 
     await vi.advanceTimersByTimeAsync(19_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('replayTimelineQuery', () => {
 
     // Kept 10 minutes once unused; never stale while kept
     await vi.advanceTimersByTimeAsync(5 * 60_000);
-    await client.prefetchQuery(replayTimelineQuery(42));
+    await client.query(replayTimelineQuery(42));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

@@ -8,11 +8,11 @@ import {
   GANTRY_EXIT_SPRING,
   GANTRY_FADE,
   GANTRY_OFFSCREEN,
-  INSTANT,
-  PLAY_ICON_SPRING
+  INSTANT
 } from '~/constants';
 import { useFocusHandoff, useSoundMuted, useStartLights } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
+import { IconSwap } from '../IconSwap';
 import { BUTTON_CLASS, SOUND_TOGGLE_CLASS } from './constants';
 
 /*
@@ -54,19 +54,9 @@ export const SoundToggle = () => {
             title={muted ? 'Unmute sound' : 'Mute sound'}
             onClick={toggleMuted}
             className={BUTTON_CLASS}>
-            <span className="grid size-5 place-items-center *:[grid-area:1/1]">
-              <AnimatePresence initial={false}>
-                <motion.span
-                  key={muted ? 'off' : 'on'}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
-                  transition={reduceMotion ? INSTANT : PLAY_ICON_SPRING}
-                  className="grid place-items-center">
-                  {muted ? <SoundOffIcon /> : <SoundOnIcon />}
-                </motion.span>
-              </AnimatePresence>
-            </span>
+            <IconSwap iconKey={muted ? 'off' : 'on'} className="size-5">
+              {muted ? <SoundOffIcon /> : <SoundOnIcon />}
+            </IconSwap>
           </button>
           <span id={noteId} className="sr-only">
             Start sounds play at 1&times; and 2&times;.

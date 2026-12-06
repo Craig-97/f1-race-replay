@@ -1,8 +1,10 @@
 import { PrefetchReplayLink } from '~/components/replay';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
-import { formatLocalDate, Race } from '~/lib/season';
+import { Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
+import { RaceMeta } from '../RaceMeta';
+import { TeamGlow } from '../TeamGlow';
 import { WinnerTag } from '../WinnerTag';
 
 interface LatestRaceHeroProps {
@@ -14,20 +16,12 @@ interface LatestRaceHeroProps {
 /* The most recent finished race, large, with the way into its replay */
 export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
   const { winner, slug } = race;
-  const glow = winner?.teamColour ?? 'transparent';
 
   return (
     <section
       aria-labelledby="latest-race"
       className="relative overflow-hidden rounded-2xl border border-line bg-panel">
-      {/* The winner's team colour lights the circuit from behind */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: `radial-gradient(55% 75% at 78% 45%, color-mix(in srgb, ${glow} 16%, transparent), transparent 70%)`
-        }}
-      />
+      <TeamGlow colour={winner?.teamColour} />
       <div className="relative grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-10">
         {/*
          * Phones: small in the top corner beside the eyebrow, above the name, so it never sits
@@ -53,11 +47,7 @@ export const LatestRaceHero = ({ race, outline }: LatestRaceHeroProps) => {
               className="font-display text-4xl leading-[0.95] font-bold text-balance uppercase italic sm:text-6xl">
               {race.name}
             </h2>
-            <p className="mt-3 text-pretty text-muted">
-              <span className="num">{formatLocalDate(race.localDate, { year: true })}</span>
-              {' · '}
-              {race.circuit}, {race.country}
-            </p>
+            <RaceMeta race={race} className="mt-3" />
           </EntranceItem>
           {winner ? (
             <EntranceItem>

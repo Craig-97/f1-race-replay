@@ -1,19 +1,23 @@
 import { ReactNode } from 'react';
 import { Entrance, EntranceItem } from '~/components/ui';
+import { cn } from '~/lib/cn';
 import { getSeason, getSeasonYears } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
 import { RaceCard } from '../RaceCard';
 import { SeasonTabs } from '../SeasonTabs';
-import { GRID, INTRO } from './constants';
+import { GRID, HEADINGS, INTRO } from './constants';
 
 interface SeasonCalendarProps {
   year: number;
   // Between the season switcher and the cards: the latest race hero on `/`
   hero?: ReactNode;
+  // 2 on `/` under the live hero, whose headline is the page's
+  headingLevel?: 1 | 2;
 }
 
 /* A season's heading, the season switcher and a card per race in calendar order */
-export const SeasonCalendar = async ({ year, hero }: SeasonCalendarProps) => {
+export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCalendarProps) => {
+  const { Tag: Heading, size, cardLevel } = HEADINGS[headingLevel];
   const [races, years] = await Promise.all([getSeason(year), getSeasonYears()]);
 
   return (
@@ -21,9 +25,9 @@ export const SeasonCalendar = async ({ year, hero }: SeasonCalendarProps) => {
       <div className="flex flex-col gap-6">
         <Entrance className="flex flex-col gap-3">
           <EntranceItem>
-            <h1 className="font-display text-5xl leading-none font-bold uppercase italic sm:text-7xl">
+            <Heading className={cn('font-display leading-none font-bold uppercase italic', size)}>
               {year} Season
-            </h1>
+            </Heading>
           </EntranceItem>
           <EntranceItem>
             <p className="text-lg text-pretty text-muted">{INTRO}</p>
@@ -40,6 +44,7 @@ export const SeasonCalendar = async ({ year, hero }: SeasonCalendarProps) => {
             race={race}
             outline={getCircuitOutline(race.circuitKey)}
             index={index}
+            titleLevel={cardLevel}
           />
         ))}
       </ol>

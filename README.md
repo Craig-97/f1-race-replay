@@ -15,9 +15,9 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
 
 ## Screenshots
 
-| Season calendar                                                      | Race page                                                              |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Home page with the latest race and calendar](docs/images/home.png) | ![Race page with the circuit outline and podium](docs/images/race.png) |
+| Home page                                                                                          | Race page                                                              |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Home page playing the latest race's opening lap above the season calendar](docs/images/home.png) | ![Race page with the circuit outline and podium](docs/images/race.png) |
 
 <p align="center">
   <img src="docs/images/replay-mobile.png" width="300" alt="The replay on a phone">
@@ -26,6 +26,11 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
 
 ## Features
 
+- **Live hero**: the latest race's opening lap loops on a large circuit with a top five that
+  reorders as places change, a race clock and a pause button. It opens with a skippable
+  five-red-lights start, and shows a still frame with reduced motion.
+- **Circuit morph**: a race card's circuit outline carries into its race page, in browsers that
+  support view transitions.
 - **Season calendar** for 2023 to the current season, with a card per round, the winner, and the
   circuit outline drawing itself as the card scrolls in.
 - **Race page** with the podium and full classification.
@@ -50,15 +55,15 @@ Every route uses Cache Components: a static shell is sent straight away, cached 
 (`'use cache'` with `cacheLife`) fills it in, and anything that waits on the URL streams in
 behind `<Suspense>` with a skeleton the same shape as the content.
 
-| Route                         | How it's rendered                                                                                                                                                                                                                                                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                           | Fully static: the latest-race hero and the current season's calendar are cached data, so the whole page is in the build. It refreshes hourly without a redeploy, and every minute while a race is running or waiting to count as finished.                                                                          |
-| `/races/[year]`               | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                      |
-| `/races/[year]/[slug]`        | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                       |
-| `/races/[year]/[slug]/replay` | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the page starts that download with `preload()` so it doesn't wait for hydration.                                                                                                    |
-| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. The latest race's timeline is built during the build; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet. |
-| `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                      |
-| `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                  |
+| Route                         | How it's rendered                                                                                                                                                                                                                                                                                                                                               |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                           | Fully static: the hero, with a short excerpt of the latest race's opening lap, and the current season's calendar are cached data, so the whole page is in the build. It refreshes hourly without a redeploy, and every minute while a race is running or waiting to count as finished. If the replay data is missing, a still latest-race hero takes its place. |
+| `/races/[year]`               | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                                                                  |
+| `/races/[year]/[slug]`        | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                                                                   |
+| `/races/[year]/[slug]/replay` | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the player starts that download with `preload()`, which is in the server HTML, so it doesn't wait for hydration.                                                                                                                |
+| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. The latest race's timeline is built during the build; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet.                                             |
+| `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                                                                  |
+| `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                              |
 
 Why the timeline comes from a route handler, not page props: at about 480 KB it would bloat every
 page payload and prefetch. As a separate URL it is cached once for everyone and fetched only by

@@ -40,6 +40,18 @@ describe('TrackMap', () => {
     expect(container.querySelectorAll('[data-driver]')).toHaveLength(4);
   });
 
+  it('can be sized by where it is used', () => {
+    render(
+      <ReplayStoreProvider timeline={timeline}>
+        <TrackMap raceName="Test Grand Prix" className="max-h-40" />
+      </ReplayStoreProvider>
+    );
+
+    const map = screen.getByRole('img');
+    expect(map).toHaveClass('max-h-40', 'w-full');
+    expect(map).not.toHaveClass('max-h-[60vh]');
+  });
+
   it('places each car on the outline at the replay time, and moves it with the clock', async () => {
     const { container, store } = renderMap();
 

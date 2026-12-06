@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,6 +31,23 @@ describe('ReplayPlayer', () => {
     render(<ReplayPlayer sessionKey={42} raceName="Test Grand Prix" header={<h1>Header</h1>} />, {
       wrapper
     });
+
+  it('starts the timeline download with the server’s HTML', () => {
+    const html = renderToString(
+      <QueryClientProvider client={client}>
+        <ReplayPlayer sessionKey={43} raceName="Test Grand Prix" header={<h1>Header</h1>} />
+      </QueryClientProvider>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = html;
+
+    const link = container.querySelector('link[rel="preload"]');
+    expect(link).toHaveAttribute('href', '/api/replays/43');
+    expect(link).toHaveAttribute('as', 'fetch');
+    // Anonymous, as React writes it: the mode of the query's fetch
+    expect(link).toHaveAttribute('crossorigin', '');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it('shows the loader, then the map, paused, once the timeline arrives', async () => {
     fetchMock.mockImplementation(async () => json(sampleTimeline));
