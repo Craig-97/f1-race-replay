@@ -89,7 +89,7 @@ export const TowerRow = ({
         onClick={() => togglePin(driver.number)}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
-          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
+          'grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
           highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
           pinned && 'bg-white/10',
           // Faint text is readable on the plain row only, not on a lit or pinned one

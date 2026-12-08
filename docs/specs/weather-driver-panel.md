@@ -506,6 +506,10 @@ Top bar and tower header
   controls, list the same shortcuts, and close with Escape (before the driver panel does).
 - **AC9** Skeleton to player swaps shift nothing: header, tower header, toggle, rows and controls
   are the same size in `ReplaySkeleton` and the loaded player, at 375px and 1920px.
+- **AC33** Every tower row (and the landing preview's) starts with its position in a box the
+  full height of the row, 2rem wide, the number centred in tabular figures, so 1 to 9 and 10 to 22
+  line up and the tower's left edge is even. The overtake flash fills the box. Row heights, the
+  22-car fit and the level bottom edge are as before.
 
 Weather
 
@@ -693,6 +697,13 @@ Answers to the builder's questions (2026-12-08):
   the rest are kept (the OpenF1 client parses weather row by row and logs a warning); weather
   never fails the timeline build. If every reading is bad, the race has an empty `weather`.
 - Any `rainfall` above 0 counts as raining.
+
+Added 2026-12-08, after the build started:
+
+- Tower position boxes: each position sits in a fixed-width box (`bg-panel-hover`, a step lighter
+  than `bg-row`) flush with the row's left edge and as tall as the row, replacing the right-aligned
+  number. P1 looks like every other row. The green / red overtake flash fills the box. The landing
+  preview shares `TowerPosition`, so it gets the boxes too.
 
 Settled in planning (technical):
 
