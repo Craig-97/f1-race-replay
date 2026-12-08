@@ -40,16 +40,16 @@ afterEach(() => {
 });
 
 describe('getReplayTimeline', () => {
-  it('builds a finished race, requiring fresh location data only in its first 3 days', async () => {
+  it('builds a finished race, settling only in its first 3 days', async () => {
     season([race(11428), race(11430, { endedAgo: days(1) })]);
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline });
     expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sessionKey: 11428, requireFreshLocation: false })
+      expect.objectContaining({ sessionKey: 11428, settling: false })
     );
     await getReplayTimeline(11430);
     expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sessionKey: 11430, requireFreshLocation: true })
+      expect.objectContaining({ sessionKey: 11430, settling: true })
     );
   });
 
@@ -95,8 +95,24 @@ describe('getReplayTimeline', () => {
   });
 
   it('keeps a built timeline for good', async () => {
-    season([race(11428)]);
+    season([race(11428), race(11430, { endedAgo: days(1) })]);
 
+    await getReplayTimeline(11428);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+    // Settling, but its positions are good: nothing better will come
+    await getReplayTimeline(11430);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+  });
+
+  it('keeps approximate positions for hours only while the race is settling', async () => {
+    season([race(11428), race(11430, { endedAgo: days(1) })]);
+    vi.mocked(assembleTimeline).mockResolvedValue({
+      ...timeline,
+      positionQuality: 'approximate'
+    });
+
+    await getReplayTimeline(11430);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
     await getReplayTimeline(11428);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
   });

@@ -1,4 +1,4 @@
-import { Lap, LocationSample, SessionResult } from './inputs';
+import { Lap, LocationSample, SessionResult, Stint } from './inputs';
 
 /*
  * OpenF1 sends ~3.7 distinct positions a second. Below this, a lap is too coarse to draw the
@@ -36,20 +36,23 @@ export class NotReplayableError extends Error {
 
 /*
  * What stops a race being replayed: a car that took the flag without laps up to its classified
- * lap count, or (only while the race is recent, when OpenF1 may still be filling it in) without
- * fresh location data. Older races replay with whatever location data there is: gaps follow
- * the lap timing. Missing pit data never counts.
+ * lap count, or (only while the race is settling, when OpenF1 may still be filling it in)
+ * without fresh location data, or any car's stint without a tyre yet. Older races replay
+ * with whatever data there is: gaps follow the lap timing, and a tyre OpenF1 never named shows
+ * as unknown. Missing pit data never counts.
  */
 export const findDataProblems = ({
   results,
   laps,
+  stints,
   positionRates,
-  requireFreshLocation
+  settling
 }: {
   results: SessionResult[];
   laps: Lap[];
+  stints: Stint[];
   positionRates: Record<number, number>;
-  requireFreshLocation: boolean;
+  settling: boolean;
 }) => {
   const problems: string[] = [];
   const winner = results.find(result => result.position === 1);
@@ -67,9 +70,12 @@ export const findDataProblems = ({
     );
     if (lastLap < result.laps) problems.push(`${car}: laps up to ${lastLap} of ${result.laps}`);
     const rate = positionRates[result.driverNumber] ?? 0;
-    if (requireFreshLocation && rate < MIN_POSITION_RATE) {
+    if (settling && rate < MIN_POSITION_RATE) {
       problems.push(`${car}: ${rate.toFixed(1)} fresh positions a second`);
     }
   }
+  // Any car's tyres, retirements included: the tower shows them all
+  const unknownTyres = stints.filter(stint => stint.compound === 'unknown').length;
+  if (settling && unknownTyres > 0) problems.push(`${unknownTyres} stints with no tyre yet`);
   return problems;
 };
