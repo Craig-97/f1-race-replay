@@ -18,7 +18,7 @@ interface TowerPositionProps {
  * lost. The row's grid gives the box its width.
  */
 export const TowerPosition = ({ position, flash }: TowerPositionProps) => (
-  <span className="relative grid place-items-center self-stretch overflow-hidden rounded-l-md bg-panel-hover font-display text-base leading-none font-bold italic tabular-nums">
+  <span className="relative grid place-items-center self-stretch overflow-hidden rounded-l-md bg-bar-end font-display text-base leading-none font-bold italic tabular-nums">
     {flash ? (
       <motion.span
         key={flash.id}

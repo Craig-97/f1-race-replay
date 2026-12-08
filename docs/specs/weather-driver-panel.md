@@ -99,17 +99,16 @@ Desktop (`lg` up), two grid rows instead of three:
 ### Tower header (`RaceStatus`, replacing `ReplayStatus`)
 
 - Desktop: the top of the tower panel, above the gap toggle.
-  - Left: "LAP" as a small `eyebrow` over the figures: the leader's lap in `font-display
-    text-4xl` bold italic (`tabular-nums`, not `num`, which would switch to the mono font; at
+  - Left, on one line: a small `eyebrow` "LAP" on the baseline of the figures (not stacked over
+    them; changed 2026-12-08): the leader's lap in `font-display text-4xl` bold italic (`tabular-nums`, not `num`, which would switch to the mono font; at
     least 2ch wide so lap 10 doesn't move it), then "/63" in
     `text-lg text-muted`. Screen readers hear "Lap 12 of 63".
   - Right: the `TrackStatusChip` (28px, its `sm:w-40` width), vertically centred.
-  - 56px tall in all. The weather chip isn't here: it is over the map (see "Weather chip"), which
+  - 40px tall in all (the 36px figure line), not 56px. The weather chip isn't here: it is over the map (see "Weather chip"), which
     leaves the tower's height to its rows.
 - Phones and up to `lg` (the tower isn't beside the map, and the map is small, so the chip stays
   out of it): the same pieces in a bar above the map, plus the weather chip.
-  Row 1: lap (`text-2xl` figures, "LAP" beside them rather than over them, so the row stays
-  about 28px) left, status chip right. Row 2: the weather chip, left-aligned,
+  Row 1: lap (`text-2xl` figures, the same one-line "LAP 12/63") left, status chip right. Row 2: the weather chip, left-aligned,
   wrapping if it must (it fits at 375px). About 64px in all; today's status row is 28px, so the
   page is about 36px taller above the map on phones.
 - One component, `RaceStatus`, takes `variant: 'tower' | 'bar'`. `ReplayLayout` renders it in
@@ -137,9 +136,9 @@ scrolling only if even 28px rows don't fit. The tower now spans the whole grid h
 
 | Viewport  | Tower | Padding | Header | Gaps | Toggle | 22 rows at 28px + gaps | Fits? |
 | --------- | ----- | ------- | ------ | ---- | ------ | ---------------------- | ----- |
-| 1920×911  | 806   | 24      | 56     | 16   | 32     | 658                    | yes, 20 spare |
-| 1440×900  | 795   | 24      | 56     | 16   | 32     | 658                    | yes, 9 spare  |
-| 1024×768  | 663   | 24      | 56     | 16   | 32     | 658                    | no: scrolls, as it does today |
+| 1920×911  | 806   | 24      | 40     | 16   | 32     | 658                    | yes, 36 spare |
+| 1440×900  | 795   | 24      | 40     | 16   | 32     | 658                    | yes, 25 spare |
+| 1024×768  | 663   | 24      | 40     | 16   | 32     | 658                    | no: scrolls, as it does today |
 
 Without moving the shortcuts the tower would be 762px at 1920×911 and 22 cars would not fit (see
 New question A). The builder measures `clientHeight` against `scrollHeight` at each size.
@@ -700,10 +699,15 @@ Answers to the builder's questions (2026-12-08):
 
 Added 2026-12-08, after the build started:
 
-- Tower position boxes: each position sits in a fixed-width box (`bg-panel-hover`, a step lighter
-  than `bg-row`) flush with the row's left edge and as tall as the row, replacing the right-aligned
+- Tower position boxes: each position sits in a fixed-width box (a step lighter than the row) flush with the row's left edge and as tall as the row, replacing the right-aligned
   number. P1 looks like every other row. The green / red overtake flash fills the box. The landing
   preview shares `TowerPosition`, so it gets the boxes too.
+- Tower rows as bars (2026-12-08): each row is one bar, `bg-bar` (`#1e1e20`, clearly lighter than
+  the tower panel; new token), with the position box as its lighter left end (`bg-bar-end`,
+  `#2c2c2f`). The team dot keeps its filled or ring look (it matches the car markers on the map),
+  names stay white, no team stripe. Hover, highlighted and pinned are white overlays on the bar
+  (6%, 8%, 12%); OUT / DSQ text is `text-faint` (4.7:1 on the bar) and `text-muted` once lit.
+  Row heights and gaps are unchanged, and the landing preview's rows get the same bar.
 
 Settled in planning (technical):
 
