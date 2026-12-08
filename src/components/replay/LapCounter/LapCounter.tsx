@@ -26,8 +26,8 @@ export const LapCounter = ({ size = 'sm' }: LapCounterProps) => {
         <span aria-hidden="true" className="flex items-baseline gap-2">
           <span className="eyebrow leading-4">Lap</span>
           <span>
-            {/* Two digits wide from lap 1, so the counter doesn’t move at lap 10 */}
-            <span className="inline-block min-w-[2ch] text-right text-2xl leading-none font-bold italic tabular-nums lg:text-4xl">
+            {/* Not held at two digits: "/57" follows the figure, which grows by a digit at lap 10 */}
+            <span className="text-2xl leading-none font-bold italic tabular-nums lg:text-4xl">
               {lap}
             </span>
             <span className="text-base text-muted lg:text-lg">/{totalLaps}</span>

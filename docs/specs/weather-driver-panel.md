@@ -100,8 +100,8 @@ Desktop (`lg` up), two grid rows instead of three:
 
 - Desktop: the top of the tower panel, above the gap toggle.
   - Left, on one line: a small `eyebrow` "LAP" on the baseline of the figures (not stacked over
-    them; changed 2026-12-08): the leader's lap in `font-display text-4xl` bold italic (`tabular-nums`, not `num`, which would switch to the mono font; at
-    least 2ch wide so lap 10 doesn't move it), then "/63" in
+    them; changed 2026-12-08): the leader's lap in `font-display text-4xl` bold italic (`tabular-nums`, not `num`, which would switch to the mono font; not held at two
+    digits, so "/63" follows it and the figure grows a digit at lap 10), then "/63" in
     `text-lg text-muted`. Screen readers hear "Lap 12 of 63".
   - Right: the `TrackStatusChip` (28px, its `sm:w-40` width), vertically centred.
   - 40px tall in all (the 36px figure line), not 56px. The weather chip isn't here: it is over the map (see "Weather chip"), which
