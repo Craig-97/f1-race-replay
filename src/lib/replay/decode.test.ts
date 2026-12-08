@@ -129,5 +129,106 @@ describe('decodeTimeline', () => {
     expect(decoded.progress[1]).toHaveLength(0);
     expect(decoded.laps[1]).toEqual([]);
     expect(decoded.leaderLaps).toEqual([]);
+    expect(decoded.driverLaps[1]).toEqual([]);
+  });
+
+  it('decodes the weather into seconds and real units', () => {
+    expect(decodeTimeline(sampleTimeline).weather).toEqual([
+      {
+        time: 0,
+        air: 22.1,
+        track: 27.4,
+        humidity: 86,
+        windSpeed: 1.4,
+        windDirection: 225,
+        raining: false
+      },
+      {
+        time: 60,
+        air: 22,
+        track: 27.2,
+        humidity: 88,
+        windSpeed: 1.2,
+        windDirection: 200,
+        raining: true
+      }
+    ]);
+  });
+});
+
+describe('decodeTimeline: laps and sectors', () => {
+  const decoded = decodeTimeline(sampleTimeline);
+  const lap = (driver: number, number: number) => decoded.driverLaps[driver][number - 1];
+
+  it('gives each lap its sectors in seconds, the sum of them as its time, and their ends', () => {
+    expect(lap(1, 2)).toMatchObject({
+      lap: 2,
+      start: 40,
+      sectors: [9, 12.5, 8.5],
+      sectorEnds: [49, 61.5, 70],
+      time: 30,
+      pitted: false
+    });
+  });
+
+  it('ends the last lap at its start plus its time, and never ends a lap without either', () => {
+    expect(lap(1, 3)).toMatchObject({ sectorEnds: [73, 77, 80], time: 10 });
+    // Car 2 retired 8 s into lap 2, after S1
+    expect(lap(2, 2)).toMatchObject({
+      sectors: [6, null, null],
+      sectorEnds: [48, null, null],
+      time: null
+    });
+  });
+
+  it('takes a listed lap time over the sum, and leaves sector ends after a missing S1 unknown', () => {
+    expect(lap(4, 1)).toMatchObject({
+      sectors: [null, 15, 13],
+      sectorEnds: [null, null, 50],
+      time: 40
+    });
+  });
+
+  it('marks a lap during which the car entered the pit lane', () => {
+    // Car 3 is in the lane from 45 s, the start of its lap 2
+    expect(decoded.driverLaps[3].map(own => own.pitted)).toEqual([false, true, false]);
+  });
+
+  it('lists every known sector end in time order, each lap pointing at its own', () => {
+    const events = decoded.sectorEvents;
+
+    expect(events).toHaveLength(23);
+    expect(events.slice(0, 4)).toEqual([
+      { time: 20, driver: 1, lap: 1, sector: 0 },
+      { time: 20.5, driver: 2, lap: 1, sector: 0 },
+      { time: 21, driver: 3, lap: 1, sector: 0 },
+      { time: 32, driver: 1, lap: 1, sector: 1 }
+    ]);
+    // Ties by driver: car 1 completes lap 2 and car 3 ends S2 of its lap 2 at 70 s
+    expect(events.filter(event => event.time === 70).map(event => event.driver)).toEqual([1, 3]);
+    expect(events.map(event => event.time)).toEqual(events.map(event => event.time).toSorted());
+    Object.values(decoded.driverLaps)
+      .flat()
+      .forEach(own =>
+        own.events.forEach((index, sector) => {
+          if (index === null) return expect(own.sectorEnds[sector]).toBeNull();
+          expect(events[index]).toMatchObject({ time: own.sectorEnds[sector], lap: own.lap });
+        })
+      );
+  });
+
+  it('keeps running bests: a sector from its end, a missing end’s sector and the lap time at the line', () => {
+    const at = (time: number) => decoded.sectorEvents.findLastIndex(event => event.time <= time);
+    const bests = (time: number) => ({
+      sectors: decoded.bestSector.map(list => list[at(time)]),
+      lap: decoded.bestLap[at(time)]
+    });
+
+    expect(bests(20)).toEqual({ sectors: [10, Infinity, Infinity], lap: Infinity });
+    expect(bests(40)).toEqual({ sectors: [10, 12, 8], lap: 30 });
+    // Car 2's S1 of 6 s on lap 2
+    expect(bests(48)).toEqual({ sectors: [6, 12, 8], lap: 30 });
+    // Car 1's 10 s last lap
+    expect(bests(80)).toEqual({ sectors: [3, 4, 3], lap: 10 });
   });
 });

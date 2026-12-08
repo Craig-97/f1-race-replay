@@ -177,3 +177,28 @@ describe('towerAt', () => {
     });
   });
 });
+
+describe('towerAt: sectors shown and the weather reading', () => {
+  const view = (time: number) => {
+    const { sectorsShown, weather } = towerAt(timeline, time);
+    return { sectorsShown, weather };
+  };
+
+  it('counts the sector ends at or before the moment', () => {
+    expect(view(0).sectorsShown).toBe(0);
+    expect(view(19.9).sectorsShown).toBe(0);
+    // Car 1's S1 ends at 20 s exactly
+    expect(view(20).sectorsShown).toBe(1);
+    expect(view(45).sectorsShown).toBe(9);
+    // Both events at 70 s count together
+    expect(view(70).sectorsShown).toBe(17);
+    expect(view(100).sectorsShown).toBe(timeline.sectorEvents.length);
+  });
+
+  it('picks the latest weather reading, or -1 without one', () => {
+    expect(view(0).weather).toBe(0);
+    expect(view(59.9).weather).toBe(0);
+    expect(view(60).weather).toBe(1);
+    expect(towerAt({ ...timeline, weather: [] }, 50).weather).toBe(-1);
+  });
+});

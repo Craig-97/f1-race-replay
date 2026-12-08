@@ -39,7 +39,10 @@ export interface ReplayState {
   pinned: number | null;
   /* Playback reached the end */
   ended: boolean;
-  /* The tower, lap, track status and race clock, refreshed 4 times a second while playing */
+  /*
+   * The tower, lap, track status, race clock, sectors shown and weather reading, refreshed 4
+   * times a second while playing
+   */
   tower: TowerView;
   /* The last tower change was a long seek: rows jump instead of animating */
   jumped: boolean;
@@ -114,7 +117,9 @@ const shareTower = (current: TowerView, next: TowerView) => {
     sameRows &&
     next.lap === current.lap &&
     next.trackStatus === current.trackStatus &&
-    next.clock === current.clock
+    next.clock === current.clock &&
+    next.sectorsShown === current.sectorsShown &&
+    next.weather === current.weather
   ) {
     return current;
   }

@@ -1,5 +1,11 @@
 // @vitest-environment node
-import { formatGap, formatRaceClock, raceClockParts } from './format';
+import {
+  formatGap,
+  formatRaceClock,
+  formatTemperature,
+  formatWind,
+  raceClockParts
+} from './format';
 
 describe('formatGap', () => {
   it('shows seconds to a tenth', () => {
@@ -34,5 +40,22 @@ describe('formatRaceClock', () => {
   it('splits words from figures', () => {
     expect(raceClockParts(-8)).toEqual({ words: 'Lights out in ', figures: '0:08' });
     expect(raceClockParts(2467)).toEqual({ words: '', figures: '0:41:07' });
+  });
+});
+
+describe('formatTemperature', () => {
+  it('rounds to whole degrees with the degree sign', () => {
+    expect(formatTemperature(21.6)).toBe('22°');
+    expect(formatTemperature(27.4)).toBe('27°');
+    expect(formatTemperature(9.5)).toBe('10°');
+    expect(formatTemperature(-0.4)).toBe('0°');
+  });
+});
+
+describe('formatWind', () => {
+  it('shows metres per second to one decimal', () => {
+    expect(formatWind(1.4)).toBe('1.4');
+    expect(formatWind(0)).toBe('0.0');
+    expect(formatWind(12)).toBe('12.0');
   });
 });

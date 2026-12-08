@@ -30,6 +30,12 @@ export const formatRaceClock = (seconds: number) => {
   return words + figures;
 };
 
+/* Whole degrees Celsius with the degree sign: 21.6 → "22°" (the chip adds no unit) */
+export const formatTemperature = (celsius: number) => `${Math.round(celsius) + 0}°`;
+
+/* Wind speed in m/s to one decimal: 1.44 → "1.4" */
+export const formatWind = (metresPerSecond: number) => metresPerSecond.toFixed(1);
+
 /* The track status chip's words */
 export const TRACK_STATUS_LABELS: Record<TrackStatus, string> = {
   green: 'Green',
