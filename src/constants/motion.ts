@@ -76,3 +76,10 @@ export const PLAY_ICON_SPRING = {
   bounce: 0,
   visualDuration: 0.2
 } satisfies Transition;
+
+/* The weather chip's wind arrow turning to a new direction */
+export const WIND_ARROW_SPRING = {
+  type: 'spring',
+  bounce: 0.2,
+  visualDuration: 0.4
+} satisfies Transition;

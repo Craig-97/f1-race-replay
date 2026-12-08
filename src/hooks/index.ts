@@ -19,6 +19,7 @@ export * from './useReplayShortcuts';
 export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
 export * from './useScrollReveal';
+export * from './useShortestAngle';
 export * from './useSoundMuted';
 export * from './useStandingsAutoplay';
 export * from './useStartLights';

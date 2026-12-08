@@ -6,7 +6,7 @@ import { useReplayStore } from '~/state/replay';
 interface LapCounterProps {
   /*
    * sm: "LAP 23 / 58", small. lg: the figures big, with "LAP" over them from `lg` (the tower
-   * header) and beside them below (the bar above the map)
+   * header) and beside them below (the bar above the map, where they are smaller)
    */
   size?: 'sm' | 'lg';
 }

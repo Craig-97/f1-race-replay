@@ -1,3 +1,4 @@
+import { Activity } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { KeyboardShortcuts } from './KeyboardShortcuts';
@@ -40,6 +41,22 @@ describe('KeyboardShortcuts', () => {
 
     await user.click(trigger());
     await user.keyboard('{Escape}');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is closed again after its page was hidden and shown', async () => {
+    const page = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <KeyboardShortcuts />
+      </Activity>
+    );
+    const view = render(page('visible'));
+    await userEvent.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+
+    view.rerender(page('hidden'));
+    view.rerender(page('visible'));
+
     expect(trigger()).toHaveAttribute('aria-expanded', 'false');
   });
 });

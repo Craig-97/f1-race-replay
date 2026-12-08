@@ -31,8 +31,9 @@ In:
 - **Top-bar redesign**: a tower header with a big "LAP 12/63" and the track status chip; the race
   clock in the controls bar; a one-line page header; a slimmer Interval / Leader toggle; the
   keyboard shortcuts moved to the top bar (see New question A); a phone equivalent.
-- A weather chip under the track status chip in the tower header: air and track temperature,
-  humidity, wind speed in m/s with an arrow turned to match the map, and "Rain" while it rains.
+- A weather chip over the top-left corner of the map on desktop (in the status bar above the map
+  on phones): air and track temperature, humidity, wind speed in m/s with an arrow turned to
+  match the map, and "Rain" while it rains.
 - A light rain effect over the map panel while the latest reading says it's raining. Frozen while
   paused. None with reduced motion.
 - A driver panel under the map that opens when a tower row is clicked: a header, a stint strip,
@@ -62,10 +63,9 @@ Desktop (`lg` up), two grid rows instead of three:
 ```
 ┌───────────────────────────────────────────────┬──────────────────────┐
 │ ← Abu Dhabi Grand Prix  REPLAY · Round 24 · 7 Dec 2025  [Shortcuts] │ LAP 12/63  [ GREEN ] │
-├───────────────────────────────────────────────┤           [weather ] │
-│                                               │ [Interval | Leader]  │
-│                     map                       │  1  ● Verstappen  …  │
-│                                               │  2  ● Norris      …  │
+├───────────────────────────────────────────────┤ [Interval | Leader]  │
+│ [weather chip]                                │  1  ● Verstappen  …  │
+│                     map                       │  2  ● Norris      …  │
 ├───────────────────────────────────────────────┤  …                   │
 │ driver panel (only while open)                │                      │
 ├───────────────────────────────────────────────┤                      │
@@ -100,13 +100,16 @@ Desktop (`lg` up), two grid rows instead of three:
 
 - Desktop: the top of the tower panel, above the gap toggle.
   - Left: "LAP" as a small `eyebrow` over the figures: the leader's lap in `font-display
-    text-4xl` bold italic (`num`, at least 2ch wide so lap 10 doesn't move it), then "/63" in
+    text-4xl` bold italic (`tabular-nums`, not `num`, which would switch to the mono font; at
+    least 2ch wide so lap 10 doesn't move it), then "/63" in
     `text-lg text-muted`. Screen readers hear "Lap 12 of 63".
-  - Right, stacked and right-aligned: the `TrackStatusChip` (28px, its `sm:w-40` width), then the
-    weather chip (24px) under it.
-  - About 56px tall in all.
-- Phones and up to `lg` (the tower isn't beside the map): the same pieces in a bar above the map.
-  Row 1: lap (`text-2xl` figures) left, status chip right. Row 2: the weather chip, left-aligned,
+  - Right: the `TrackStatusChip` (28px, its `sm:w-40` width), vertically centred.
+  - 56px tall in all. The weather chip isn't here: it is over the map (see "Weather chip"), which
+    leaves the tower's height to its rows.
+- Phones and up to `lg` (the tower isn't beside the map, and the map is small, so the chip stays
+  out of it): the same pieces in a bar above the map, plus the weather chip.
+  Row 1: lap (`text-2xl` figures, "LAP" beside them rather than over them, so the row stays
+  about 28px) left, status chip right. Row 2: the weather chip, left-aligned,
   wrapping if it must (it fits at 375px). About 64px in all; today's status row is 28px, so the
   page is about 36px taller above the map on phones.
 - One component, `RaceStatus`, takes `variant: 'tower' | 'bar'`. `ReplayLayout` renders it in
@@ -116,14 +119,15 @@ Desktop (`lg` up), two grid rows instead of three:
   the landing hero's `PreviewStage` (which uses `LapCounter` and `RaceClock`) looks and works as
   it does now.
 - `StatusSkeleton` is replaced by a `RaceStatusSkeleton` with both variants, the same sizes as
-  the loaded header, so nothing shifts. It keeps the weather chip's row; a race with no weather
-  data collapses that row once when it loads (rare: OpenF1 has weather for every race since 2023).
+  the loaded header, so nothing shifts. The bar variant keeps the weather chip's row; a race with
+  no weather data collapses that row once when it loads (rare: OpenF1 has weather for every race
+  since 2023). The desktop chip is an overlay, so it has no skeleton.
 
 ### Interval / Leader toggle
 
-- `SegmentedControl` gains `size: 'md' | 'sm'` (`md` is today's 46px). `sm`: 32px tall, `p-0.5`,
-  `text-xs` labels, the same sliding pill. Each segment is at least 24px tall and wide (WCAG 2.2
-  target size). The tower uses `sm`; the speed control keeps `md`. `TowerSkeleton` matches.
+- `SegmentedControl` gains `size: 'md' | 'sm'` (`md` is today's 46px). `sm`: 32px tall (`p-0.5`,
+  26px segments plus the 1px borders; 24px segments would give 30px), `text-xs` labels, the same
+  sliding pill. Each segment is at least 24px tall and wide (WCAG 2.2 target size). The tower uses `sm`; the speed control keeps `md`. `TowerSkeleton` matches.
 
 ### Tower height budget (desktop)
 
@@ -149,22 +153,27 @@ New question A). The builder measures `clientHeight` against `scrollHeight` at e
 
 ### Weather chip
 
-- In the tower header under the status chip (desktop), in the bar's second row (phones and up to
-  `lg`). 24px tall, `rounded-full border border-line-strong px-2.5`, `text-xs`; labels uppercase
+- Desktop (`lg` up): over the map panel's top-left corner (`top-3 left-3`, `sm:top-5 sm:left-5`,
+  as the start lights' top), inside the map panel, on `bg-black/70` with a backdrop blur so it
+  reads over the track and the rain. It sits above the rain and below the start-light gantry,
+  which only crosses it for a few seconds around lights out where the map is narrow (1024px).
+  It doesn't take pointer events. Below `lg`: the bar's second row. 24px tall, `rounded-full border border-line-strong px-2.5`, `text-xs`; labels uppercase
   in `text-faint`, figures `num` in `text-text`:
   - While it's raining: a droplet icon and **Rain** in `--color-tyre-wet` (the wet-tyre blue).
     Hidden while dry; nothing replaces it.
   - **Air** `22°` · **Trk** `27°` (whole degrees Celsius, rounded).
   - **Hum** `86%`.
   - **Wind** then an arrow then `1.4` `m/s` (one decimal).
-- Must fit 316px (the tower's inner width) with Rain showing; the builder checks the widest case
-  ("RAIN AIR 35° TRK 55° HUM 100% WIND ↗ 12.4 m/s").
+- Fits the map's top-left at every desktop width, and 343px (the bar's width at 375px) with Rain
+  showing; the builder checks the widest case ("RAIN AIR 35° TRK 55° HUM 100% WIND ↗ 12.4 m/s").
+  Labels are `text-[10px]`, the figures `text-xs`.
 - The arrow points the way the wind blows (downwind), turned to the map as drawn: a northerly
   wind on a map drawn with north at the top points down. Every circuit's map is turned to its
   broadcast orientation (`MAP_ROTATION` in `src/lib/track/orientation.ts`), so the arrow turns by
   the same amount.
-- Figures keep fixed widths (`min-w-[Nch]`, tabular numbers), so `9°` → `10°` moves nothing.
-  Rain appearing widens the chip; it grows leftwards on desktop (right-aligned).
+- Figures keep fixed widths (`min-w-[Nch]`, tabular numbers: 3ch for the temperatures, 4ch for
+  humidity and wind), so `9°` → `10°` or `9.9` → `12.4` moves nothing. Rain appearing widens the
+  chip, to the right.
 - Screen readers: a `<p>`, not live (it changes every replay minute, every second at 60×), with
   one sr-only sentence: "Weather: raining, air 22°C, track 27°C, humidity 86%, wind 1.4 metres per
   second from the south-west." ("raining, " only while wet; 8-point compass words for where the
@@ -460,8 +469,8 @@ request and a wait at the first click.
    `ReplaySkeleton`, `RaceStatusSkeleton`, `TowerSkeleton`, `ControlsSkeleton` to match;
    `PreviewStage` checked unchanged. Measure the tower at 1920×911, 1440×900 and 1024×768.
    Tests: `ReplayHeader`, `TimingTower`, `ReplayStage`, `PreviewTower` / `ReplayPreview`.
-5. **Weather chip** (app): `WeatherChip`, `WindArrow`, droplet icon in `src/components/ui/`, in
-   both `RaceStatus` variants.
+5. **Weather chip** (app): `WeatherChip`, `WindArrow`, droplet icon in `src/components/ui/`; over
+   the map from `ReplayMap` on desktop, in the `RaceStatus` bar on phones.
 6. **Rain** (app): `RainOverlay`, `rain-fall` keyframes and a `rain` utility in
    `src/styles/motion.css`, rendered from `ReplayMap`.
 7. **Driver panel shell** (app): `DriverPanel`, `DriverPanelHeader`, `ReplayLayout` `panel` slot
@@ -490,7 +499,7 @@ Top bar and tower header
   tower scrolling, and the tower's bottom edge is level (±1px) with the controls' bottom edge; at
   1024×768 the tower scrolls inside itself and still ends level with the controls.
 - **AC6** At 375px, the lap and status chip sit in a bar above the map with the weather chip
-  under them; no horizontal overflow anywhere on the page.
+  under them (on desktop the weather chip is over the map instead); no horizontal overflow anywhere on the page.
 - **AC7** The landing page's preview (`PreviewStage`) looks and works as before (lap counter and
   race clock at today's size and place).
 - **AC8** The keyboard shortcuts are reachable on desktop from the top bar and on phones under the
@@ -505,10 +514,11 @@ Weather
   have no reading with `rain` 1.
 - **AC11** A clean timeline build makes 14 OpenF1 requests (counted in `assembleTimeline`'s test
   with a fake fetch).
-- **AC12** On São Paulo 2024 the weather chip, under the status chip, shows the air and track
+- **AC12** On São Paulo 2024 the weather chip, over the map's top-left corner (the bar's second
+  row on phones), shows the air and track
   temperature, humidity and wind (m/s, one decimal) of the latest reading at or before the
-  moment; seeking to another minute changes them. It fits the tower header's width with Rain
-  showing.
+  moment; seeking to another minute changes them. It fits with Rain showing, doesn't cover the
+  mute button, the Play overlay or the approximate-positions note, and stays above the rain.
 - **AC13** At a wet moment in São Paulo 2024 the chip shows "Rain" and rain falls over the map;
   at 16:54:30 UTC (a dry reading) the rain fades out and "Rain" goes; Abu Dhabi 2025 shows
   neither.
@@ -588,7 +598,8 @@ Payload and checks
 - Long names (Kimi Antonelli, Nico Hülkenberg, Gabriel Bortoleto) at 375px in the panel header.
 - Page hidden and shown again, leaving and coming back: the panel and shortcuts list are closed.
 - OpenF1 doesn't mark deleted lap times: purple can differ from the official fastest lap.
-- The tower header at 1024px with "Virtual Safety Car" and a wet weather chip: nothing overlaps.
+- The tower header at 1024px with "Virtual Safety Car": nothing overlaps. The weather chip at
+  1024px, at the grid when the start lights are up, and with the driver panel open.
 - Screen reader: the tower header ("Lap 12 of 63", status), the panel's heading, stints list,
   table headers, "in progress", "Fastest", "Personal best".
 
@@ -623,8 +634,9 @@ Made by the user before this spec (2026-12-08):
 - Weather: add OpenF1 `weather` to the timeline build (+1 request, 13 → 14; about 35 KB per race
   from OpenF1, one reading a minute). Fields: air and track temperature, humidity, wind speed and
   direction, rainfall.
-- A weather chip next to the track status: air and track temperature, humidity, and wind speed
-  with an arrow turned to match the map's orientation.
+- A weather chip: air and track temperature, humidity, and wind speed with an arrow turned to
+  match the map's orientation. Changed 2026-12-08: on desktop it sits over the map's top-left
+  corner, not in the tower (weather is about the track); on phones it stays in the status bar.
 - A light rain effect over the track map while the latest reading says it's raining; on or off
   only. None with reduced motion; the chip still says it's raining.
 - Test races: São Paulo 2024 (wet: 117 of 201 readings), Abu Dhabi 2025, Qatar 2026.
@@ -642,7 +654,8 @@ Made by the user before this spec (2026-12-08):
 
 Answers to the spec's first open questions (2026-12-08):
 
-1. Weather chip: directly under the track status chip, which now sits in the new tower header.
+1. Weather chip: first under the track status chip in the tower header, then (2026-12-08, see
+   Decisions) over the map's top-left corner on desktop, in the status bar on phones.
 2. Wind speed in m/s.
 3. Rain freezes while paused and starts again on Play.
 4. Speed-trap speeds: not this time. The schema keeps them; not in the payload or the UI.
@@ -660,7 +673,7 @@ Answers to the spec's first open questions (2026-12-08):
 9. Newest lap first, the live row on top.
 10. Pit laps get a small PIT tag.
 11. New scope: the replay top-bar redesign agreed on 2026-12-03. Tower header with a big
-    "LAP 12/63" and the track status chip (weather chip under it); race clock in the controls bar;
+    "LAP 12/63" and the track status chip; race clock in the controls bar;
     page header is the back link and a one-line title; slimmer Interval / Leader toggle so 22 cars
     fit at 1080p with rows between 28px and 36px and the tower level with the controls; a phone
     equivalent; the landing preview's `LapCounter` keeps working. Its own app stage before the
