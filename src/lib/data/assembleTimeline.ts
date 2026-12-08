@@ -8,6 +8,7 @@ import {
   getRaceControl,
   getSessionResults,
   getStints,
+  getWeather,
   Lap
 } from '~/lib/openf1';
 import {
@@ -39,7 +40,7 @@ const bestLaps = (laps: Lap[]) => {
 };
 
 /*
- * Fetches a race from OpenF1 (~13 requests) and builds its replay timeline. Throws
+ * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its replay timeline. Throws
  * NotReplayableError when the data is incomplete. Uncached: `getReplayTimeline` caches it.
  */
 export const assembleTimeline = async ({
@@ -58,7 +59,7 @@ export const assembleTimeline = async ({
    */
   settling: boolean;
 }): Promise<ReplayTimeline> => {
-  const [drivers, laps, positions, intervals, stints, pits, raceControl, results] =
+  const [drivers, laps, positions, intervals, stints, pits, raceControl, results, weather] =
     await Promise.all([
       getDrivers({ sessionKey }),
       getLaps({ sessionKey }),
@@ -67,7 +68,8 @@ export const assembleTimeline = async ({
       getStints({ sessionKey }),
       getPitStops({ sessionKey }),
       getRaceControl({ sessionKey }),
-      getSessionResults({ sessionKey })
+      getSessionResults({ sessionKey }),
+      getWeather({ sessionKey })
     ]);
   const window = replayWindow({ laps, positions, sessionStart });
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
@@ -137,6 +139,7 @@ export const assembleTimeline = async ({
     pits,
     raceControl,
     results,
+    weather,
     progress: Object.fromEntries(perDriver.map(([n, { series }]) => [n, series])),
     positionQuality: positionQuality(perDriver.map(([, stats]) => stats)),
     staleLocation: perDriver

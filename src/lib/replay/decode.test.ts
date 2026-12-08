@@ -16,6 +16,7 @@ import {
   results,
   samplesOf,
   stints,
+  weather,
   window
 } from '~/test/fixtures/replayRace';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
@@ -48,6 +49,7 @@ describe('decodeTimeline', () => {
       pits,
       raceControl,
       results,
+      weather,
       progress,
       positionQuality: 'good'
     });
@@ -72,7 +74,13 @@ describe('decodeTimeline', () => {
     );
     expect(
       Object.entries(decoded.stints).flatMap(([driver, own]) =>
-        own.map(stint => [Number(driver), stint.firstLap, stint.lastLap, stint.compound])
+        own.map(stint => [
+          Number(driver),
+          stint.firstLap,
+          stint.lastLap,
+          stint.compound,
+          stint.tyreAgeAtStart
+        ])
       )
     ).toEqual(encoded.stints);
     expect(

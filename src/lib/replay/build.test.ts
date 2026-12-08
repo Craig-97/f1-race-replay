@@ -20,6 +20,7 @@ import {
   results,
   samplesOf,
   stints,
+  weather,
   window
 } from '~/test/fixtures/replayRace';
 
@@ -37,6 +38,7 @@ const inputs: ReplayInputs = {
   pits,
   raceControl,
   results,
+  weather,
   progress: Object.fromEntries(
     [1, 2, 3].map(driver => [
       driver,
@@ -214,13 +216,69 @@ describe('buildReplayTimeline', () => {
     expect(intervals[3][at4s(78)]).toBe(-1);
   });
 
-  it('fills open stint ranges and drops pit stops without a lane time', () => {
-    expect(timeline.stints).toEqual([
-      [1, 1, 3, 'medium'],
-      [3, 1, 1, 'soft'],
-      [3, 2, 3, 'hard']
+  it('gives three sectors a lap in whole milliseconds, for the laps that have a start', () => {
+    expect(timeline.sectors).toEqual({
+      // No S1 on lap 1; the slow lap after the flag is left out
+      1: [null, 8000, 6000, 6000, 8000, 6000, 6000, 8000, 6000],
+      // Stopped on lap 2 after S1
+      2: [7333, 8889, 6667, 6667, null, null],
+      3: [14000, 16000, 12000, 12000, 16000, 12000]
+    });
+    Object.entries(timeline.sectors).forEach(([driver, sectors]) => {
+      expect(sectors).toHaveLength(timeline.laps[Number(driver)].length * 3);
+    });
+  });
+
+  it('lists only the lap times that aren’t the sum of their sectors', () => {
+    // Car 1's lap 1 has no S1; car 2's last lap has neither a time nor all its sectors
+    expect(timeline.lapTimes).toEqual({ 1: [[1, 20200]], 2: [], 3: [] });
+  });
+
+  it('lists a lap time a millisecond off its sectors, and an untimed lap with all three', () => {
+    const changed = laps.map(lap => {
+      if (lap.driverNumber !== 3) return lap;
+      return lap.lapNumber === 1
+        ? { ...lap, sectors: [14.0006, 16.0006, 11.9994] as typeof lap.sectors }
+        : { ...lap, duration: null };
+    });
+
+    expect(buildReplayTimeline({ ...inputs, laps: changed }).lapTimes[3]).toEqual([
+      [1, 42000],
+      [2, null]
     ]);
+  });
+
+  it('fills open stint ranges, keeps the tyre age and drops pit stops without a lane time', () => {
+    expect(timeline.stints).toEqual([
+      [1, 1, 3, 'medium', 0],
+      [3, 1, 1, 'soft', 0],
+      [3, 2, 3, 'hard', 2]
+    ]);
+    expect(
+      buildReplayTimeline({
+        ...inputs,
+        stints: [{ ...stints[0], tyreAgeAtStart: null }]
+      }).stints
+    ).toEqual([[1, 1, 3, 'medium', null]]);
     expect(timeline.pits).toEqual([[3, tenths(40), 205]]);
+  });
+
+  it('keeps weather from the last reading at t0 to the end, in whole tenths and units', () => {
+    expect(timeline.weather).toEqual([
+      // The reading 70 s before lights out, moved to t0
+      [0, 221, 274, 86, 14, 225, 0],
+      // 359.6° rounds to north
+      [tenths(50), 221, 274, 92, 14, 0, 1]
+    ]);
+  });
+
+  it('starts the weather at the first reading when none is before t0, and is empty without any', () => {
+    const later = weather.filter(reading => reading.time > window.t0);
+
+    expect(
+      buildReplayTimeline({ ...inputs, weather: later }).weather.map(([time]) => time)
+    ).toEqual([tenths(50)]);
+    expect(buildReplayTimeline({ ...inputs, weather: [] }).weather).toEqual([]);
   });
 
   it('marks the VSC and orders the classification', () => {

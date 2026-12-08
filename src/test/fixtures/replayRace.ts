@@ -3,7 +3,8 @@
  * - Car 1 (Red, solid) leads from the front at 50 m/s and wins.
  * - Car 2 (Red, ring) runs 45 m/s and stops on track 1,530 m in (DNF, lap 2).
  * - Car 3 (Blue, no colour from OpenF1) runs 25 m/s and finishes a lap down.
- * A VSC runs from 20 s to 30 s after lights out; the flag falls when car 1 finishes.
+ * A VSC runs from 20 s to 30 s after lights out; the flag falls when car 1 finishes. It rains
+ * from 50 s.
  * Rows use our parsed OpenF1 types; samples are in decimetres like OpenF1's.
  */
 import {
@@ -15,7 +16,8 @@ import {
   PositionChange,
   RaceControlMessage,
   SessionResult,
-  Stint
+  Stint,
+  Weather
 } from '~/lib/openf1/schemas';
 import { replayWindow } from '~/lib/replay/window';
 import { buildOutline } from '~/lib/track/outline';
@@ -71,18 +73,33 @@ const coolDownLap: Lap = {
   isPitOutLap: false
 };
 
+// Sectors end 300 m and 700 m into the lap
+const SECTOR_ENDS = [300, 700, LAP_LENGTH];
+const round3 = (seconds: number) => Math.round(seconds * 1000) / 1000;
+
+/*
+ * Laps with their sectors (null once the car has stopped). Car 1's lap 1 has no S1, as OpenF1
+ * often sends it.
+ */
 const raceLaps: Lap[] = cars.flatMap(car =>
   Array.from({ length: car.laps }, (_, index) => {
     const lapNumber = index + 1;
-    const start = lapNumber === 1 ? 0 : timeAt(car, index * LAP_LENGTH);
+    const lapFrom = index * LAP_LENGTH;
+    const start = lapNumber === 1 ? 0 : timeAt(car, lapFrom);
     const end = timeAt(car, lapNumber * LAP_LENGTH);
     const finished = lapNumber * LAP_LENGTH <= car.stopAt;
+    const sectors = SECTOR_ENDS.map((sectorEnd, sector) => {
+      if (lapFrom + sectorEnd > car.stopAt) return null;
+      const from = sector === 0 ? start : timeAt(car, lapFrom + SECTOR_ENDS[sector - 1]);
+      return round3(timeAt(car, lapFrom + sectorEnd) - from);
+    }) as Lap['sectors'];
+    if (car.number === 1 && lapNumber === 1) sectors[0] = null;
     return {
       driverNumber: car.number,
       lapNumber,
       startTime: at(start),
       duration: finished ? end - start : null,
-      sectors: [null, null, null],
+      sectors,
       speeds: NO_SPEEDS,
       isPitOutLap: false
     } satisfies Lap;
@@ -181,6 +198,26 @@ export const results: SessionResult[] = [
   { driverNumber: 3, position: 2, laps: 2, dnf: false, duration: null, gapToLeader: { laps: 1 } },
   { driverNumber: 2, position: null, laps: 1, dnf: true, duration: null, gapToLeader: null }
 ].map(result => ({ sessionKey: 1, points: 0, dns: false, dsq: false, ...result }));
+
+const reading = (seconds: number, fields: Partial<Weather> = {}): Weather => ({
+  time: at(seconds),
+  airTemperature: 22.14,
+  trackTemperature: 27.36,
+  humidity: 86,
+  windSpeed: 1.44,
+  windDirection: 225,
+  raining: false,
+  ...fields
+});
+
+// One a minute from long before the window to after it; rain from 50 s
+export const weather: Weather[] = [
+  reading(-130, { airTemperature: 21 }),
+  // Out of order, as nothing promises they won't be
+  reading(50, { raining: true, humidity: 92.4, windDirection: 359.6 }),
+  reading(-70),
+  reading(110)
+];
 
 export const samplesOf = (driver: number) =>
   location.filter(sample => sample.driverNumber === driver);

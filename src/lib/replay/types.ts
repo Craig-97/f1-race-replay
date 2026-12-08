@@ -26,9 +26,9 @@ export interface ReplayDriver {
 
 /*
  * The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded.
- * 3: `drivers[].surname`
+ * 3: `drivers[].surname`. 4: `weather`, `sectors`, `lapTimes`, stint tyre age, `track.north`
  */
-export const REPLAY_VERSION = 3;
+export const REPLAY_VERSION = 4;
 
 /*
  * Everything the replay player needs, built on the server from OpenF1. Times are tenths of a
@@ -52,6 +52,23 @@ export interface ReplayTimeline {
   progress: Record<number, number[]>;
   /* Each lap's start time; index 0 is lap 1 */
   laps: Record<number, number[]>;
+  /*
+   * S1, S2, S3 of lap 1, then lap 2, …, flat, in whole milliseconds; null where OpenF1 has none.
+   * Three per lap in `laps` (the slow lap after the flag left out).
+   */
+  sectors: Record<number, (number | null)[]>;
+  /*
+   * [lap, milliseconds or null] for only the laps whose time isn't the sum of their three
+   * sectors. A lap not listed took that sum, or has no time when a sector is missing.
+   */
+  lapTimes: Record<number, [number, number | null][]>;
+  /*
+   * One reading a minute: [time, air °C ×10, track °C ×10, humidity %, wind m/s ×10, wind
+   * direction (degrees it blows from, clockwise from north), rain 0 or 1], whole numbers, oldest
+   * first. The first is the last reading at or before t0, its time clamped to 0. Empty when
+   * OpenF1 has none.
+   */
+  weather: [number, number, number, number, number, number, 0 | 1][];
   /* [time, driver, position]; the grid order comes first at time 0 */
   positions: [number, number, number][];
   /*
@@ -64,8 +81,8 @@ export interface ReplayTimeline {
     values: Record<number, (number | null)[]>;
     intervals: Record<number, (number | null)[]>;
   };
-  /* [driver, first lap, last lap, compound] */
-  stints: [number, number, number, TyreCompound][];
+  /* [driver, first lap, last lap, compound, laps on the tyre when fitted (null if unknown)] */
+  stints: [number, number, number, TyreCompound, number | null][];
   /* [driver, pit exit time (OpenF1's `date`: when the car leaves the lane), tenths in the lane] */
   pits: [number, number, number][];
   /* [from, to, kind] */

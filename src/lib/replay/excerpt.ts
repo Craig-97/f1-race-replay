@@ -22,7 +22,8 @@ const clip = (
  * The race's opening lap as a timeline of its own, for the landing page's preview: from 3 s before
  * lights out to 2 s after the leader starts lap 2 (at most 150 s after lights out), in whole
  * seconds. Every time moves to the new `t0`; `chequered` stays after the end, so the tower never
- * switches to the classification. Gaps and stints are left out (the preview shows neither).
+ * switches to the classification. Gaps, stints, sectors, lap times and weather are left out (the
+ * preview shows none of them).
  */
 export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
   const from = Math.max(timeline.lightsOut - LEAD_IN, 0);
@@ -67,6 +68,9 @@ export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
       if (time === 0) return [[0, driver, position]];
       return time >= start && time <= end ? [[shift(time), driver, position]] : [];
     }),
+    sectors: {},
+    lapTimes: {},
+    weather: [],
     gaps: { step: 40, values: {}, intervals: {} },
     stints: [],
     // [driver, pit exit, tenths in the lane]: the time in the lane, clipped to the window

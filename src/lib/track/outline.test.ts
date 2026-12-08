@@ -118,6 +118,29 @@ describe('buildOutline', () => {
     expect(unlisted.viewBox[3]).toBeLessThan(400);
   });
 
+  it('points north (OpenF1’s +y) up the page unturned, and turns it with the map', () => {
+    const shape = polygon([
+      [0, 0],
+      [2000, 0],
+      [2000, 500],
+      [0, 500]
+    ]);
+    const lap = { startTime: 0, duration: shape.length / 50 };
+    const samples = drive(shape, { from: 1000, to: 1000 + shape.length, speed: 50 });
+    const direction = (degrees: number) => {
+      const radians = (degrees * Math.PI) / 180;
+      return [Math.cos(radians), Math.sin(radians)];
+    };
+    const [upX, upY] = direction(buildOutline(samples, { ...lap, circuitKey: 9999 }).north);
+    // Las Vegas turns 90° anticlockwise: east is up the page, so north points left
+    const [vegasX, vegasY] = direction(buildOutline(samples, { ...lap, circuitKey: 152 }).north);
+
+    expect(upX).toBeCloseTo(0, 5);
+    expect(upY).toBeCloseTo(-1, 5);
+    expect(vegasX).toBeCloseTo(-1, 5);
+    expect(vegasY).toBeCloseTo(0, 5);
+  });
+
   it('refuses a lap with too few samples', () => {
     expect(() => buildOutline(samples, { startTime: 0, duration: 1 })).toThrow(/Too few/);
   });

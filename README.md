@@ -79,8 +79,9 @@ OpenF1 gives raw car positions at about 3.7 Hz with noisy timestamps, about 2.5 
 race. The server turns that into one small timeline per race (`src/lib/data/assembleTimeline.ts`,
 pure helpers in `src/lib/replay` and `src/lib/track`):
 
-1. **Fetch.** Laps, positions, intervals, stints, pit stops, race control and results, then
-   location for the race window only, 5 drivers per request. About 13 OpenF1 requests per race.
+1. **Fetch.** Laps, positions, intervals, stints, pit stops, race control, results and weather,
+   then location for the race window only, 5 drivers per request. About 14 OpenF1 requests per
+   race.
 2. **Project.** The track outline comes from the quickest lap with good data, resampled every
    5 m. Each car's position samples are projected onto it and unwrapped into distance covered
    in the race. The search window around the last position stops cars jumping across hairpins
@@ -128,12 +129,12 @@ OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go thro
 in any minute, and retries 429s and server errors with backoff. Raw responses are never cached,
 only the processed results.
 
-- **Build:** about 4 requests per season for the calendars, about 13 to build the latest race's
+- **Build:** about 4 requests per season for the calendars, about 14 to build the latest race's
   replay and 2 for its result: just over 30, so a clean build waits for the next minute and takes
   a little over one. `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
   `experimental.cpus: 1` keeps the build to one worker, and the throttle is shared across the
   server bundles in it, so there is one budget.
-- **At runtime:** about 13 requests for each race replayed for the first time, which takes about
+- **At runtime:** about 14 requests for each race replayed for the first time, which takes about
   14–23 seconds on its own (longer when several first builds share the budget). After that the
   replay is served from cache. The current season's data refreshes at most hourly and past
   seasons' daily, and only when someone visits.

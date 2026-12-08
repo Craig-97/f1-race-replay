@@ -1,7 +1,7 @@
 import { connection } from 'next/server';
 import { getLatestRace, getReplayTimeline } from '~/lib/data';
 
-// A race's first build makes ~13 OpenF1 requests under a 30-a-minute limit: usually ~20 s,
+// A race's first build makes ~14 OpenF1 requests under a 30-a-minute limit: usually ~20 s,
 // over a minute when other builds share the budget
 export const maxDuration = 300;
 

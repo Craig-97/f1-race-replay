@@ -52,7 +52,15 @@ const twentyCarRace = (): ReplayTimeline => {
     lightsOut: 10,
     totalLaps: 57,
     positionQuality: 'good',
-    track: { length: 5500, step: 5, points, path, viewBox: [0, 0, 1000, 800], startAngle: 0 },
+    track: {
+      length: 5500,
+      step: 5,
+      points,
+      path,
+      viewBox: [0, 0, 1000, 800],
+      startAngle: 0,
+      north: -90
+    },
     drivers: numbers.map(number => ({
       number,
       code: `D${String(number).padStart(2, '0')}`,
@@ -80,7 +88,12 @@ const twentyCarRace = (): ReplayTimeline => {
       values: Object.fromEntries(numbers.map(n => [n, Array.from({ length: 101 }, () => 1)])),
       intervals: Object.fromEntries(numbers.map(n => [n, Array.from({ length: 101 }, () => 1)]))
     },
-    stints: numbers.map(n => [n, 1, 57, 'medium']),
+    sectors: Object.fromEntries(
+      numbers.map(n => [n, Array.from({ length: 9 }, (_, index) => 30_000 + index * 7 + n)])
+    ),
+    lapTimes: Object.fromEntries(numbers.map(n => [n, [[1, null]]])),
+    weather: Array.from({ length: 8 }, (_, index) => [index * 600, 221, 274, 86, 14, 225, 0]),
+    stints: numbers.map(n => [n, 1, 57, 'medium', 0]),
     pits: [],
     trackStatus: [],
     chequered: 3900,
@@ -137,11 +150,18 @@ describe('openingLapExcerpt', () => {
     expect(excerpt.pits).toEqual([]);
   });
 
-  it('keeps the chequered flag after the end, and drops gaps and stints', () => {
+  it('keeps the chequered flag after the end, and drops gaps, stints, sectors and weather', () => {
     expect(excerpt.chequered).toBe(730);
     expect(excerpt.chequered).toBeGreaterThan(excerpt.duration * 10);
-    expect(excerpt.gaps).toEqual({ step: 40, values: {}, intervals: {} });
-    expect(excerpt.stints).toEqual([]);
+    const { gaps, stints, sectors, lapTimes, weather } = excerpt;
+
+    expect({ gaps, stints, sectors, lapTimes, weather }).toEqual({
+      gaps: { step: 40, values: {}, intervals: {} },
+      stints: [],
+      sectors: {},
+      lapTimes: {},
+      weather: []
+    });
   });
 
   it('re-encodes progress so it decodes to the original slice', () => {

@@ -19,6 +19,8 @@ export interface StintSpan {
   firstLap: number;
   lastLap: number;
   compound: TyreCompound;
+  /* Laps on the tyre when it was fitted; null if unknown */
+  tyreAgeAtStart: number | null;
 }
 
 /* From and to, in seconds from t0 */
@@ -93,9 +95,9 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
   });
 
   const stints = perDriver((): StintSpan[] => []);
-  timeline.stints.forEach(([driver, firstLap, lastLap, compound]) => {
+  timeline.stints.forEach(([driver, firstLap, lastLap, compound, tyreAgeAtStart]) => {
     stints[driver] ??= [];
-    stints[driver].push({ firstLap, lastLap, compound });
+    stints[driver].push({ firstLap, lastLap, compound, tyreAgeAtStart });
   });
 
   const pits = perDriver((): Span[] => []);
