@@ -13,7 +13,7 @@ const GAP_MODES: SegmentedOption<GapMode>[] = [
 
 /*
  * The running order at the replay's current moment, refreshed with the store's tower view
- * (4 times a second at most, only on change). Interval shows the gap to the car ahead, Leader
+ * (4 times a second at most, only on change), under the race status header. Interval shows the gap to the car ahead, Leader
  * the gap to the leader. Escape unpins a pinned car.
  */
 export const TimingTower = () => {
@@ -37,12 +37,13 @@ export const TimingTower = () => {
   const hiddenCount = useHiddenCount();
 
   return (
-    <div className="flex flex-1 flex-col gap-3 p-3">
+    <div className="flex flex-1 flex-col gap-2">
       <SegmentedControl
         aria-label="Timing shown"
         value={gapMode}
         onValueChange={setGapMode}
         options={GAP_MODES}
+        size="sm"
         fullWidth
         // Clear of the controls stuck to the top on phones when focus scrolls here (the hidden
         // radio sits halfway down its label, so it needs more room than a row)

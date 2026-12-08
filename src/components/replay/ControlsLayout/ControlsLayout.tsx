@@ -4,14 +4,15 @@ interface ControlsLayoutProps {
   play: ReactNode;
   speed: ReactNode;
   scrubber: ReactNode;
-  /* The race clock, shown here under the scrubber until the top bar has room for it (lg) */
+  /* The race clock: under the scrubber, or at the row's end once the panel is wide enough */
   clock: ReactNode;
 }
 
 /*
  * Where the playback controls sit, shared by the controls and their skeleton so nothing moves
- * when the replay arrives: Play and speed on one row and the scrubber under them, or all on one
- * row once the panel is wide enough
+ * when the replay arrives: Play and speed on one row with the scrubber and the clock under
+ * them, or all on one row once the panel is wide enough. The clock's box fits "Lights out in
+ * 0:08", so the scrubber keeps its length as the words become "0:41:07".
  */
 export const ControlsLayout = ({ play, speed, scrubber, clock }: ControlsLayoutProps) => (
   <div className="@container p-3">
@@ -20,9 +21,9 @@ export const ControlsLayout = ({ play, speed, scrubber, clock }: ControlsLayoutP
         {play}
         {speed}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {scrubber}
-        <div className="mt-1 flex h-5 items-center lg:hidden">{clock}</div>
+      <div className="min-w-0 @3xl:flex-1">{scrubber}</div>
+      <div className="-mt-1 flex h-5 items-center @3xl:mt-0 @3xl:w-36 @3xl:shrink-0 @3xl:justify-end">
+        {clock}
       </div>
     </div>
   </div>

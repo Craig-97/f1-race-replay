@@ -11,6 +11,7 @@ export * from './useIntroTracker';
 export * from './useMorphArrival';
 export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
+export * from './usePopover';
 export * from './usePositionFlash';
 export * from './usePreviewPlayback';
 export * from './useReplayClock';

@@ -5,12 +5,12 @@ const ROWS = Array.from({ length: 20 }, (_, index) => index);
 
 /*
  * The timing tower's layout while the replay loads, row for row the same as TimingTower: the
- * gap toggle (46px) and rows on the same grid, 36px on phones and sharing the free height from
+ * gap toggle (32px) and rows on the same grid, 36px on phones and sharing the free height from
  * 28px to 36px on desktop
  */
 export const TowerSkeleton = () => (
-  <div aria-hidden="true" className="flex flex-1 flex-col gap-3 p-3">
-    <Skeleton className="h-[2.875rem] w-full rounded-lg" />
+  <div aria-hidden="true" className="flex flex-1 flex-col gap-2">
+    <Skeleton className="h-8 w-full rounded-lg" />
     <div className="flex flex-col gap-0.5 lg:flex-1">
       {ROWS.map(row => (
         <div

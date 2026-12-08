@@ -1,0 +1,45 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { KeyboardShortcuts } from './KeyboardShortcuts';
+
+const renderShortcuts = () =>
+  render(
+    <>
+      <p>Outside</p>
+      <KeyboardShortcuts />
+    </>
+  );
+
+const trigger = () => screen.getByRole('button', { name: 'Keyboard shortcuts' });
+
+describe('KeyboardShortcuts', () => {
+  it('opens the list under the button and closes it on a second click', async () => {
+    renderShortcuts();
+    const user = userEvent.setup();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Play / pause')).not.toBeInTheDocument();
+
+    await user.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Play / pause')).toBeInTheDocument();
+
+    await user.click(trigger());
+    expect(screen.queryByText('Play / pause')).not.toBeInTheDocument();
+  });
+
+  it('closes on a click outside and on Escape, but not on a click inside', async () => {
+    renderShortcuts();
+    const user = userEvent.setup();
+
+    await user.click(trigger());
+    await user.click(screen.getByText('Play / pause'));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(screen.getByText('Outside'));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger());
+    await user.keyboard('{Escape}');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+});

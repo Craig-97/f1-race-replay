@@ -77,3 +77,25 @@ describe('SegmentedControl', () => {
     expect(secondInterval).not.toBeChecked();
   });
 });
+
+describe('SegmentedControl size', () => {
+  it('is 46px tall by default and 32px (26px segments) at sm', () => {
+    const { rerender } = render(
+      <SegmentedControl aria-label="Gap" value="a" onValueChange={vi.fn()} options={OPTIONS} />
+    );
+    expect(screen.getByRole('radiogroup')).toHaveClass('p-1');
+    expect(screen.getByText('Interval').closest('label')).toHaveClass('h-9');
+
+    rerender(
+      <SegmentedControl
+        aria-label="Gap"
+        size="sm"
+        value="a"
+        onValueChange={vi.fn()}
+        options={OPTIONS}
+      />
+    );
+    expect(screen.getByRole('radiogroup')).toHaveClass('p-0.5');
+    expect(screen.getByText('Interval').closest('label')).toHaveClass('h-6.5');
+  });
+});

@@ -18,6 +18,8 @@ type SegmentedControlProps<T extends string> = Labelled & {
   value: T;
   onValueChange: (value: T) => void;
   options: SegmentedOption<T>[];
+  // md is 46px tall; sm is 32px, for a control that sits in a crowded panel
+  size?: 'md' | 'sm';
   // Stretch to fill the width, with equal segments
   fullWidth?: boolean;
   // Put the pill on a changed value without sliding: for a change nobody should see happen
@@ -37,6 +39,7 @@ export const SegmentedControl = <T extends string>({
   value,
   onValueChange,
   options,
+  size = 'md',
   fullWidth = false,
   instant = false,
   className,
@@ -51,7 +54,8 @@ export const SegmentedControl = <T extends string>({
       role="radiogroup"
       {...aria}
       className={cn(
-        'grid-flow-col gap-0.5 rounded-lg border border-line bg-panel p-1',
+        'grid-flow-col gap-0.5 rounded-lg border border-line bg-panel',
+        size === 'sm' ? 'p-0.5' : 'p-1',
         // Full-width segments are equal
         fullWidth ? 'grid auto-cols-[1fr]' : 'inline-grid w-fit',
         className
@@ -76,8 +80,10 @@ export const SegmentedControl = <T extends string>({
             key={option.value}
             style={{ gridColumn: index + 1 }}
             className={cn(
-              'relative row-start-1 inline-flex h-9 cursor-pointer items-center justify-center rounded-md font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
+              'relative row-start-1 inline-flex cursor-pointer items-center justify-center rounded-md font-display leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
               'transition-colors duration-150 ease-snap',
+              // 26px segments make the small control 32px tall (WCAG 2.2 asks 24px of a target)
+              size === 'sm' ? 'h-6.5 min-w-6 text-xs' : 'h-9 text-sm',
               checked ? 'text-bg' : 'text-muted hover:text-text',
               // Full-width segments stretch, so they can start narrower and fit small screens
               fullWidth ? 'px-2' : 'px-3.5'

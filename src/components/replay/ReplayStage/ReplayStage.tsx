@@ -5,11 +5,11 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useReplayStoreReady } from '~/state/replay';
 import { ControlsSkeleton } from '../ControlsSkeleton';
 import { PlaybackControls } from '../PlaybackControls';
+import { RaceStatus } from '../RaceStatus';
+import { RaceStatusSkeleton } from '../RaceStatusSkeleton';
 import { ReplayEngine } from '../ReplayEngine';
 import { ReplayLayout } from '../ReplayLayout';
 import { ReplayMap } from '../ReplayMap';
-import { ReplayStatus } from '../ReplayStatus';
-import { StatusSkeleton } from '../StatusSkeleton';
 import { TimingTower } from '../TimingTower';
 import { TowerSkeleton } from '../TowerSkeleton';
 
@@ -35,7 +35,10 @@ export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStagePro
     <div className="contents" data-still={failed || undefined}>
       <ReplayLayout
         header={header}
-        status={ready ? <ReplayStatus /> : <StatusSkeleton />}
+        statusBar={ready ? <RaceStatus variant="bar" /> : <RaceStatusSkeleton variant="bar" />}
+        towerHeader={
+          ready ? <RaceStatus variant="tower" /> : <RaceStatusSkeleton variant="tower" />
+        }
         map={
           <AnimatePresence mode="wait" initial={false}>
             {ready ? (
