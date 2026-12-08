@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { createOpenF1Fetch, OpenF1Error } from './client';
 import position from './fixtures/position.json';
+import weather from './fixtures/weather.json';
 
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, ...init });
@@ -102,5 +103,51 @@ describe('openf1Fetch', () => {
     await expect(openf1Fetch('position', { session_key: 9839 })).rejects.toThrow(
       /Unexpected OpenF1 position data: 0\.date/
     );
+  });
+
+  describe('weather', () => {
+    const { air_temperature: _, ...noAir } = weather[1];
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => warn.mockRestore());
+
+    it('skips a reading with a missing or null figure and keeps the rest, with a warning', async () => {
+      const { openf1Fetch } = setup(
+        json([weather[0], noAir, { ...weather[2], humidity: null }, weather[3]])
+      );
+
+      const rows = await openf1Fetch('weather', { session_key: 9636 });
+
+      expect(rows.map(row => row.time)).toEqual([
+        Date.parse(weather[0].date),
+        Date.parse(weather[3].date)
+      ]);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0][0]).toMatch(/Skipped 2 of 4 OpenF1 weather rows/);
+    });
+
+    it('returns no readings when every one is bad', async () => {
+      const { openf1Fetch } = setup(json([noAir, { ...weather[0], wind_speed: 'calm' }]));
+
+      await expect(openf1Fetch('weather', { session_key: 9636 })).resolves.toEqual([]);
+    });
+
+    it('still throws when the response is not a list', async () => {
+      const { openf1Fetch } = setup(json({ readings: weather }));
+
+      await expect(openf1Fetch('weather', { session_key: 9636 })).rejects.toThrow(
+        /Unexpected OpenF1 weather data/
+      );
+    });
+
+    it('does not warn when every reading is good', async () => {
+      const { openf1Fetch } = setup(json(weather));
+
+      await expect(openf1Fetch('weather', { session_key: 9636 })).resolves.toHaveLength(4);
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 });

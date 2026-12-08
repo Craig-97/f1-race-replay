@@ -674,6 +674,13 @@ A. Keyboard shortcuts on desktop: a "Keyboard shortcuts" disclosure at the right
 B. On phones the panel sits between the map and the controls (same order as desktop), and opening
    it scrolls it into view.
 
+Answers to the builder's questions (2026-12-08):
+
+- A weather reading with a missing or null temperature, humidity or wind figure is skipped and
+  the rest are kept (the OpenF1 client parses weather row by row and logs a warning); weather
+  never fails the timeline build. If every reading is bad, the race has an empty `weather`.
+- Any `rainfall` above 0 counts as raining.
+
 Settled in planning (technical):
 
 - Sectors and lap times travel in the timeline, not a separate route; sector end times are worked

@@ -1,7 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { buildQuery, QueryParams } from './query';
-import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow } from './schemas';
+import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, SKIP_BAD_ROWS } from './schemas';
 import { createThrottle } from './throttle';
 
 const BASE_URL = 'https://api.openf1.org/v1';
@@ -72,6 +72,43 @@ const isNoResults = (response: RawResponse) => {
   }
 };
 
+const describeIssues = (error: z.ZodError) =>
+  error.issues
+    .slice(0, 3)
+    .map(issue => `${issue.path.join('.')}: ${issue.message}`)
+    .join('; ');
+
+const parseOrThrow = <T extends z.ZodType>(
+  schema: T,
+  { body, endpoint }: { body: unknown; endpoint: Endpoint }
+): z.output<T> => {
+  const result = schema.safeParse(body);
+  if (result.success) return result.data;
+  throw new OpenF1Error(`Unexpected OpenF1 ${endpoint} data: ${describeIssues(result.error)}`, {
+    cause: result.error
+  });
+};
+
+/* Parses each row on its own, keeping the ones that match and warning about the rest */
+const parseGoodRows = <E extends Endpoint>(
+  endpoint: E,
+  { rows, url }: { rows: unknown[]; url: string }
+) => {
+  const parsed: EndpointRow<E>[] = [];
+  const skipped: string[] = [];
+  rows.forEach((row, index) => {
+    const result = ENDPOINT_SCHEMAS[endpoint].safeParse(row);
+    if (result.success) parsed.push(result.data as EndpointRow<E>);
+    else skipped.push(`${index}: ${describeIssues(result.error)}`);
+  });
+  if (skipped.length > 0) {
+    console.warn(
+      `Skipped ${skipped.length} of ${rows.length} OpenF1 ${endpoint} rows from ${url} (${skipped.slice(0, 3).join('; ')})`
+    );
+  }
+  return parsed;
+};
+
 /*
  * Builds an OpenF1 fetcher: throttled (shared by every call through it), retrying 429, 422 and 5xx,
  * and parsing each endpoint's rows into our types. Tests create their own; the app uses
@@ -133,16 +170,15 @@ export const createOpenF1Fetch = ({
       });
     }
 
-    const result = z.array(ENDPOINT_SCHEMAS[endpoint]).safeParse(parseJson(response.body, url));
-    if (!result.success) {
-      const issues = result.error.issues
-        .slice(0, 3)
-        .map(issue => `${issue.path.join('.')}: ${issue.message}`);
-      throw new OpenF1Error(`Unexpected OpenF1 ${endpoint} data: ${issues.join('; ')}`, {
-        cause: result.error
-      });
+    const body = parseJson(response.body, url);
+    if (SKIP_BAD_ROWS.has(endpoint)) {
+      const rows = parseOrThrow(z.array(z.unknown()), { body, endpoint });
+      return parseGoodRows(endpoint, { rows, url });
     }
-    return result.data as EndpointRow<E>[];
+    return parseOrThrow(z.array(ENDPOINT_SCHEMAS[endpoint]), {
+      body,
+      endpoint
+    }) as EndpointRow<E>[];
   };
 };
 

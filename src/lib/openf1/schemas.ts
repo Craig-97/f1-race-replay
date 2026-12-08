@@ -330,6 +330,12 @@ export const ENDPOINT_SCHEMAS = {
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCHEMAS;
+
+/*
+ * Endpoints whose rows are parsed one by one, a bad row skipped (with a warning) instead of
+ * failing the whole response: a missing weather figure mustn't stop a replay being built
+ */
+export const SKIP_BAD_ROWS: ReadonlySet<Endpoint> = new Set(['weather']);
 export type EndpointRow<E extends Endpoint> = z.output<(typeof ENDPOINT_SCHEMAS)[E]>;
 
 export type Session = EndpointRow<'sessions'>;

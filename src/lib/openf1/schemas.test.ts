@@ -202,7 +202,7 @@ describe('OpenF1 schemas', () => {
     expect(rows.map(w => w.raining)).toEqual([true, true, false, true]);
   });
 
-  it('rejects a weather reading with a missing figure', () => {
+  it('rejects a weather reading with a missing figure (the client then skips it)', () => {
     const { air_temperature: _, ...noAir } = weather[0];
 
     expect(() => parse('weather', [noAir])).toThrow();
