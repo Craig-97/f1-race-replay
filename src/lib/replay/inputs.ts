@@ -11,5 +11,6 @@ export type {
   PositionChange,
   RaceControlMessage,
   SessionResult,
-  Stint
+  Stint,
+  Weather
 } from '~/lib/openf1/schemas';

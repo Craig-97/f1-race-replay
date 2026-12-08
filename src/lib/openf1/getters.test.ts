@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { openf1Fetch } from './client';
-import { getDrivers, getDriverStandings, getTeamStandings } from './getters';
+import { getDrivers, getDriverStandings, getTeamStandings, getWeather } from './getters';
 
 vi.mock('./client', () => ({ openf1Fetch: vi.fn(() => Promise.resolve([])) }));
 
@@ -31,5 +31,11 @@ describe('OpenF1 getters', () => {
       ['championship_drivers', { meeting_key: [1248, 1249] }],
       ['championship_teams', { meeting_key: [1248, 1249] }]
     ]);
+  });
+
+  it("asks for a session's weather in one request", async () => {
+    await getWeather({ sessionKey: 9636 });
+
+    expect(requested()).toEqual([['weather', { session_key: 9636 }]]);
   });
 });

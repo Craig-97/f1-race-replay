@@ -13,6 +13,7 @@ import raceControl from './fixtures/race_control.json';
 import sessionResult from './fixtures/session_result.json';
 import sessions from './fixtures/sessions.json';
 import stints from './fixtures/stints.json';
+import weather from './fixtures/weather.json';
 import { ENDPOINT_SCHEMAS, Endpoint } from './schemas';
 
 /* Fixtures are rows trimmed from real responses (2025 Abu Dhabi unless noted) */
@@ -81,19 +82,18 @@ describe('OpenF1 schemas', () => {
       startTime: Date.parse('2025-12-07T13:03:27.584Z'),
       duration: 91.994,
       sectors: [21.142, 38.489, 32.363],
+      speeds: { i1: 284, i2: 293, trap: 307 },
       isPitOutLap: false
     });
     expect(rows[3]).toMatchObject({ startTime: null, duration: null, isPitOutLap: false });
   });
 
-  it('keeps a missing or null sector time as null', () => {
-    const { duration_sector_1: _, ...noFirstSector } = laps[0];
+  it('keeps a missing or null sector time or speed as null', () => {
+    const { duration_sector_1: _, i1_speed: __, ...partial } = laps[0];
+    const [lap] = parse('laps', [{ ...partial, duration_sector_3: null, st_speed: null }]);
 
-    expect(parse('laps', [{ ...noFirstSector, duration_sector_3: null }])[0].sectors).toEqual([
-      null,
-      38.489,
-      null
-    ]);
+    expect(lap.sectors).toEqual([null, 38.489, null]);
+    expect(lap.speeds).toEqual({ i1: null, i2: 293, trap: null });
   });
 
   it('parses location samples', () => {
@@ -184,6 +184,29 @@ describe('OpenF1 schemas', () => {
       'VIRTUAL SAFETY CAR ENDING'
     ]);
     expect(rows.at(-1)).toMatchObject({ flag: 'CHEQUERED', scope: 'Track' });
+  });
+
+  it('parses weather readings, wet and dry, without the pressure', () => {
+    // 2024 São Paulo: rain, then one dry minute at 16:54 UTC mid-shower
+    const rows = parse('weather', weather);
+
+    expect(rows[0]).toEqual({
+      time: Date.parse('2024-11-03T16:52:26.114Z'),
+      airTemperature: 20.5,
+      trackTemperature: 25.2,
+      humidity: 90,
+      windSpeed: 0.7,
+      windDirection: 0,
+      raining: true
+    });
+    expect(rows.map(w => w.raining)).toEqual([true, true, false, true]);
+  });
+
+  it('rejects a weather reading with a missing figure', () => {
+    const { air_temperature: _, ...noAir } = weather[0];
+
+    expect(() => parse('weather', [noAir])).toThrow();
+    expect(() => parse('weather', [{ ...weather[0], wind_speed: null }])).toThrow();
   });
 
   it("parses the drivers' championship for each points session", () => {

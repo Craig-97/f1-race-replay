@@ -25,6 +25,7 @@ const lap = (
   driverNumber,
   startTime: fields.lapNumber * 100_000,
   sectors: [null, null, null],
+  speeds: { i1: null, i2: null, trap: null },
   isPitOutLap: false,
   ...fields
 });

@@ -82,6 +82,10 @@ export const getPitStops = ({ sessionKey }: { sessionKey: number }) =>
 export const getRaceControl = ({ sessionKey }: { sessionKey: number }) =>
   openf1Fetch('race_control', { session_key: sessionKey });
 
+/* Weather readings, one a minute (about 200 for a race, ~35 KB) */
+export const getWeather = ({ sessionKey }: { sessionKey: number }) =>
+  openf1Fetch('weather', { session_key: sessionKey });
+
 /* Drivers' championship (beta) after each points session of the meetings */
 export const getDriverStandings = ({ meetingKey }: { meetingKey: Keys }) =>
   openf1Fetch('championship_drivers', { meeting_key: meetingKey });

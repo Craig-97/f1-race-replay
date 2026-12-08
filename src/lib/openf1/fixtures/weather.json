@@ -1,0 +1,50 @@
+[
+  {
+    "date": "2024-11-03T16:52:26.114000+00:00",
+    "session_key": 9636,
+    "air_temperature": 20.5,
+    "track_temperature": 25.2,
+    "humidity": 90,
+    "pressure": 926.3,
+    "wind_direction": 0,
+    "meeting_key": 1249,
+    "wind_speed": 0.7,
+    "rainfall": 1
+  },
+  {
+    "date": "2024-11-03T16:53:26.125000+00:00",
+    "session_key": 9636,
+    "air_temperature": 20.5,
+    "track_temperature": 25.2,
+    "humidity": 90,
+    "pressure": 926.3,
+    "wind_direction": 329,
+    "meeting_key": 1249,
+    "wind_speed": 1.3,
+    "rainfall": 1
+  },
+  {
+    "date": "2024-11-03T16:54:26.127000+00:00",
+    "session_key": 9636,
+    "air_temperature": 20.6,
+    "track_temperature": 25.1,
+    "humidity": 90,
+    "pressure": 926.1,
+    "wind_direction": 301,
+    "meeting_key": 1249,
+    "wind_speed": 1,
+    "rainfall": 0
+  },
+  {
+    "date": "2024-11-03T16:55:26.140000+00:00",
+    "session_key": 9636,
+    "air_temperature": 20.6,
+    "track_temperature": 25.1,
+    "humidity": 91,
+    "pressure": 926.3,
+    "wind_direction": 190,
+    "meeting_key": 1249,
+    "wind_speed": 0.8,
+    "rainfall": 1
+  }
+]
