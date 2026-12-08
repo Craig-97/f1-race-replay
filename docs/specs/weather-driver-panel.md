@@ -3,6 +3,13 @@
 Status: Approved
 Branch: `feature/weather-driver-panel`
 
+**Split into two PRs (user's decision, 2026-12-08).** This PR ships stages 1–5 plus the tower
+changes made during the build (position boxes, rows as bars, the lap on one line). Stages 6–8
+(rain, the driver panel shell, stints and laps) move to a follow-up PR; the v4 timeline already
+carries their data. In scope here: AC1–AC12, AC14, AC17, AC30–AC33, and the chip half of AC13
+and AC16 (the chip says "Rain" at a wet moment, including with reduced motion; no rain is drawn
+yet). Deferred: the rain half of AC13 and AC16, AC15, and AC18–AC29.
+
 ## Why
 
 A replay shows where every car is, but not the conditions it's raced in or how one driver's race
