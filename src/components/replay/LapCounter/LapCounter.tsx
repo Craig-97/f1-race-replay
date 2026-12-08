@@ -5,8 +5,8 @@ import { useReplayStore } from '~/state/replay';
 
 interface LapCounterProps {
   /*
-   * sm: "LAP 23 / 58", small. lg: the figures big, with "LAP" over them from `lg` (the tower
-   * header) and beside them below (the bar above the map, where they are smaller)
+   * sm: "LAP 23 / 58", small. lg: a small "LAP" on the baseline of big figures, on one line
+   * (the tower header; the figures are smaller in the bar above the map on phones)
    */
   size?: 'sm' | 'lg';
 }
@@ -23,13 +23,15 @@ export const LapCounter = ({ size = 'sm' }: LapCounterProps) => {
         <span className="sr-only">
           Lap {lap} of {totalLaps}
         </span>
-        <span aria-hidden="true" className="flex items-baseline gap-2 lg:block">
-          <span className="eyebrow leading-4 lg:block">Lap</span>
-          {/* Two digits wide from lap 1, so the counter doesn’t move at lap 10 */}
-          <span className="inline-block min-w-[2ch] text-right text-2xl leading-none font-bold italic tabular-nums lg:text-4xl">
-            {lap}
+        <span aria-hidden="true" className="flex items-baseline gap-2">
+          <span className="eyebrow leading-4">Lap</span>
+          <span>
+            {/* Two digits wide from lap 1, so the counter doesn’t move at lap 10 */}
+            <span className="inline-block min-w-[2ch] text-right text-2xl leading-none font-bold italic tabular-nums lg:text-4xl">
+              {lap}
+            </span>
+            <span className="text-base text-muted lg:text-lg">/{totalLaps}</span>
           </span>
-          <span className="text-base text-muted lg:text-lg">/{totalLaps}</span>
         </span>
       </p>
     );

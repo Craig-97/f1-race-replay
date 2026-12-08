@@ -15,8 +15,9 @@ interface RaceStatusProps {
  * out.
  */
 export const RaceStatus = ({ variant }: RaceStatusProps) => (
-  <div className={cn('flex flex-col gap-2', variant === 'tower' && 'h-14 justify-center')}>
-    <div className={cn('flex items-center justify-between gap-3', variant === 'bar' && 'h-8')}>
+  <div className={cn('flex flex-col gap-2', variant === 'tower' && 'h-10 justify-center')}>
+    <div
+      className={cn('flex items-center justify-between gap-3', variant === 'bar' ? 'h-8' : 'h-10')}>
       <LapCounter size="lg" />
       <TrackStatusChip />
     </div>
