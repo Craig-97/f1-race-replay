@@ -5,14 +5,17 @@ import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
 import { getRaceBySessionKey } from './season';
 
-// For this long after a race, OpenF1 may still be filling in location data, so every car must
-// have fresh data before the replay is kept; after it, gaps follow the lap timing
+// For this long after a race, OpenF1 may still be filling in location data and tyres, so every
+// car must have both before the replay is built, and approximate positions are rebuilt hourly in
+// case better data arrives. After it, whatever there is is kept: gaps follow the lap timing
 const SETTLING_MS = 3 * 24 * 60 * 60 * 1000;
 
 /*
- * A race's timeline, built once and kept for good. Data too incomplete to replay is an answer
- * too, kept for a few minutes (it may still be filling in); anything else (OpenF1 failing or
- * rate-limiting, a build too slow for the cache) throws and caches nothing.
+ * A race's timeline, built once and kept for good, except one with approximate positions while
+ * the race is settling: that's kept for hours, so a later visit rebuilds it from any better data
+ * OpenF1 has by then. Data too incomplete to replay is an answer too, kept for a few minutes (it
+ * may still be filling in); anything else (OpenF1 failing or rate-limiting, a build too slow for
+ * the cache) throws and caches nothing.
  */
 const buildTimeline = async ({
   sessionKey,
@@ -28,15 +31,11 @@ const buildTimeline = async ({
   'use cache';
   cacheTag(`replay-${sessionKey}`);
 
-  const requireFreshLocation = Date.now() - sessionEnd < SETTLING_MS;
+  const settling = Date.now() - sessionEnd < SETTLING_MS;
   try {
-    const timeline = await assembleTimeline({
-      sessionKey,
-      sessionStart,
-      circuitKey,
-      requireFreshLocation
-    });
-    cacheLife('max');
+    const timeline = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
+    if (settling && timeline.positionQuality === 'approximate') cacheLife('hours');
+    else cacheLife('max');
     return { ok: true, timeline };
   } catch (error) {
     // Checked here: errors thrown out of a cache scope lose their class
@@ -57,7 +56,8 @@ export type ReplayResult =
 
 /*
  * A race's replay timeline, or why there isn't one. Not cached itself, so the route's lifetime
- * is the shortest of the two lookups: `max` for a built timeline, `minutes` (rechecked after a
+ * is the shortest of the two lookups: `max` for a built timeline (`hours` for an approximate one
+ * while the race is settling), `minutes` (rechecked after a
  * minute) for a key we don't know, a race that isn't finished or data that's incomplete.
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {

@@ -46,14 +46,17 @@ export const assembleTimeline = async ({
   sessionKey,
   sessionStart,
   circuitKey,
-  requireFreshLocation
+  settling
 }: {
   sessionKey: number;
   sessionStart: number;
   /* Turns the track to its broadcast map orientation */
   circuitKey: number;
-  /* Reject cars with stale or missing location data (a recent race may still be filling in) */
-  requireFreshLocation: boolean;
+  /*
+   * The race ended recently and OpenF1 may still be filling it in: reject cars with stale or
+   * missing location data, or a tyre not known yet
+   */
+  settling: boolean;
 }): Promise<ReplayTimeline> => {
   const [drivers, laps, positions, intervals, stints, pits, raceControl, results] =
     await Promise.all([
@@ -112,8 +115,9 @@ export const assembleTimeline = async ({
   const problems = findDataProblems({
     results,
     laps,
+    stints,
     positionRates: Object.fromEntries(perDriver.map(([n, { positionRate }]) => [n, positionRate])),
-    requireFreshLocation
+    settling
   });
   if (problems.length > 0) {
     console.warn(`Replay ${sessionKey} not built: ${problems.join('; ')}`);
