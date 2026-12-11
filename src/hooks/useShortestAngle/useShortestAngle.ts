@@ -13,8 +13,12 @@ export const useShortestAngle = (target: number) => {
   useEffect(() => {
     const current = angle.get();
     const next = current + ((((target - current) % 360) + 540) % 360) - 180;
-    if (reduceMotion) angle.set(next);
-    else animate(angle, next, WIND_ARROW_SPRING);
+    if (reduceMotion) {
+      angle.set(next);
+      return;
+    }
+    const controls = animate(angle, next, WIND_ARROW_SPRING);
+    return () => controls.stop();
   }, [angle, target, reduceMotion]);
 
   return angle;

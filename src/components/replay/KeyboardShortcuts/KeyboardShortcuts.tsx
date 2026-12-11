@@ -25,7 +25,7 @@ const ShortcutsPopover = () => {
       <button
         type="button"
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         onClick={toggle}
         className="group inline-flex h-8 cursor-pointer items-center gap-2 rounded-sm text-muted transition-colors hover:text-text">
         <span

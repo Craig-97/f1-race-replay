@@ -28,6 +28,20 @@ describe('KeyboardShortcuts', () => {
     expect(screen.queryByText('Play / pause')).not.toBeInTheDocument();
   });
 
+  it('points aria-controls at the list only while it is open', async () => {
+    renderShortcuts();
+    const user = userEvent.setup();
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+
+    await user.click(trigger());
+    const id = trigger().getAttribute('aria-controls');
+    expect(id).toBeTruthy();
+    expect(document.getElementById(id as string)).toBeInTheDocument();
+
+    await user.click(trigger());
+    expect(trigger()).not.toHaveAttribute('aria-controls');
+  });
+
   it('closes on a click outside and on Escape, but not on a click inside', async () => {
     renderShortcuts();
     const user = userEvent.setup();
