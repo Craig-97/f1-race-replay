@@ -12,7 +12,7 @@ export const ControlsSkeleton = () => (
           <Skeleton className="h-3 w-full" shape="pill" />
         </div>
       }
-      clock={<Skeleton className="h-4 w-28 @3xl:w-32" />}
+      clock={<Skeleton className="h-4 w-28 @3xl:w-16" />}
     />
   </div>
 );

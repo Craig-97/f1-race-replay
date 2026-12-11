@@ -38,8 +38,12 @@ describe('formatRaceClock', () => {
   });
 
   it('splits words from figures', () => {
-    expect(raceClockParts(-8)).toEqual({ words: 'Lights out in ', figures: '0:08' });
-    expect(raceClockParts(2467)).toEqual({ words: '', figures: '0:41:07' });
+    expect(raceClockParts(-8)).toEqual({
+      words: 'Lights out in ',
+      figures: '0:08',
+      short: '−0:08'
+    });
+    expect(raceClockParts(2467)).toEqual({ words: '', figures: '0:41:07', short: '0:41:07' });
   });
 });
 

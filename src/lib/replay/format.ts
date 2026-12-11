@@ -12,16 +12,19 @@ const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 /*
  * The race clock from whole seconds since lights out, in words and figures: "" and "0:41:07",
- * or before the start "Lights out in " and "0:08"
+ * or before the start "Lights out in " and "0:08". `short` is the figures alone, with a minus
+ * sign before the start: "0:41:07", "−0:08".
  */
 export const raceClockParts = (seconds: number) => {
   if (seconds < 0) {
     const left = -seconds;
-    return { words: 'Lights out in ', figures: `${Math.floor(left / 60)}:${twoDigits(left % 60)}` };
+    const figures = `${Math.floor(left / 60)}:${twoDigits(left % 60)}`;
+    return { words: 'Lights out in ', figures, short: `−${figures}` };
   }
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  return { words: '', figures: `${hours}:${twoDigits(minutes)}:${twoDigits(seconds % 60)}` };
+  const figures = `${hours}:${twoDigits(minutes)}:${twoDigits(seconds % 60)}`;
+  return { words: '', figures, short: figures };
 };
 
 /* The race clock as one string: "0:41:07", "Lights out in 0:08" */

@@ -498,7 +498,9 @@ Top bar and tower header
   `text-4xl` and the track status chip on the right; it shows the leader's lap and the status at
   every moment, as the old top bar did.
 - **AC3** The race clock is in the controls bar at every width and still ticks every second at 1×;
-  the scrubber's length doesn't change as the clock text changes.
+  its desktop box fits the race time only ("0:00:00", "2:59:59"), before lights out it shows
+  "−0:08" (screen readers still hear "Lights out in 0:08"), and the scrubber's length doesn't
+  change as the clock text changes.
 - **AC4** The tower's Interval / Leader toggle is 32px tall and still works by mouse and arrow
   keys.
 - **AC5** At 1920×911 and 1440×900 a 22-car race (Qatar 2026) shows every tower row without the
@@ -661,6 +663,10 @@ Made by the user before this spec (2026-12-08):
 - Reuse `SectorTime`. Leave room for a later Telemetry tab (separate PR). Works at 375px and by
   keyboard. Stay within 30 requests a minute, bump the version, keep the payload small and
   measure it, follow CLAUDE.md.
+
+- Controls clock: the box fits the race time only; before lights out it shows '−0:08' (screen
+  readers still hear 'Lights out in 0:08'), so the scrubber gets the space back on desktop (user,
+  2026-12-11).
 
 Answers to the spec's first open questions (2026-12-08):
 

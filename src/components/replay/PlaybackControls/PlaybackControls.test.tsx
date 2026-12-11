@@ -34,9 +34,12 @@ describe('PlaybackControls', () => {
     expect(screen.getByRole('radio', { name: '1×' })).toBeChecked();
     expect(scrubber()).toHaveAttribute('aria-valuetext', 'Lap 1 of 3, Lights out in 0:10');
     expect(scrubber()).toHaveValue('0');
+    // Screen readers hear the words; the visible clock is just "−0:10" (U+2212)
     expect(screen.getByText('Race clock:').parentElement).toHaveTextContent(
-      'Race clock: Lights out in 0:10'
+      'Race clock: Lights out in 0:10−0:10'
     );
+    expect(screen.getByText('−0:10')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Lights out in 0:10')).toHaveClass('sr-only');
   });
 
   it('plays and pauses, the label swapping', async () => {
@@ -98,7 +101,7 @@ describe('PlaybackControls', () => {
     expect(scrubber()).toHaveValue('52');
     expect(scrubber()).toHaveAttribute('aria-valuetext', 'Lap 2 of 3, 0:00:42');
     // Motion writes the clock text on its next frame
-    expect(await screen.findByText('0:00:42')).toBeInTheDocument();
+    expect(await screen.findAllByText('0:00:42')).toHaveLength(2);
   });
 
   it('moves the race clock with playback, without the store', async () => {
@@ -106,7 +109,7 @@ describe('PlaybackControls', () => {
 
     act(() => store.getState().clock.set(75.4));
 
-    expect(await screen.findByText('0:01:05')).toBeInTheDocument();
+    expect(await screen.findAllByText('0:01:05')).toHaveLength(2);
   });
 
   it('seeks where the scrubber is dragged to', () => {
