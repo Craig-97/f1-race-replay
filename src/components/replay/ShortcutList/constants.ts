@@ -1,0 +1,19 @@
+export const SHORTCUTS = [
+  { keys: ['Space'], action: 'Play / pause' },
+  { keys: ['←', '→'], action: 'Back / forward 10 s' },
+  { keys: ['Shift', '←', '→'], action: 'Previous / next lap' },
+  { keys: [',', '.'], action: 'Slower / faster' },
+  { keys: ['M'], action: 'Mute / unmute sound' },
+  { keys: ['Home', 'End'], action: 'Start / end (on the timeline)' },
+  { keys: ['Esc'], action: 'Unpin a car' }
+];
+
+/* Said instead of the glyphs and abbreviations */
+export const SPOKEN: Record<string, string> = {
+  '←': 'Left arrow',
+  '→': 'Right arrow',
+  Esc: 'Escape'
+};
+
+export const KEY_CLASS =
+  'inline-flex h-6 min-w-6 items-center justify-center rounded border border-line-strong bg-panel px-1.5 num text-xs text-text';

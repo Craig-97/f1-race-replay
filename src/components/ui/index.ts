@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './CircuitOutline';
+export * from './DropletIcon';
 export * from './Entrance';
 export * from './EntranceItem';
 export * from './GitHubIcon';

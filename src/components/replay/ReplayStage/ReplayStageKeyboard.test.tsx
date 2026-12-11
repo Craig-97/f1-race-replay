@@ -37,18 +37,19 @@ const nameOf = (element: Element | null) => {
 };
 
 describe('ReplayStage keyboard', () => {
-  it('Tabs through back link, mute, play, speed, scrubber, shortcuts, gap toggle, then the rows', async () => {
+  it('Tabs through back link, shortcuts, mute, play, speed, scrubber, shortcuts (phones), gap toggle, then the rows', async () => {
     renderStage();
     const user = userEvent.setup();
     const order: (string | null | undefined)[] = [];
 
-    for (let step = 0; step < 11; step += 1) {
+    for (let step = 0; step < 12; step += 1) {
       await user.tab();
       order.push(nameOf(document.activeElement));
     }
 
     expect(order).toEqual([
       'Test Grand ',
+      'Keyboard shortcuts',
       'Mute sound',
       'Play',
       'radio 1×',
@@ -90,14 +91,32 @@ describe('ReplayStage keyboard', () => {
     expect(store.getState().clock.get()).toBe(10);
   });
 
-  it('does not play from Space or Enter on the shortcuts summary', async () => {
+  it('does not play from Space or Enter on the shortcuts summary or button', async () => {
     const store = renderStage();
     const user = userEvent.setup();
 
-    screen.getByText('Keyboard shortcuts').focus();
+    screen.getByText('Keyboard shortcuts', { selector: 'summary' }).focus();
+    await user.keyboard(' {Enter}');
+    screen.getByRole('button', { name: 'Keyboard shortcuts' }).focus();
     await user.keyboard(' {Enter}');
 
     expect(store.getState().playing).toBe(false);
+  });
+
+  it('closes the shortcuts list with Escape before it unpins the car', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Driver 2/ }));
+    const button = screen.getByRole('button', { name: 'Keyboard shortcuts' });
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(store.getState().pinned).toBe(2);
+
+    await user.keyboard('{Escape}');
+    expect(store.getState().pinned).toBeNull();
   });
 
   it('unpins with Escape from anywhere, including the scrubber', async () => {

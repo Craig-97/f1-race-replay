@@ -12,6 +12,18 @@ export const lastAtOrBefore = (sorted: ArrayLike<number>, value: number) => {
   return low - 1;
 };
 
+/* Index of the last item whose `time` is ≤ `time`, in a list sorted by time, or -1 */
+export const lastTimedAtOrBefore = (items: readonly { time: number }[], time: number) => {
+  let low = 0;
+  let high = items.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (items[middle].time <= time) low = middle + 1;
+    else high = middle;
+  }
+  return low - 1;
+};
+
 /*
  * The curve's slope at sample `index` (Fritsch-Butland, the local form of Fritsch-Carlson): the
  * harmonic mean of the slopes either side, or 0 where they differ in sign or one is flat. With

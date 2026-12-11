@@ -1,5 +1,5 @@
 import { DecodedTimeline, StintSpan } from './decode';
-import { lastAtOrBefore } from './interpolate';
+import { lastAtOrBefore, lastTimedAtOrBefore } from './interpolate';
 import { lapAt, TrackStatus, trackStatusAt } from './status';
 import { TyreCompound } from './types';
 
@@ -27,6 +27,10 @@ export interface TowerView {
   trackStatus: TrackStatus;
   /* Whole seconds since lights out; negative before it */
   clock: number;
+  /* How many `sectorEvents` are at or before the moment: what the driver panel may show */
+  sectorsShown: number;
+  /* Index of the latest weather reading at or before the moment; -1 for none */
+  weather: number;
 }
 
 interface Car {
@@ -165,6 +169,8 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
     rows,
     lap: lapAt(timeline, time),
     trackStatus: trackStatusAt(timeline, time),
-    clock: Math.floor(time - timeline.lightsOut)
+    clock: Math.floor(time - timeline.lightsOut),
+    sectorsShown: lastTimedAtOrBefore(timeline.sectorEvents, time) + 1,
+    weather: lastTimedAtOrBefore(timeline.weather, time)
   };
 };

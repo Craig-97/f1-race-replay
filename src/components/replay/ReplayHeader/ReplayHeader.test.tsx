@@ -11,7 +11,8 @@ describe('ReplayHeader', () => {
       '/races/2025/abu-dhabi'
     );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Abu Dhabi Grand Prix Replay · Round 24 · 7 Dec 2025'
+      'Abu Dhabi Grand Prix Replay'
     );
+    expect(screen.getByText('Round 24 · 7 Dec 2025')).toBeInTheDocument();
   });
 });

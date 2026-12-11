@@ -33,7 +33,7 @@ export const PlaybackControls = () => {
         />
       }
       scrubber={<Scrubber />}
-      clock={<RaceClock />}
+      clock={<RaceClock compact />}
     />
   );
 };

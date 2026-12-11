@@ -9,16 +9,17 @@ interface ReplayHeaderProps {
 }
 
 /*
- * The replay's top bar: back to the race page, then the page title. On phones the back link
- * names the race and the title is for screen readers only, to keep the bar compact.
+ * The replay's page header, on one line from `sm`: back to the race page, the title, then the
+ * round and date, on a shared baseline. On phones the back link names the race and the title is
+ * for screen readers only, to keep the bar compact. It wraps rather than truncating if it ever
+ * runs out of room.
  */
 export const ReplayHeader = ({ race, slug }: ReplayHeaderProps) => (
-  <Entrance className="flex flex-col items-start gap-1">
-    {/* Both lines at their own height (link 20px, title 30px), as in the skeleton */}
-    <EntranceItem className="flex">
+  <Entrance className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <EntranceItem>
       <Link
         href={ROUTES.race(race.year, slug)}
-        className="group inline-flex items-center gap-2 rounded-sm text-sm text-muted transition-colors hover:text-text">
+        className="group inline-flex items-center gap-2 rounded-sm text-sm leading-5 text-muted transition-colors hover:text-text">
         <span
           aria-hidden="true"
           className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5">
@@ -28,13 +29,15 @@ export const ReplayHeader = ({ race, slug }: ReplayHeaderProps) => (
       </Link>
     </EntranceItem>
     <EntranceItem className="sr-only sm:not-sr-only">
-      <h1 className="font-display text-3xl leading-none font-bold text-balance uppercase italic">
+      <h1 className="font-display text-xl leading-7 font-bold uppercase italic">
         <span className="sr-only">{race.name} </span>
-        Replay{' '}
-        <span className="text-base leading-none font-semibold tracking-[0.06em] text-muted not-italic">
-          · Round {race.round} · {formatLocalDate(race.localDate, { year: true })}
-        </span>
+        Replay
       </h1>
+    </EntranceItem>
+    <EntranceItem className="sr-only sm:not-sr-only">
+      <p className="text-sm leading-5 text-muted">
+        Round {race.round} · {formatLocalDate(race.localDate, { year: true })}
+      </p>
     </EntranceItem>
   </Entrance>
 );

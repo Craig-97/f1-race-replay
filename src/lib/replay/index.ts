@@ -1,6 +1,7 @@
 export * from './build';
 export * from './completeness';
 export * from './decode';
+export * from './driverLaps';
 export * from './driverProgress';
 export * from './encode';
 export * from './excerpt';
@@ -13,5 +14,6 @@ export * from './status';
 export * from './tower';
 export * from './trackStatus';
 export * from './types';
+export * from './weather';
 export * from './window';
 // query.ts is imported directly (`~/lib/replay/query`): it brings TanStack Query

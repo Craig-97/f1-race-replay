@@ -70,10 +70,10 @@ export const TowerRow = ({
     <motion.li
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
-      // Opaque, and the car gaining a place on top, so rows swapping don't print over each other
+      // Opaque (the bar), and the car gaining a place on top, so rows swapping don't print over each other
       className={cn(
         // Desktop: rows share the tower's free height, between 28px and 36px each
-        'relative rounded-md bg-row lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
+        'relative rounded-md bg-bar lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
         flash?.kind === 'gain' && 'z-1'
       )}>
       <button
@@ -89,11 +89,11 @@ export const TowerRow = ({
         onClick={() => togglePin(driver.number)}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
-          'grid h-9 w-full cursor-pointer grid-cols-[1.75rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
-          highlighted ? 'bg-panel-hover' : 'hover:bg-panel',
-          pinned && 'bg-white/10',
-          // Faint text is readable on the plain row only, not on a lit or pinned one
-          gone && (highlighted || pinned ? 'text-muted' : 'text-faint')
+          'grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
+          highlighted ? 'bg-white/8' : 'hover:bg-white/6',
+          pinned && 'bg-white/12',
+          // Faint text is readable on the plain row only, not on a hovered, lit or pinned one
+          gone && (highlighted || pinned ? 'text-muted' : 'text-faint hover:text-muted')
         )}>
         <TowerPosition position={row.position} flash={flash} />
         <TeamDot driver={driver} />

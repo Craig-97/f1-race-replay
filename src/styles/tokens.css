@@ -16,6 +16,9 @@
   --color-line-strong: rgb(255 255 255 / 0.16);
   /* A panel's colour made solid, for rows that slide past each other */
   --color-row: #141415;
+  /* Timing tower rows: a bar clearly lighter than the tower panel, and its lighter left end (the position) */
+  --color-bar: #1e1e20;
+  --color-bar-end: #2c2c2f;
 
   /* Text. All pass 4.5:1 on bg (muted 9.6:1, faint 5.5:1) */
   --color-text: #f4f4f5;

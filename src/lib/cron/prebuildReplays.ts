@@ -3,7 +3,7 @@
  * in that route's response cache (and the CDN's), not just this function's memory.
  */
 
-// A cold build makes ~13-17 OpenF1 requests (13 for the race, plus the season lookup in the
+// A cold build makes ~14-18 OpenF1 requests (14 for the race, plus the season lookup in the
 // replay function). Starting one at most every 40 s keeps the run under OpenF1's 30 a
 // minute, so each build finishes well inside the 50 s a cache fill may take. The first waits
 // too, for the season lookup that listed the races.

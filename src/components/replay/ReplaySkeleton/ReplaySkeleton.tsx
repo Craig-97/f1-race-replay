@@ -1,8 +1,8 @@
 import { Skeleton } from '~/components/ui';
 import { ControlsSkeleton } from '../ControlsSkeleton';
+import { RaceStatusSkeleton } from '../RaceStatusSkeleton';
 import { ReplayLayout } from '../ReplayLayout';
 import { LOADER_FRAME } from '../ReplayLoader/loaderFrame';
-import { StatusSkeleton } from '../StatusSkeleton';
 import { TowerSkeleton } from '../TowerSkeleton';
 
 /* The replay screen while the race streams in (the page's static shell) */
@@ -10,13 +10,15 @@ export const ReplaySkeleton = () => (
   <div aria-busy="true" className="contents">
     <ReplayLayout
       header={
-        <div className="flex flex-col items-start gap-1">
+        // The header's one line: the back link, then the title and the round, from sm
+        <div className="flex items-center gap-4">
           <Skeleton className="h-5 w-36" />
-          {/* The title's text-3xl line, from sm */}
-          <Skeleton className="hidden h-[1.875rem] w-80 max-w-full sm:block" />
+          <Skeleton className="hidden h-7 w-20 sm:block" />
+          <Skeleton className="hidden h-5 w-36 sm:block" />
         </div>
       }
-      status={<StatusSkeleton />}
+      statusBar={<RaceStatusSkeleton variant="bar" />}
+      towerHeader={<RaceStatusSkeleton variant="tower" />}
       // The loader's frame, so nothing moves when it takes over
       map={
         <div className={LOADER_FRAME}>

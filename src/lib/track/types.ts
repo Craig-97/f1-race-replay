@@ -23,6 +23,8 @@ export interface TrackShape {
   viewBox: [number, number, number, number];
   /* Direction of travel at the timing line in degrees, SVG axes (0 = right, 90 = down) */
   startAngle: number;
+  /* Which way north points on the drawn map in degrees, SVG axes like `startAngle` */
+  north: number;
 }
 
 /* A circuit's outline for cards and the race hero (from src/data/circuits.json) */

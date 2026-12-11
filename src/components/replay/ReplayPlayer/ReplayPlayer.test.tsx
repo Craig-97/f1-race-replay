@@ -68,7 +68,7 @@ describe('ReplayPlayer', () => {
       { wrapper }
     );
     const back = screen.getByRole('link', { name: 'Back' });
-    const summary = screen.getByText('Keyboard shortcuts');
+    const summary = screen.getByText('Keyboard shortcuts', { selector: 'summary' });
     await userEvent.click(summary);
     back.focus();
 
@@ -77,7 +77,7 @@ describe('ReplayPlayer', () => {
 
     expect(screen.getByRole('link', { name: 'Back' })).toBe(back);
     expect(back).toHaveFocus();
-    expect(screen.getByText('Keyboard shortcuts')).toBe(summary);
+    expect(screen.getByText('Keyboard shortcuts', { selector: 'summary' })).toBe(summary);
     expect(summary.closest('details')).toHaveAttribute('open');
   });
 

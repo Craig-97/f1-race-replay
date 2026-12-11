@@ -8,7 +8,7 @@
  *   from 40 s, and its series stops a second before the end (a finisher's series can stop short
  *   of the rounded duration).
  * - Car 4 runs last and is disqualified.
- * A Safety Car runs from 20 to 30 s.
+ * A Safety Car runs from 20 to 30 s. It's dry at the start and raining from 60 s.
  */
 import { deltaEncodeGaps, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 
@@ -45,7 +45,8 @@ export const sampleTimeline: ReplayTimeline = {
     points: [0, 0, 5, 0, 10, 0, 15, 0, 20, 0, 25, 0, 30, 0, 35, 0],
     path: 'M0 0H35Z',
     viewBox: [0, 0, 1000, 500],
-    startAngle: 0
+    startAngle: 0,
+    north: -90
   },
   drivers: [1, 2, 3, 4].map(number => ({
     number,
@@ -68,6 +69,23 @@ export const sampleTimeline: ReplayTimeline = {
     3: [100, 450, 800],
     4: [100, 500]
   },
+  // Lap times are the sectors' sum unless listed in lapTimes
+  sectors: {
+    // 30, 30 and 10 s laps
+    1: [10000, 12000, 8000, 9000, 12500, 8500, 3000, 4000, 3000],
+    // Retires 8 s into lap 2, after S1
+    2: [10500, 13000, 8500, 6000, null, null],
+    // 35 s laps; S1 of lap 3 by the end
+    3: [11000, 14000, 10000, 11500, 13500, 10000, 11000, null, null],
+    // No S1 on lap 1
+    4: [null, 15000, 13000, 12000, 16000, null]
+  },
+  lapTimes: { 1: [], 2: [], 3: [], 4: [[1, 40000]] },
+  // Dry at t0, raining from 60 s
+  weather: [
+    [0, 221, 274, 86, 14, 225, 0],
+    [600, 220, 272, 88, 12, 200, 1]
+  ],
   positions: [
     [0, 1, 1],
     [0, 2, 2],
@@ -93,9 +111,9 @@ export const sampleTimeline: ReplayTimeline = {
     }
   },
   stints: [
-    [1, 1, 3, 'medium'],
-    [3, 1, 1, 'soft'],
-    [3, 2, 3, 'hard']
+    [1, 1, 3, 'medium', 0],
+    [3, 1, 1, 'soft', 0],
+    [3, 2, 3, 'hard', 3]
   ],
   pits: [[3, 550, 100]],
   trackStatus: [[200, 300, 'sc']],

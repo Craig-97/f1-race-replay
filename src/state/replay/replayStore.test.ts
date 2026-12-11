@@ -262,6 +262,39 @@ describe('createReplayStore', () => {
       expect(gaps.rows[1]).not.toBe(before.rows[1]);
     });
 
+    it('updates when a sector ends or the weather reading changes, and only then', () => {
+      const { store } = setup();
+      store.getState().seek(19);
+      const listener = vi.fn();
+      store.subscribe(listener);
+
+      // Car 1's S1 ends at 20 s: the clock and the count both move
+      store.getState().syncTower(towerAt(timeline, 20));
+      expect(store.getState().tower.sectorsShown).toBe(1);
+
+      // Same second, same sectors, same reading: nothing to tell anyone
+      listener.mockClear();
+      store.getState().syncTower(towerAt(timeline, 20.4));
+      expect(listener).not.toHaveBeenCalled();
+
+      // A view where only the count changed still reaches the store
+      const current = store.getState().tower;
+      store.getState().syncTower({ ...current, sectorsShown: 2 });
+      expect(store.getState().tower.sectorsShown).toBe(2);
+      store.getState().syncTower({ ...store.getState().tower, weather: 1 });
+      expect(store.getState().tower.weather).toBe(1);
+      expect(store.getState().tower.rows).toBe(current.rows);
+    });
+
+    it('works out the sectors and the reading on a seek, back as well as forward', () => {
+      const { store } = setup();
+
+      store.getState().seek(65);
+      expect(store.getState().tower).toMatchObject({ sectorsShown: 15, weather: 1 });
+      store.getState().seek(30);
+      expect(store.getState().tower).toMatchObject({ sectorsShown: 3, weather: 0 });
+    });
+
     it('clears the jump mark on the next change', () => {
       const { store } = setup();
       store.getState().seek(60);

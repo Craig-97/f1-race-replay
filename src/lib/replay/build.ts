@@ -9,7 +9,8 @@ import {
   PositionChange,
   RaceControlMessage,
   SessionResult,
-  Stint
+  Stint,
+  Weather
 } from './inputs';
 import { removePositionGlitches } from './positionGlitches';
 import { trackStatusPeriods } from './trackStatus';
@@ -36,6 +37,7 @@ export interface ReplayInputs {
   pits: PitStop[];
   raceControl: RaceControlMessage[];
   results: SessionResult[];
+  weather: Weather[];
   /* Metres once a second from t0 per car (from `driverProgress`), ending when it retires */
   progress: Record<number, number[]>;
   /* From `positionQuality` */
@@ -94,6 +96,58 @@ const lapStarts = (
   return starts;
 };
 
+/* Seconds → whole milliseconds, keeping null */
+const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
+
+/* The sum of a lap's three sectors in whole milliseconds, or null when one is missing */
+const sectorSum = (sectors: (number | null)[]) =>
+  sectors.reduce<number | null>(
+    (total, sector) => (total === null || sector === null ? null : total + sector),
+    0
+  );
+
+/*
+ * Each lap's sectors (flat, whole ms) and the lap times the browser can't work out from them,
+ * for the first `count` laps (as many as `lapStarts` found)
+ */
+const lapTiming = (laps: Lap[], count: number) => {
+  const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
+  const sectors: (number | null)[] = [];
+  const lapTimes: [number, number | null][] = [];
+  for (let number = 1; number <= count; number++) {
+    const lap = byNumber.get(number)!;
+    const own = lap.sectors.map(toMs);
+    const time = toMs(lap.duration);
+    sectors.push(...own);
+    if (time !== sectorSum(own)) lapTimes.push([number, time]);
+  }
+  return { sectors, lapTimes };
+};
+
+/*
+ * Readings from the last one at or before t0 (moved to time 0) to the end of the window, in the
+ * payload's whole-number units
+ */
+const weatherReadings = (readings: Weather[], { t0, end }: ReplayWindow) => {
+  const sorted = readings.toSorted((a, b) => a.time - b.time);
+  const first = Math.max(
+    sorted.findLastIndex(reading => reading.time <= t0),
+    0
+  );
+  return sorted
+    .slice(first)
+    .filter(reading => reading.time <= end)
+    .map((reading): ReplayTimeline['weather'][number] => [
+      Math.max(toTenths(reading.time, t0), 0),
+      Math.round(reading.airTemperature * 10),
+      Math.round(reading.trackTemperature * 10),
+      Math.round(reading.humidity),
+      Math.round(reading.windSpeed * 10),
+      Math.round(reading.windDirection) % 360,
+      reading.raining ? 1 : 0
+    ]);
+};
+
 /* When a lap ended (epoch ms), if OpenF1 timed it */
 const lapEnd = (lap: Lap | undefined) =>
   lap?.startTime != null && lap.duration != null ? lap.startTime + lap.duration * 1000 : undefined;
@@ -122,7 +176,7 @@ const replayStints = (stints: Stint[], totalLaps: number) =>
       const after = sorted[index + 1];
       const lapStart = stint.lapStart ?? (before?.lapEnd != null ? before.lapEnd + 1 : 1);
       const lapEnd = stint.lapEnd ?? (after?.lapStart != null ? after.lapStart - 1 : totalLaps);
-      return [driver, lapStart, lapEnd, stint.compound];
+      return [driver, lapStart, lapEnd, stint.compound, stint.tyreAgeAtStart];
     });
   });
 
@@ -179,6 +233,7 @@ export const buildReplayTimeline = ({
   pits,
   raceControl,
   results,
+  weather,
   progress,
   positionQuality,
   staleLocation = []
@@ -195,6 +250,18 @@ export const buildReplayTimeline = ({
   const { periods, chequered } = trackStatusPeriods(raceControl, window);
   const replayDriverList = replayDrivers(drivers);
   const numbers = replayDriverList.map(driver => driver.number);
+  const starts = new Map(
+    numbers.map(driver => [
+      driver,
+      lapStarts(lapsByDriver.get(driver) ?? [], { lightsOut: window.lightsOut, totalLaps })
+    ])
+  );
+  const timing = new Map(
+    numbers.map(driver => [
+      driver,
+      lapTiming(lapsByDriver.get(driver) ?? [], starts.get(driver)!.length)
+    ])
+  );
   // The last second each car has a position for
   const seriesEnd = (driver: number) => t0 + ((progress[driver]?.length ?? 0) - 1) * 1000;
   const gaps = new Map(
@@ -251,14 +318,11 @@ export const buildReplayTimeline = ({
       numbers.map(driver => [driver, deltaEncode(progress[driver] ?? [])])
     ),
     laps: Object.fromEntries(
-      numbers.map(driver => [
-        driver,
-        lapStarts(lapsByDriver.get(driver) ?? [], {
-          lightsOut: window.lightsOut,
-          totalLaps
-        }).map(time => toTenths(time, t0))
-      ])
+      numbers.map(driver => [driver, starts.get(driver)!.map(time => toTenths(time, t0))])
     ),
+    sectors: Object.fromEntries(numbers.map(driver => [driver, timing.get(driver)!.sectors])),
+    lapTimes: Object.fromEntries(numbers.map(driver => [driver, timing.get(driver)!.lapTimes])),
+    weather: weatherReadings(weather, window),
     positions: ranked,
     gaps: {
       step: 40,

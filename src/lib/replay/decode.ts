@@ -19,6 +19,8 @@ export interface StintSpan {
   firstLap: number;
   lastLap: number;
   compound: TyreCompound;
+  /* Laps on the tyre when it was fitted; null if unknown */
+  tyreAgeAtStart: number | null;
 }
 
 /* From and to, in seconds from t0 */
@@ -29,6 +31,46 @@ interface Span {
 
 interface TrackStatusSpan extends Span {
   kind: TrackStatusKind;
+}
+
+/* A weather reading in real units: seconds from t0, °C, %, m/s, degrees the wind blows from */
+export interface WeatherReading {
+  time: number;
+  air: number;
+  track: number;
+  humidity: number;
+  windSpeed: number;
+  windDirection: number;
+  raining: boolean;
+}
+
+type Three<T> = [T, T, T];
+
+/* One lap of one car; times in seconds (from t0 for `start` and `sectorEnds`) */
+export interface DecodedLap {
+  lap: number;
+  start: number;
+  /* S1, S2, S3; null where OpenF1 has none */
+  sectors: Three<number | null>;
+  /*
+   * When each sector ended: start + S1, start + S1 + S2 (null if either is missing), and the
+   * lap's end (the next lap's start, else start + its time; null for a lap that never ends)
+   */
+  sectorEnds: Three<number | null>;
+  /* The listed lap time, else the sum of the sectors; null when unknown */
+  time: number | null;
+  /* The car entered the pit lane during the lap */
+  pitted: boolean;
+  /* Each sector end's index in `sectorEvents`; null where the end isn't known */
+  events: Three<number | null>;
+}
+
+/* A sector ending; sector 2 (the third) is the lap's completion */
+export interface SectorEvent {
+  time: number;
+  driver: number;
+  lap: number;
+  sector: 0 | 1 | 2;
 }
 
 /*
@@ -62,6 +104,17 @@ export interface DecodedTimeline {
   trackStatus: TrackStatusSpan[];
   chequered: number;
   classification: { driver: number; position: number | null; status: FinishStatus }[];
+  /* Oldest first; the first at time 0 when there is any */
+  weather: WeatherReading[];
+  driverLaps: Record<number, DecodedLap[]>;
+  /* Every known sector end of every lap by time (ties by driver, then lap and sector) */
+  sectorEvents: SectorEvent[];
+  /*
+   * Running bests over `sectorEvents`: `bestSector[k][i]` is the quickest sector k shown by the
+   * first i + 1 events, `bestLap[i]` the quickest lap completed by then; Infinity for none
+   */
+  bestSector: Three<number[]>;
+  bestLap: number[];
 }
 
 const seconds = (tenths: number) => tenths / 10;
@@ -75,6 +128,88 @@ const leaderLapStarts = (laps: Record<number, number[]>) => {
     })
   );
   return starts;
+};
+
+/* A sector or lap time from the payload's whole milliseconds; null (or missing) stays null */
+const fromMs = (ms: number | null | undefined) => (ms == null ? null : ms / 1000);
+
+/* The sum of three sector times, or null when one is missing */
+const sumOf = (sectors: (number | null)[]) =>
+  sectors.reduce<number | null>(
+    (total, sector) => (total === null || sector === null ? null : total + sector),
+    0
+  );
+
+/* Each lap's sectors, time, sector ends and pit visit (sector event indexes are filled in later) */
+const decodeDriverLaps = (
+  timeline: ReplayTimeline,
+  { driver, starts, pits }: { driver: number; starts: number[]; pits: Span[] }
+) => {
+  const sectorMs = timeline.sectors[driver] ?? [];
+  const listed = new Map(timeline.lapTimes[driver] ?? []);
+  return starts.map((start, index): DecodedLap => {
+    const lap = index + 1;
+    const ms = [0, 1, 2].map(sector => sectorMs[index * 3 + sector] ?? null);
+    const sectors = ms.map(fromMs) as Three<number | null>;
+    const time = listed.has(lap) ? fromMs(listed.get(lap)) : fromMs(sumOf(ms));
+    const [s1, s2] = sectors;
+    const firstEnd = s1 === null ? null : start + s1;
+    const end = starts[index + 1] ?? (time === null ? null : start + time);
+    return {
+      lap,
+      start,
+      sectors,
+      sectorEnds: [firstEnd, firstEnd === null || s2 === null ? null : firstEnd + s2, end],
+      time,
+      pitted: pits.some(pit => pit.from >= start && pit.from < (end ?? Infinity)),
+      events: [null, null, null]
+    };
+  });
+};
+
+/*
+ * Every known sector end, sorted, with each lap's `events` pointed at its own; and the running
+ * bests. A sector whose end isn't known shows when its lap completes, so a completion counts
+ * all three sectors and the lap time.
+ */
+const sectorTimeline = (driverLaps: Record<number, DecodedLap[]>) => {
+  const events: (SectorEvent & { owner: DecodedLap })[] = [];
+  Object.entries(driverLaps).forEach(([driver, own]) =>
+    own.forEach(lap =>
+      lap.sectorEnds.forEach((time, sector) => {
+        if (time === null) return;
+        events.push({
+          time,
+          driver: Number(driver),
+          lap: lap.lap,
+          sector: sector as 0 | 1 | 2,
+          owner: lap
+        });
+      })
+    )
+  );
+  events.sort(
+    (a, b) => a.time - b.time || a.driver - b.driver || a.lap - b.lap || a.sector - b.sector
+  );
+  const bestSector: Three<number[]> = [[], [], []];
+  const bestLap: number[] = [];
+  const best = [Infinity, Infinity, Infinity];
+  let bestTime = Infinity;
+  events.forEach(({ owner, sector }, index) => {
+    owner.events[sector] = index;
+    const shown = sector === 2 ? [0, 1, 2] : [sector];
+    shown.forEach(k => {
+      best[k] = Math.min(best[k], owner.sectors[k] ?? Infinity);
+    });
+    if (sector === 2) bestTime = Math.min(bestTime, owner.time ?? Infinity);
+    best.forEach((value, k) => bestSector[k].push(value));
+    bestLap.push(bestTime);
+  });
+  return {
+    sectorEvents: events.map(({ owner: _owner, ...event }): SectorEvent => event),
+    bestSector,
+    bestLap
+  };
 };
 
 /* Undoes the server's compact encoding (see `buildReplayTimeline`) */
@@ -93,9 +228,9 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
   });
 
   const stints = perDriver((): StintSpan[] => []);
-  timeline.stints.forEach(([driver, firstLap, lastLap, compound]) => {
+  timeline.stints.forEach(([driver, firstLap, lastLap, compound, tyreAgeAtStart]) => {
     stints[driver] ??= [];
-    stints[driver].push({ firstLap, lastLap, compound });
+    stints[driver].push({ firstLap, lastLap, compound, tyreAgeAtStart });
   });
 
   const pits = perDriver((): Span[] => []);
@@ -104,6 +239,10 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     pits[driver] ??= [];
     pits[driver].push({ from: seconds(time - lane), to: seconds(time) });
   });
+
+  const driverLaps = perDriver(driver =>
+    decodeDriverLaps(timeline, { driver, starts: laps[driver], pits: pits[driver] ?? [] })
+  );
 
   return {
     sessionKey: timeline.sessionKey,
@@ -129,6 +268,19 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
       kind
     })),
     chequered: seconds(timeline.chequered),
-    classification: timeline.classification
+    classification: timeline.classification,
+    weather: timeline.weather.map(
+      ([time, air, track, humidity, windSpeed, windDirection, rain]): WeatherReading => ({
+        time: seconds(time),
+        air: air / 10,
+        track: track / 10,
+        humidity,
+        windSpeed: windSpeed / 10,
+        windDirection,
+        raining: rain === 1
+      })
+    ),
+    driverLaps,
+    ...sectorTimeline(driverLaps)
   };
 };

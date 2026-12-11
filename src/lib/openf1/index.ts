@@ -16,5 +16,6 @@ export type {
   Session,
   SessionResult,
   Stint,
-  TeamStanding
+  TeamStanding,
+  Weather
 } from './schemas';

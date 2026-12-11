@@ -168,6 +168,8 @@ export const buildOutline = (
     path: outlinePath(points, { maxPoints: MAX_PATH_POINTS, decimals: 1 }),
     viewBox: [0, 0, VIEW_WIDTH, height],
     startAngle: round1((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI),
+    // OpenF1's x and y run east and north; `fitToView` turns (0, 1) into (sin, -cos)
+    north: round1((Math.atan2(-frame.cos, frame.sin) * 180) / Math.PI),
     frame
   };
 };

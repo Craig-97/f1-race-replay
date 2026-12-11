@@ -12,7 +12,11 @@ vi.mock('./assembleTimeline', () => ({ assembleTimeline: vi.fn() }));
 
 const days = (n: number) => n * 24 * 60 * 60 * 1000;
 const now = Date.parse('2026-12-03T12:00:00Z');
-const timeline = { version: REPLAY_VERSION, sessionKey: 11428 } as ReplayTimeline;
+const timeline = {
+  version: REPLAY_VERSION,
+  sessionKey: 11428,
+  weather: [[0, 220, 270, 86, 14, 225, 0]]
+} as ReplayTimeline;
 
 const race = (sessionKey: number, { status = 'finished', endedAgo = days(4) } = {}) =>
   ({
@@ -112,6 +116,19 @@ describe('getReplayTimeline', () => {
     });
 
     await getReplayTimeline(11430);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+    await getReplayTimeline(11428);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+  });
+
+  it('keeps a race without weather for hours only while it is settling', async () => {
+    season([race(11428), race(11430, { endedAgo: days(1) })]);
+    vi.mocked(assembleTimeline).mockResolvedValue({ ...timeline, weather: [] });
+
+    expect(await getReplayTimeline(11430)).toEqual({
+      ok: true,
+      timeline: { ...timeline, weather: [] }
+    });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
     await getReplayTimeline(11428);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');

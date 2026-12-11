@@ -145,7 +145,8 @@ const driverSchema = z
 /* Sector 1, 2 and 3 times in seconds; null where OpenF1 has none */
 type Sectors = [number | null, number | null, number | null];
 
-const sector = z
+// A sector time or speed OpenF1 may leave out or send as null
+const optionalNumber = z
   .number()
   .nullish()
   .transform(value => value ?? null);
@@ -156,9 +157,12 @@ const lapSchema = z
     lap_number: z.number().int(),
     date_start: time.nullable(),
     lap_duration: z.number().nullable(),
-    duration_sector_1: sector,
-    duration_sector_2: sector,
-    duration_sector_3: sector,
+    duration_sector_1: optionalNumber,
+    duration_sector_2: optionalNumber,
+    duration_sector_3: optionalNumber,
+    i1_speed: optionalNumber,
+    i2_speed: optionalNumber,
+    st_speed: optionalNumber,
     is_pit_out_lap: flag
   })
   .transform(l => ({
@@ -167,6 +171,8 @@ const lapSchema = z
     startTime: l.date_start,
     duration: l.lap_duration,
     sectors: [l.duration_sector_1, l.duration_sector_2, l.duration_sector_3] as Sectors,
+    // km/h at the two intermediates and the speed trap; null where OpenF1 has none
+    speeds: { i1: l.i1_speed, i2: l.i2_speed, trap: l.st_speed },
     isPitOutLap: l.is_pit_out_lap
   }));
 
@@ -250,6 +256,31 @@ const raceControlSchema = z
   }));
 
 /*
+ * One reading a minute from the circuit's weather station, from about an hour before the start.
+ * Temperatures in °C, humidity in %, wind speed in m/s, wind direction in degrees the wind comes
+ * from (clockwise from north); `rainfall` is 0 or 1. Pressure is left out.
+ */
+const weatherSchema = z
+  .object({
+    date: time,
+    air_temperature: z.number(),
+    track_temperature: z.number(),
+    humidity: z.number(),
+    wind_speed: z.number(),
+    wind_direction: z.number(),
+    rainfall: z.number()
+  })
+  .transform(w => ({
+    time: w.date,
+    airTemperature: w.air_temperature,
+    trackTemperature: w.track_temperature,
+    humidity: w.humidity,
+    windSpeed: w.wind_speed,
+    windDirection: w.wind_direction,
+    raining: w.rainfall > 0
+  }));
+
+/*
  * Championship standings (beta): one row per driver or team for each points session (sprint and
  * race), with the standing before (`*Start`) and after (`*Current`) that session. Positions and
  * points can be missing (2023 round 1 has no `position_start`).
@@ -293,11 +324,18 @@ export const ENDPOINT_SCHEMAS = {
   stints: stintSchema,
   pit: pitSchema,
   race_control: raceControlSchema,
+  weather: weatherSchema,
   championship_drivers: driverStandingSchema,
   championship_teams: teamStandingSchema
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCHEMAS;
+
+/*
+ * Endpoints whose rows are parsed one by one, a bad row skipped (with a warning) instead of
+ * failing the whole response: a missing weather figure mustn't stop a replay being built
+ */
+export const SKIP_BAD_ROWS: ReadonlySet<Endpoint> = new Set(['weather']);
 export type EndpointRow<E extends Endpoint> = z.output<(typeof ENDPOINT_SCHEMAS)[E]>;
 
 export type Session = EndpointRow<'sessions'>;
@@ -311,5 +349,6 @@ export type Interval = EndpointRow<'intervals'>;
 export type Stint = EndpointRow<'stints'>;
 export type PitStop = EndpointRow<'pit'>;
 export type RaceControlMessage = EndpointRow<'race_control'>;
+export type Weather = EndpointRow<'weather'>;
 export type DriverStanding = EndpointRow<'championship_drivers'>;
 export type TeamStanding = EndpointRow<'championship_teams'>;
