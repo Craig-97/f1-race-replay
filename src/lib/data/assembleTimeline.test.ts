@@ -81,4 +81,30 @@ describe('assembleTimeline', () => {
     expect(timeline.weather).toHaveLength(2);
     expect(timeline.sectors[1]).toHaveLength(9);
   });
+
+  it('makes the same 14 requests while the race is settling, weather included', async () => {
+    const timeline = await assembleTimeline({
+      sessionKey: 1,
+      sessionStart: at(-3600),
+      circuitKey: 9999,
+      settling: true
+    });
+    const endpoints = vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint);
+
+    expect(endpoints).toHaveLength(14);
+    expect(endpoints.filter(endpoint => endpoint === 'location')).toHaveLength(5);
+    expect(vi.mocked(openf1Fetch)).toHaveBeenCalledWith('weather', { session_key: 1 });
+    expect(timeline.weather).toHaveLength(2);
+  });
+
+  it('builds a race with no weather, settling or not', async () => {
+    const noWeather = (endpoint: string, params?: Record<string, unknown>) =>
+      endpoint === 'weather' ? Promise.resolve([]) : answer(endpoint, params);
+    vi.mocked(openf1Fetch).mockImplementation(noWeather as typeof openf1Fetch);
+    const build = (settling: boolean) =>
+      assembleTimeline({ sessionKey: 1, sessionStart: at(-3600), circuitKey: 9999, settling });
+
+    expect((await build(true)).weather).toEqual([]);
+    expect((await build(false)).weather).toEqual([]);
+  });
 });

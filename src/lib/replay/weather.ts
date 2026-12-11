@@ -1,10 +1,5 @@
-import { DecodedTimeline, WeatherReading } from './decode';
+import { WeatherReading } from './decode';
 import { formatTemperature, formatWind } from './format';
-import { lastTimedAtOrBefore } from './interpolate';
-
-/* The latest reading at or before `time` (seconds from t0), or null when there is none */
-export const weatherAt = (timeline: DecodedTimeline, time: number) =>
-  timeline.weather[lastTimedAtOrBefore(timeline.weather, time)] ?? null;
 
 /*
  * Where the wind arrow points on the drawn map, in degrees on SVG axes (0 = right, 90 = down),

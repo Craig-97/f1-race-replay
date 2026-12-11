@@ -1,23 +1,9 @@
 // @vitest-environment node
 import { decodeTimeline } from './decode';
-import { compassPoint, weatherAt, weatherSentence, windArrowAngle } from './weather';
+import { compassPoint, weatherSentence, windArrowAngle } from './weather';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 const timeline = decodeTimeline(sampleTimeline);
-
-describe('weatherAt', () => {
-  it('gives the latest reading at or before the moment', () => {
-    expect(weatherAt(timeline, 0)).toMatchObject({ time: 0, raining: false });
-    expect(weatherAt(timeline, 59.9)).toMatchObject({ time: 0 });
-    expect(weatherAt(timeline, 60)).toMatchObject({ time: 60, raining: true });
-    expect(weatherAt(timeline, 1000)).toMatchObject({ time: 60 });
-  });
-
-  it('is null before the first reading and for a race without weather', () => {
-    expect(weatherAt({ ...timeline, weather: timeline.weather.slice(1) }, 30)).toBeNull();
-    expect(weatherAt({ ...timeline, weather: [] }, 30)).toBeNull();
-  });
-});
 
 describe('windArrowAngle', () => {
   it('points downwind on a map drawn with north at the top', () => {
