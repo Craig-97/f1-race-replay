@@ -1,6 +1,6 @@
 # Weather, rain, the driver panel and the tower header
 
-Status: Approved
+Status: Built
 Branch: `feature/weather-driver-panel`
 
 **Split into two PRs (user's decision, 2026-12-08).** This PR ships stages 1–5 plus the tower
