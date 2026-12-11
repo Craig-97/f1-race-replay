@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import { MotionConfig } from 'motion/react';
 import { decodeTimeline } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
 import { WeatherChip } from './WeatherChip';
@@ -43,6 +44,26 @@ describe('WeatherChip', () => {
 
     act(() => store.getState().seek(0));
     expect(screen.getByText(/^Weather: air/)).toBeInTheDocument();
+  });
+
+  it('still says Rain with reduced motion', async () => {
+    let store: ReplayStore | undefined;
+    const Capture = () => {
+      store = useReplayStoreApi();
+      return null;
+    };
+    render(
+      <MotionConfig reducedMotion="always">
+        <ReplayStoreProvider timeline={timeline}>
+          <Capture />
+          <WeatherChip />
+        </ReplayStoreProvider>
+      </MotionConfig>
+    );
+
+    act(() => store!.getState().seek(61));
+    expect(await screen.findByText('Rain')).toBeInTheDocument();
+    expect(screen.getByText(/^Weather: raining/)).toBeInTheDocument();
   });
 
   it('points the arrow downwind on the drawn map', () => {

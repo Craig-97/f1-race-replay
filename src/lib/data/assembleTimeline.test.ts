@@ -67,7 +67,7 @@ describe('assembleTimeline', () => {
       sessionKey: 1,
       sessionStart: at(-3600),
       circuitKey: 9999,
-      requireFreshLocation: false
+      settling: false
     });
     const endpoints = vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint);
 
