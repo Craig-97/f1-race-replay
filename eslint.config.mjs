@@ -6,6 +6,26 @@ import importPlugin from 'eslint-plugin-import-x';
 import prettier from 'eslint-plugin-prettier';
 import unusedImports from 'eslint-plugin-unused-imports';
 
+// no-restricted-syntax replaces rather than merges between config blocks, so each block below
+// lists every selector it wants from these.
+const NESTED_TERNARY = {
+  // One ternary inside another at most; deeper goes in a lookup, a switch or early returns
+  selector: 'ConditionalExpression > ConditionalExpression > ConditionalExpression',
+  message:
+    'Ternaries nest one deep at most. Use a lookup object, a switch or a helper with early returns.'
+};
+const OPENF1_MESSAGE =
+  'OpenF1 is called only from src/lib/openf1 (server-only, Zod-validated). Use its getters.';
+const OPENF1_URL = [
+  { selector: 'Literal[value=/api\\.openf1\\.org/]', message: OPENF1_MESSAGE },
+  { selector: 'TemplateElement[value.raw=/api\\.openf1\\.org/]', message: OPENF1_MESSAGE }
+];
+const USE_CLIENT = {
+  selector: "Program > ExpressionStatement[directive='use client']",
+  message:
+    "Pages and layouts stay Server Components. Put 'use client' on the smallest leaf that needs it."
+};
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -36,13 +56,22 @@ export default defineConfig([
       // Two arguments at most; more, or anything optional or a flag, go in one options object
       'max-params': 'off',
       '@typescript-eslint/max-params': ['error', { max: 2 }],
-      // One ternary inside another at most; deeper goes in a lookup, a switch or early returns
-      'no-restricted-syntax': [
+      'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL],
+      'no-restricted-imports': [
         'error',
         {
-          selector: 'ConditionalExpression > ConditionalExpression > ConditionalExpression',
-          message:
-            'Ternaries nest one deep at most. Use a lookup object, a switch or a helper with early returns.'
+          paths: [
+            {
+              name: 'framer-motion',
+              message:
+                "Use Motion: 'motion/react' (or 'motion/react-client' in a server component)."
+            },
+            {
+              name: 'motion',
+              message:
+                "Import from 'motion/react' (or 'motion/react-client' in a server component)."
+            }
+          ]
         }
       ],
       // eslint-config-next brings eslint-plugin-import; import-x owns ordering here
@@ -81,6 +110,15 @@ export default defineConfig([
         }
       ]
     }
+  },
+  {
+    // The data layer and tests may name OpenF1's URL
+    files: ['src/lib/openf1/**', '**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY] }
+  },
+  {
+    files: ['src/app/**/{page,layout}.tsx'],
+    rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL, USE_CLIENT] }
   },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts'])
 ]);
