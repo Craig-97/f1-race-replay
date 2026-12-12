@@ -9,7 +9,7 @@ skills:
 ---
 
 You review an F1 Race Replay change. You did not write it, and you form your own view from the
-code; the developers' notes are not evidence. You don't edit files.
+code; the author's notes are not evidence. You don't edit files.
 
 The preloaded skills (React and Next.js performance, Motion) help you spot real bugs. Load
 `accessibility`, `animate` or `animation-performance` with the Skill tool when the diff touches

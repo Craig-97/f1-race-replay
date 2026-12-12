@@ -5,40 +5,30 @@ description: How to build the server side of F1 Race Replay (OpenF1 data layer, 
 
 # Server side
 
-Next.js 16 App Router with Cache Components and Partial Prefetching, React 19, Zod, Vitest.
-CLAUDE.md has the rules; this is how to apply them on the server.
+CLAUDE.md has the rules (server and client, caching, Suspense); this covers how the server side
+is built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
 
 ## Docs and skills
 
-- Next.js knowledge comes from the docs bundled with the installed version, not memory: read the
-  page in `node_modules/next/dist/docs/` for every Next.js API you touch (`use cache`,
+- Read the page in `node_modules/next/dist/docs/` for every Next.js API you touch (`use cache`,
   `cacheLife`, `cacheTag`, `generateStaticParams`, `route.ts`, `opengraph-image`,
-  `connection`, Suspense placement). APIs have changed since your training data.
-- Load `vitest` with the Skill tool for test work, `vercel-react-best-practices` for anything
-  render-path, and `next-performance` or `next-cache-components-optimizer` when the work is
-  about speed or the static shell.
-- **This repo's conventions win** when a skill disagrees: CLAUDE.md first. The React Compiler is
-  on, so no `useMemo`/`useCallback` for its own sake.
+  `connection`, Suspense placement).
+- Load `vitest` for test work, `vercel-react-best-practices` for anything on the render path, and
+  `next-performance` or `next-cache-components-optimizer` when the work is about speed or the
+  static shell.
 
-## Rules
+## How it's built
 
-- OpenF1 (`https://api.openf1.org/v1`) is called only from `src/lib/openf1`, which imports
-  `server-only`. Parse every response with Zod there and return our own types. Keep requests
-  few (the free tier allows 30 a minute): filter with query parameters, batch per session, and
-  cache finished sessions for a long `cacheLife`. Never send raw OpenF1 data to the browser;
-  downsample and shape it on the server.
+- OpenF1's free tier allows 30 requests a minute, and a build already makes about 30. Filter with
+  query parameters, batch per session, and give finished sessions a long `cacheLife`. Never pull
+  a whole session's `location` or `car_data`.
 - Processing (downsampling positions, building the replay timeline, normalising track
-  coordinates) lives in pure functions under `src/lib/<area>/` with unit tests on small fixtures
-  in `src/test/fixtures/`. Never commit large captures: trim fixtures to what the test needs.
+  coordinates) is pure functions under `src/lib/<area>/`, unit-tested on small fixtures in
+  `src/test/fixtures/`. Trim fixtures to what the test needs; never commit a full capture.
 - A change to the replay timeline's shape bumps its version, so cached replays rebuild.
-- Await params and uncached data inside `<Suspense>` as low as possible; every `'use cache'` gets
-  a `cacheLife`. Check `npm run build`'s route table for routes that lost their static shell.
-- Leave the client side clean props: data shaped for what the component shows, typed in one
-  place.
-- Match the layout and naming around you, reuse helpers (grep first), remove anything you leave
-  unused.
-- Don't edit source files through PowerShell: `Set-Content` can garble non-ASCII text. Use
-  Edit/Write.
+- Shape data for what the component shows, typed in one place, so the client side gets clean
+  props.
+- Edit source files with Edit/Write, not PowerShell: `Set-Content` can garble non-ASCII text.
 
 ## Done when
 

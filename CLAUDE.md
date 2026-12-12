@@ -35,6 +35,11 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   barrel. Constants and class strings go in their own `.ts` file beside the component.
 - Logic lives in custom hooks (`src/hooks/useName/`) and pure helpers (`src/lib/<area>/`), not in
   component bodies. Only `export` what another file uses.
+- Shared constants live in `src/constants`, zustand stores in `src/state/<area>/`. An app-wide
+  store is `create` with a `useXStore` hook and its actions inside the state (as Money Manager
+  does); vanilla `createStore` + a context provider only where each instance needs its own store
+  (the replay store).
+- The React Compiler is on: no `useMemo`, `useCallback` or `memo` for their own sake.
 - Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
   component group, import from its barrel in one line; inside it, import siblings directly.
 - Same feature, same name: one label for one action everywhere it appears.
@@ -42,10 +47,10 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 ## Server and client
 
 - Components are Server Components by default. `'use client'` goes on the smallest leaf that needs
-  state, effects, browser APIs or Motion, never on a page or layout.
+  state, effects, browser APIs or Motion (ESLint rejects it in a page or layout).
 - OpenF1 is only ever called on the server, through `src/lib/openf1`, which imports
-  `server-only`. The browser gets our processed data, never raw OpenF1 responses: it's a free
-  community API and a race's raw position data is ~80 MB.
+  `server-only` (ESLint rejects its URL anywhere else). The browser gets our processed data, never
+  raw OpenF1 responses: it's a free community API and a race's raw position data is ~80 MB.
 - Every `'use cache'` gets a `cacheLife` (and a `cacheTag` when something may need to invalidate
   it). Finished races don't change: cache them for long. The current season changes weekly.
 - Await `params`, `searchParams` and uncached data inside a `<Suspense>` boundary, as low in the
@@ -58,12 +63,11 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
-- Before using a Next.js API, read its page in `node_modules/next/dist/docs/` (see AGENTS.md).
 
 ## Motion
 
 - Import from `motion/react` in client components (`motion/react-client` for `motion.*`
-  elements in a server component). Never install `framer-motion` alongside it.
+  elements in a server component). ESLint rejects `framer-motion` and bare `motion` imports.
 - Animate `transform` and `opacity` only; layout changes go through `layout` / `layoutId`.
 - Exception: Motion's `pathLength` may draw small SVG outlines (cards, race hero, loader); nothing
   else animates stroke or layout properties.
@@ -74,17 +78,9 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 
 ## Styles
 
-- `src/styles/index.css` is the entry point only: `@import 'tailwindcss'` and the partials below,
-  in that order. Prettier's class sorting reads it (`tailwindStylesheet`).
-- `tokens.css`: the `@theme` design tokens (colours, fonts; add radii or breakpoints here).
-- `base.css`: `@layer base` element defaults (page colours and grid, focus ring, reduced motion).
-- `utilities.css`: shared `@utility` classes (`num`, `eyebrow`, `panel`, `page-container`,
-  `focus-ring`, `focus-ring-inset`).
-- `motion.css`: easing tokens, keyframes and CSS animation utilities (`entrance`, `rise-in`,
-  `fade-in`: anything that plays on load, so it doesn't wait for hydration). Motion springs for
-  client components live in `~/constants/motion`.
 - One-off styling stays as Tailwind classes in the component. Variants shared between components
   are typed helpers beside them (`buttonVariants`), not new global CSS.
+- Global CSS lives in the `src/styles` partials; the `client-side` skill says which holds what.
 
 ## UX
 

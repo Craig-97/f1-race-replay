@@ -5,38 +5,38 @@ description: How to build the user-facing side of F1 Race Replay (React client c
 
 # Client side
 
-Next.js 16 App Router, React 19 with the React Compiler, Tailwind 4, Motion, Vitest + Testing
-Library. CLAUDE.md has the rules; this is how to apply them in the UI.
+CLAUDE.md has the rules (structure, Motion, styles, UX); this covers how the client side is
+built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
 
 ## Docs and skills
 
-- Load with the Skill tool as the work needs them: `motion` and `animate` for anything that
-  moves, `animation-performance` when many elements animate or something runs every frame (the
-  replay map, the timing tower), `accessibility` for new controls, `vitest` for tests,
-  `vercel-react-best-practices` for render-path work.
 - Read the page in `node_modules/next/dist/docs/` for every Next.js API you touch (`Link`,
-  `Image`, fonts, `useRouter`, Suspense and `loading.tsx`). APIs have changed since your training
-  data.
-- **This repo's conventions win** when a skill disagrees: CLAUDE.md first. The React Compiler is
-  on, so no `useMemo`/`useCallback` for its own sake.
+  `Image`, fonts, `useRouter`, Suspense and `loading.tsx`).
+- Load as the work needs them: `motion` and `animate` for anything that moves,
+  `animation-performance` when many elements animate or something runs every frame (the replay
+  map, the timing tower), `accessibility` for new controls, `vitest` for tests,
+  `vercel-react-best-practices` for render-path work.
 
-## Rules
+## How it's built
 
-- `'use client'` only on the leaf components that need it; pages and layouts stay server
-  components and pass data down as props. If the data or props aren't there yet, build the
-  server side first (`server-side` skill).
-- Match the code around you: one component per folder with `index.ts`, logic in custom hooks,
-  relative imports inside a top-level `src` folder and `~/` between them, the same label for the
-  same action everywhere. Reuse existing components and helpers (grep first) and remove anything
-  you leave unused.
-- Motion: transform and opacity only, `layout`/`layoutId` for reflow, springs for movement,
-  `MotionConfig reducedMotion="user"` respected, and anything per-frame (the replay clock, dots on
-  the map) driven by motion values or `requestAnimationFrame`, not React state on every frame.
-- UX comes first: works at 375px, meaningful text wraps rather than ellipsis, every control works
-  by keyboard with a visible focus ring, skeletons match the final layout.
-- Write or update tests next to the code you change.
-- Don't edit source files through PowerShell: `Set-Content` can garble non-ASCII text. Use
-  Edit/Write.
+- If the data or props a component needs aren't there yet, build the server side first
+  (`server-side` skill) rather than fetching from the client.
+- Anything per-frame (the replay clock, dots on the map) runs on motion values or
+  `requestAnimationFrame`, not React state on every frame.
+- Tests sit next to the code they cover.
+- Edit source files with Edit/Write, not PowerShell: `Set-Content` can garble non-ASCII text.
+
+## Where styles live
+
+- `src/styles/index.css` is the entry point only: `@import 'tailwindcss'` and the partials below,
+  in that order. Prettier's class sorting reads it (`tailwindStylesheet`).
+- `tokens.css`: the `@theme` design tokens (colours, fonts; add radii or breakpoints here).
+- `base.css`: `@layer base` element defaults (page colours and grid, focus ring, reduced motion).
+- `utilities.css`: shared `@utility` classes (`num`, `eyebrow`, `panel`, `page-container`,
+  `focus-ring`, `focus-ring-inset`).
+- `motion.css`: easing tokens, keyframes and CSS animation utilities (`entrance`, `rise-in`,
+  `fade-in`: anything that plays on load, so it doesn't wait for hydration). Motion springs for
+  client components live in `~/constants/motion`.
 
 ## Done when
 
