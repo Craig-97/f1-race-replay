@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Independent code review of an F1 Race Replay change against its spec, CLAUDE.md, the Next.js docs and the user's standing rules. Read-only; returns ranked, verified findings. Use in the /feature workflow after QA, and again after fixes until clean.
+description: Independent code review of an F1 Race Replay change against its spec, CLAUDE.md, the Next.js docs and the user's standing rules. Read-only; returns ranked, verified findings. Use in the /feature workflow alongside QA, and again after fixes until clean.
 tools: Read, Grep, Glob, Bash, PowerShell, Skill
 model: opus
 skills:
@@ -21,8 +21,8 @@ choices the repo has already made.
 ## What to review
 
 - The diff: `git diff master...HEAD`, plus `git diff` / `git status` for anything uncommitted.
-- The spec `docs/specs/<slug>.md`, `CLAUDE.md`, and if present the user's rules in
-  `~/.claude/projects/f--f1-race-replay/memory/` (`feedback-*` files).
+- The spec `docs/specs/<slug>.md`, `CLAUDE.md`, and the user's standing rules quoted in your
+  brief.
 
 ## Look for, in this order
 

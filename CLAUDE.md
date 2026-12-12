@@ -97,16 +97,15 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npx vitest run`, and
   `npm run build` before a PR (it validates Cache Components and prerendering).
-- Run vitest from PowerShell (`npx vitest run`): from Git Bash the f: drive's case can break
-  every suite.
 - `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
   `scripts/qa/shots.mts`).
 
 ## Feature workflow
 
-`/feature <what to build>` runs plan/spec → build (server-developer for data and server stages,
-then frontend-developer) → QA, visual QA and code review → fixes → screenshots → PR with the
-agents in `.claude/agents/`, stopping for the user's OK after the spec and before the PR. Specs
+`/feature <what to build>` runs plan/spec → build → QA, visual QA and code review → fixes →
+screenshots → PR, stopping for the user's OK after the spec and before the PR. The main session
+plans, builds and fixes, loading the `server-side` and `client-side` skills for each stage; only
+the independent checks run as agents (`.claude/agents/`: code-reviewer, qa-tester, visual-qa). Specs
 live in `docs/specs/<slug>.md`, and their screenshots in `docs/specs/<slug>/screenshots/`. At the
 PR step the user is asked whether to keep the spec; the usual answer is delete, so specs don't
 reach master.
