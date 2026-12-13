@@ -3,13 +3,14 @@
 import { useReplayStore } from '~/state/replay';
 import { ApproximateNote } from '../ApproximateNote';
 import { PlayOverlay } from '../PlayOverlay';
+import { RainOverlay } from '../RainOverlay';
 import { SoundToggle } from '../SoundToggle';
 import { StartLights } from '../StartLights';
 import { TrackMap } from '../TrackMap';
 import { WeatherChip } from '../WeatherChip';
 
 /*
- * What fills the map panel once the replay has loaded: the track map, the weather chip (desktop),
+ * What fills the map panel once the replay has loaded: the track map, the rain, the weather chip (desktop),
  * the note on a race with limited tracking data, and the large Play button
  */
 export const ReplayMap = ({ raceName }: { raceName: string }) => {
@@ -18,6 +19,7 @@ export const ReplayMap = ({ raceName }: { raceName: string }) => {
   return (
     <>
       <TrackMap raceName={raceName} />
+      <RainOverlay />
       {/*
        * Desktop: the weather over the map's top-left corner (weather is about the track), above
        * the rain and below the start lights, which only cross it for a few seconds at the
