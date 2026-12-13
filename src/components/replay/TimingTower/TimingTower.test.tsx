@@ -78,7 +78,7 @@ describe('TimingTower', () => {
     expect(rows()[3]).toContain('DSQ');
   });
 
-  it('highlights a car on hover and focus, and pins it on click until Escape', async () => {
+  it('highlights a car on hover, and pins it on click, opening the driver panel', async () => {
     const store = renderTower();
     const user = userEvent.setup();
     const car3 = screen.getByRole('button', { name: /Driver 3/ });
@@ -90,12 +90,26 @@ describe('TimingTower', () => {
 
     await user.click(car3);
     expect(store.getState().pinned).toBe(3);
-    expect(car3).toHaveAttribute('aria-pressed', 'true');
+    expect(car3).toHaveAttribute('aria-expanded', 'true');
+    expect(car3).toHaveAttribute('aria-controls', 'driver-panel');
     expect(store.getState().highlighted).toBe(3);
+    expect(store.getState().pinnedByKeyboard).toBe(false);
 
-    await user.keyboard('{Escape}');
+    await user.click(car3);
     expect(store.getState().pinned).toBeNull();
-    expect(car3).toHaveAttribute('aria-pressed', 'false');
+    expect(car3).toHaveAttribute('aria-expanded', 'false');
+    expect(car3).not.toHaveAttribute('aria-controls');
+  });
+
+  it('marks a pin made with Enter as from the keyboard', async () => {
+    const store = renderTower();
+    const user = userEvent.setup();
+    screen.getByRole('button', { name: /Driver 3/ }).focus();
+
+    await user.keyboard('{Enter}');
+
+    expect(store.getState().pinned).toBe(3);
+    expect(store.getState().pinnedByKeyboard).toBe(true);
   });
 
   it('highlights on keyboard focus, but not when a click focuses the row', async () => {

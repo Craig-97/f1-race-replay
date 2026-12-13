@@ -38,11 +38,14 @@
   --color-tyre-soft: #ff3b30;
   --color-tyre-medium: #ffd60a;
   --color-tyre-hard: #f4f4f5;
-  --color-tyre-inter: #22c55e;
+  /* Pirelli's intermediate green: darker than the flag green and the personal best (7.0:1 on bg) */
+  --color-tyre-inter: #43b02a;
   --color-tyre-wet: #3b9cff;
 
   /* fastest lap / sector (6.8:1 on bg) */
   --color-fastest: #b57bff;
+  /* a driver's own best lap / sector so far: the bright timing-screen green (14.7:1 on bg) */
+  --color-personal-best: #39ff6a;
 
   /* Timing tower position flashes */
   --color-gain: #22c55e;

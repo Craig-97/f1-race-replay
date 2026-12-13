@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useReplayStoreReady } from '~/state/replay';
 import { ControlsSkeleton } from '../ControlsSkeleton';
+import { DriverPanel } from '../DriverPanel';
 import { PlaybackControls } from '../PlaybackControls';
 import { RaceStatus } from '../RaceStatus';
 import { RaceStatusSkeleton } from '../RaceStatusSkeleton';
@@ -54,6 +55,7 @@ export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStagePro
             )}
           </AnimatePresence>
         }
+        panel={ready ? <DriverPanel /> : null}
         controls={ready ? <PlaybackControls /> : <ControlsSkeleton />}
         tower={ready ? <TimingTower /> : <TowerSkeleton />}
       />

@@ -1,10 +1,9 @@
 import { CSSProperties, Fragment } from 'react';
-import { TeamBar, TyreBadge } from '~/components/ui';
+import { SectorTime, TeamBar, TyreBadge } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { FastestLapRow, formatLapGap, formatLapTime, formatTyreAge } from '~/lib/season';
 import { CODE, DRIVER, MAX_DELAY, ROW_STAGGER } from '../Classification/constants';
 import { LAP_CELL, NARROW_ONLY, SECOND_LINE, TYRE, WIDE_ONLY } from '../FastestLaps/constants';
-import { SectorTime } from '../SectorTime';
 
 const NUMBER = 'text-right num whitespace-nowrap';
 
@@ -17,7 +16,11 @@ interface FastestLapsRowProps {
 /* One driver's quickest lap */
 export const FastestLapsRow = ({ row, index }: FastestLapsRowProps) => {
   const sectors = row.sectors.map((seconds, sector) => (
-    <SectorTime key={sector} seconds={seconds} isFastest={row.fastestSectors[sector]} />
+    <SectorTime
+      key={sector}
+      seconds={seconds}
+      mark={row.fastestSectors[sector] ? 'fastest' : null}
+    />
   ));
   // The gap is empty for the fastest lap, and "–" for a driver with no timed lap
   const noGap = row.time === null ? '–' : null;

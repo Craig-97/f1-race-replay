@@ -25,6 +25,23 @@ globalThis.IntersectionObserver ??= class {
   takeRecords = () => [];
 };
 
+// Nor `matchMedia` (no media query matches unless a test mocks it) or `scrollIntoView`. Some
+// test files run in node, with no window at all
+if (typeof window !== 'undefined') {
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: () => false
+    }) satisfies MediaQueryList;
+  Element.prototype.scrollIntoView ??= vi.fn();
+}
+
 afterEach(() => {
   cleanup();
 });

@@ -5,7 +5,7 @@ export const SHORTCUTS = [
   { keys: [',', '.'], action: 'Slower / faster' },
   { keys: ['M'], action: 'Mute / unmute sound' },
   { keys: ['Home', 'End'], action: 'Start / end (on the timeline)' },
-  { keys: ['Esc'], action: 'Unpin a car' }
+  { keys: ['Esc'], action: 'Close the driver panel' }
 ];
 
 /* Said instead of the glyphs and abbreviations */

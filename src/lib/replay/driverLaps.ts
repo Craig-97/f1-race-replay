@@ -120,3 +120,14 @@ export const driverLapsAt = (
     stints
   };
 };
+
+/*
+ * Laps on the tyre in use (or, once the driver stops, the last one): its age when fitted plus the
+ * laps completed on it. Null when there is no stint or its age when fitted is unknown.
+ */
+export const currentTyreAge = ({ laps, stints }: Pick<DriverLaps, 'laps' | 'stints'>) => {
+  const stint = stints.at(-1);
+  if (!stint || stint.tyreAgeAtStart === null) return null;
+  const lastCompleted = Math.min(laps[0]?.lap ?? 0, stint.lastLap ?? Infinity);
+  return stint.tyreAgeAtStart + Math.max(lastCompleted - stint.firstLap + 1, 0);
+};

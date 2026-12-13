@@ -8,10 +8,11 @@ import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { GapMode, useReplayStore } from '~/state/replay';
+import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
 import { TeamDot } from '../TeamDot';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
-import { gapLabel } from './gapLabel';
+import { gapLabel, statusTagClass } from './gapLabel';
 
 interface TowerRowProps {
   row: Row;
@@ -20,14 +21,11 @@ interface TowerRowProps {
   lap: number;
   /* Under the pointer or focused, or pinned: the car is emphasised on the map */
   highlighted: boolean;
+  /* Pinned: the car is emphasised and its driver panel is open */
   pinned: boolean;
   /* False for a long seek: the row jumps to its place */
   animate: boolean;
 }
-
-/* Sized to its text at the end of the fixed-width timing column, not stretched across it */
-const TAG =
-  'justify-self-end rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
 
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
 const timingClass = ({
@@ -39,14 +37,16 @@ const timingClass = ({
   status: Row['status'];
   leads: boolean;
 }) => {
-  if (!tag) return cn('num', leads ? 'text-text' : 'text-muted');
-  // OUT and DSQ take the row's text colour
-  return cn(TAG, status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong');
+  if (!tag || status === 'running') return cn('num', leads ? 'text-text' : 'text-muted');
+  // Sized to its text at the end of the fixed-width timing column, not stretched across it. OUT
+  // and DSQ take the row's text colour
+  return cn('justify-self-end', statusTagClass(status));
 };
 
 /*
  * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
- * map, clicking pins that (click again, or Escape, to unpin). Slides to its new place when the
+ * map, clicking pins that and opens the driver's panel (click again, or Escape, to close it).
+ * Opened from the keyboard, the panel takes focus. Slides to its new place when the
  * order changes, with a green or red flash on the position for a place gained or lost.
  */
 export const TowerRow = ({
@@ -78,7 +78,9 @@ export const TowerRow = ({
       )}>
       <button
         type="button"
-        aria-pressed={pinned}
+        id={towerRowId(driver.number)}
+        aria-expanded={pinned}
+        aria-controls={pinned ? DRIVER_PANEL_ID : undefined}
         onPointerEnter={() => highlight(driver.number)}
         onPointerLeave={() => highlight(null)}
         // Keyboard focus only: a click (which may have just unpinned) shouldn't leave it lit
@@ -86,7 +88,8 @@ export const TowerRow = ({
           if (event.currentTarget.matches(':focus-visible')) highlight(driver.number);
         }}
         onBlur={() => highlight(null)}
-        onClick={() => togglePin(driver.number)}
+        // A click with no pointer behind it (detail 0) came from Enter or Space
+        onClick={event => togglePin(driver.number, { keyboard: event.detail === 0 })}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
           'grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',

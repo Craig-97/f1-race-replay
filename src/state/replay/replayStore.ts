@@ -35,8 +35,10 @@ export interface ReplayState {
   gapMode: GapMode;
   /* The car under the pointer or focus in the tower */
   highlighted: number | null;
-  /* The car clicked in the tower */
+  /* The car clicked in the tower, whose driver panel is open */
   pinned: number | null;
+  /* The last car pinned was pinned from the keyboard: the driver panel takes focus */
+  pinnedByKeyboard: boolean;
   /* Playback reached the end */
   ended: boolean;
   /*
@@ -74,7 +76,8 @@ export interface ReplayState {
   release: () => void;
   setGapMode: (mode: GapMode) => void;
   highlight: (driver: number | null) => void;
-  togglePin: (driver: number) => void;
+  /* Pins the car and opens its driver panel, or closes it when it's already pinned */
+  togglePin: (driver: number, options?: { keyboard?: boolean }) => void;
   unpin: () => void;
   /* Back to the grid and play */
   restart: () => void;
@@ -190,6 +193,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
         gapMode: 'interval' as GapMode,
         highlighted: null,
         pinned: null,
+        pinnedByKeyboard: false,
         ended: false,
         tower,
         jumped: false,
@@ -223,7 +227,8 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       release: () => set({ scrubbing: false }),
       setGapMode: gapMode => set({ gapMode }),
       highlight: driver => set({ highlighted: driver }),
-      togglePin: driver => set(s => ({ pinned: s.pinned === driver ? null : driver })),
+      togglePin: (driver, { keyboard = false } = {}) =>
+        set(s => ({ pinned: s.pinned === driver ? null : driver, pinnedByKeyboard: keyboard })),
       unpin: () => set({ pinned: null }),
       restart: () => {
         jumpTo(0);

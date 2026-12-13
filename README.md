@@ -7,7 +7,7 @@ happen, tyres, gaps, Safety Car periods, and playback with speed control and a s
 **Live site: [f1-race-replay-xi.vercel.app](https://f1-race-replay-xi.vercel.app)** ·
 **[Watch the latest race](https://f1-race-replay-xi.vercel.app/races/latest/replay)**
 
-![The replay player: cars on the track map beside the timing tower during a Virtual Safety Car](docs/images/replay.png)
+![The replay player in the rain at São Paulo 2024: rain falling over the track map, the timing tower, and Max Verstappen's driver panel with his stints and lap times](docs/images/replay.png)
 
 Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, Tailwind CSS 4,
 Motion, Zustand and TanStack Query, using data from [OpenF1](https://openf1.org). No database
@@ -15,13 +15,14 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
 
 ## Screenshots
 
-| Home page                                                                                          | Race page                                                              |
-| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Home page playing the latest race's opening lap above the season calendar](docs/images/home.png) | ![Race page with the circuit outline and podium](docs/images/race.png) |
+| Home page                                                                                          | Race page                                                                           |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| ![Home page playing the latest race's opening lap above the season calendar](docs/images/home.png) | ![Race page with the circuit outline, podium and result tabs](docs/images/race.png) |
 
 <p align="center">
-  <img src="docs/images/replay-mobile.png" width="300" alt="The replay on a phone">
-  <img src="docs/images/tower-mobile.png" width="300" alt="The timing tower on a phone, with the controls held at the top">
+  <img src="docs/images/replay-mobile.png" width="250" alt="The replay on a phone: lap, track status, weather, track map and controls">
+  <img src="docs/images/panel-mobile.png" width="250" alt="A driver's panel on a phone: tyre stints as chips above the lap table">
+  <img src="docs/images/tower-mobile.png" width="250" alt="The timing tower on a phone, with the controls held at the top">
 </p>
 
 ## Features
@@ -33,20 +34,34 @@ and no API keys: everything is fetched from OpenF1 and cached by Next.js.
   support view transitions.
 - **Season calendar** for 2023 to the current season, with a card per round, the winner, and the
   circuit outline drawing itself as the card scrolls in.
-- **Race page** with the podium and full classification.
+- **Race page** with the podium and three tabs, each with its own URL: the full classification,
+  the drivers' and constructors' championship after the race (showing what the weekend changed),
+  and every driver's fastest lap with its sectors.
 - **Replay player**:
   - Track map with every car in its team colour, placed on the drawn racing line.
   - Timing tower: position, interval or gap to the leader, tyre compound, PIT and OUT. Rows
-    slide to their new places when the order changes. On desktop the tower runs beside the top bar,
-    map and controls, ending level with the controls bar, and its rows shrink (36px down to
-    28px) so a full grid fits without scrolling.
-  - Lap counter, race clock, and a track status chip (Green, Safety Car, Virtual Safety Car, Red
-    flag, Chequered flag). The track itself turns yellow for a Safety Car or Virtual Safety Car
-    and red for a red flag, and flashes green briefly when the race restarts.
-  - Play/pause, six speeds (1× to 60×), and a scrubber with a tick per lap and coloured bands
-    for Safety Car, VSC and red-flag periods.
-  - Hover, focus or click a driver in the tower to pick out their car on the map.
-  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`.
+    slide to their new places when the order changes, with a green or red flash for a place
+    gained or lost. On desktop the tower runs the full height beside the map and controls,
+    ending level with the controls bar, and its rows shrink (36px down to 28px) so a full grid
+    fits without scrolling.
+  - The tower is headed by the lap ("LAP 12/58") and a track status chip (Green, Safety Car,
+    Virtual Safety Car, Red flag, Chequered flag). The track itself turns yellow for a Safety
+    Car or Virtual Safety Car and red for a red flag, and flashes green briefly when the race
+    restarts.
+  - Weather at the replay's moment: air and track temperature, humidity, and the wind with an
+    arrow turned to match the map. While it rains the chip says so and light rain falls over
+    the track.
+  - Start lights: five red lights come on over the grid and go out at the real start, with
+    sound at 1× and 2× (and a mute button).
+  - Hover or focus a driver in the tower to pick out their car on the map; click to open their
+    panel under the map: their tyre stints, and every lap so far with its three sectors,
+    coloured like live timing (purple for the fastest so far, green for a personal best), with
+    the lap in progress filling in sector by sector. Nothing from later in the race shows, so
+    the replay stays spoiler-free.
+  - Play/pause, six speeds (1× to 60×), a race clock, and a scrubber with a tick per lap and
+    coloured bands for Safety Car, VSC and red-flag periods.
+  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`, M (mute), Home / End and Esc
+    (close the driver panel).
 - Works at 375px wide. Every control works by keyboard, and reduced motion is respected.
 
 ## How it's rendered

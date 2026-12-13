@@ -1,7 +1,18 @@
+import { cn } from '~/lib/cn';
 import { formatGap, TowerRow } from '~/lib/replay';
 import { GapMode } from '~/state/replay';
 
-const STATUS_TAGS = { pit: 'PIT', out: 'OUT', dsq: 'DSQ' } as const;
+export const STATUS_TAGS = { pit: 'PIT', out: 'OUT', dsq: 'DSQ' } as const;
+
+/*
+ * The PIT / OUT / DSQ tag's look, shared by the tower row and the driver panel's header: PIT
+ * filled, OUT and DSQ outlined in the text colour around them
+ */
+export const statusTagClass = (status: keyof typeof STATUS_TAGS) =>
+  cn(
+    'rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]',
+    status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong'
+  );
 
 interface TimingLabel {
   text: string;

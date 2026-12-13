@@ -7,6 +7,7 @@ export * from './GitHubIcon';
 export * from './PauseIcon';
 export * from './PlayIcon';
 export * from './RestartIcon';
+export * from './SectorTime';
 export * from './SegmentedControl';
 export * from './Skeleton';
 export * from './SoundOffIcon';

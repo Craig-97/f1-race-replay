@@ -1,0 +1,167 @@
+import Link from 'next/link';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { decodeTimeline } from '~/lib/replay';
+import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
+import { ReplayStage } from '../ReplayStage';
+import { sampleTimeline } from '~/test/fixtures/replayTimeline';
+
+const timeline = decodeTimeline(sampleTimeline);
+
+/* The whole replay screen, so the panel sits in its slot with the tower and shortcuts around it */
+const renderStage = () => {
+  let store: ReplayStore | undefined;
+  const Capture = () => {
+    store = useReplayStoreApi();
+    return null;
+  };
+  render(
+    <ReplayStoreProvider timeline={timeline}>
+      <Capture />
+      <ReplayStage
+        header={<Link href="/races/2025/test">Test Grand Prix</Link>}
+        raceName="Test GP"
+      />
+    </ReplayStoreProvider>
+  );
+  return store!;
+};
+
+const row = (name: RegExp) => screen.getByRole('button', { name });
+const panel = () => screen.queryByRole('region', { name: /^Driver \d$/ });
+
+describe('DriverPanel', () => {
+  it('opens for the clicked row, switches to another and closes on the same row again', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    expect(panel()).not.toBeInTheDocument();
+
+    await user.click(row(/Driver 2/));
+    expect(panel()).toHaveAccessibleName('Driver 2');
+    expect(panel()).toHaveAttribute('id', 'driver-panel');
+    expect(screen.getByRole('heading', { level: 2, name: 'Driver 2' })).toBeInTheDocument();
+    // A mouse click leaves focus in the tower
+    expect(row(/Driver 2/)).toHaveFocus();
+
+    await user.click(row(/Driver 3/));
+    expect(panel()).toHaveAccessibleName('Driver 3');
+    expect(store.getState().pinned).toBe(3);
+
+    await user.click(row(/Driver 3/));
+    expect(panel()).not.toBeInTheDocument();
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('shows the code, team, position and tyre the tower shows', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    act(() => store.getState().seek(52));
+
+    await user.click(row(/Driver 3/));
+
+    const header = panel()!;
+    expect(header).toHaveTextContent('D3 · Blue');
+    // Driver 3 is in the pit lane at 52 s, on hards
+    expect(header).toHaveTextContent('PIT');
+    expect(header).toHaveTextContent('Hard tyres');
+
+    act(() => store.getState().seek(4));
+    expect(header).toHaveTextContent('Position 3');
+  });
+
+  it('closes with its Close button', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('takes focus when opened from the keyboard and gives it back to the row on Escape', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).toHaveFocus();
+  });
+
+  it('goes on from Close to the lap list with Tab', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+
+    await user.tab();
+
+    expect(screen.getByRole('region', { name: 'Laps' })).toHaveFocus();
+  });
+
+  it('gives focus back to the row when Close is pressed from the keyboard', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 4/).focus();
+    await user.keyboard(' ');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 4/)).toHaveFocus();
+  });
+
+  it('leaves focus alone when Escape closes it from elsewhere', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+    const scrubber = screen.getByRole('slider', { name: 'Timeline' });
+    scrubber.focus();
+
+    await user.keyboard('{Escape}');
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(scrubber).toHaveFocus();
+  });
+
+  it('lets Escape close the shortcuts list first', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+    const shortcuts = screen.getByRole('button', { name: 'Keyboard shortcuts' });
+    await user.click(shortcuts);
+
+    await user.keyboard('{Escape}');
+    expect(shortcuts).toHaveAttribute('aria-expanded', 'false');
+    expect(panel()).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(panel()).not.toBeInTheDocument();
+  });
+
+  it('scrolls itself into view on phones, not on desktop', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const matchMedia = vi.spyOn(window, 'matchMedia');
+    renderStage();
+    const user = userEvent.setup();
+
+    await user.click(row(/Driver 2/));
+    expect(scroll).not.toHaveBeenCalled();
+
+    matchMedia.mockImplementation(
+      query => ({ matches: true, media: query }) as unknown as MediaQueryList
+    );
+    await user.click(row(/Driver 3/));
+    expect(scroll).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+    expect(scroll.mock.contexts.at(-1)).toBe(panel());
+
+    matchMedia.mockRestore();
+    scroll.mockRestore();
+  });
+});
