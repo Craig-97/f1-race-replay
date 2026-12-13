@@ -20,7 +20,7 @@ interface DriverLapsViewProps {
  * replay's moment and nothing from later. It re-renders only when a sector or lap completes
  * somewhere in the field, or the driver's tower row changes (4 times a second at most).
  *
- * In a wide panel (`@xl`): header, strip and stint list on the left, the lap table scrolling on
+ * In a wide panel (`@xl`): header, strip and stint list on the left (220px), the lap table scrolling on
  * the right. In a narrow one (phones): header and strip on top, then one scrolling area with the
  * stint list above the table, so the table keeps its room in a 280px panel.
  */
@@ -45,7 +45,7 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 @xl:flex-row @xl:gap-5">
-      <div className="flex shrink-0 flex-col gap-3 @xl:min-h-0 @xl:w-65">
+      <div className="flex shrink-0 flex-col gap-3 @xl:min-h-0 @xl:w-55">
         <DriverPanelHeader
           driver={driver}
           row={row}
@@ -69,7 +69,8 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
         tabIndex={0}
         role="region"
         aria-label="Laps"
-        className="min-h-0 flex-1 overflow-y-auto rounded-sm focus-visible:focus-ring">
+        // Wide: starts under the panel's Close button, which sits over this column's top
+        className="min-h-0 flex-1 overflow-y-auto rounded-sm focus-visible:focus-ring @xl:mt-8">
         <StintList stints={laps.stints} variant="compact" className="mb-3 @xl:hidden" />
         <LapTable laps={laps} animate={!jumped} />
       </div>

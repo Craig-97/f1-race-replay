@@ -50,6 +50,15 @@ const OpenPanel = ({ driver }: { driver: number }) => {
       transition={DRIVER_PANEL_FADE}
       // Phones: scrolled to with a little room above it
       className="@container relative h-70 shrink-0 scroll-mt-4 overflow-hidden rounded-xl panel lg:h-[clamp(200px,32dvh,300px)]">
+      {/* First, so Tab goes on from it into the panel; above the content, which moves */}
+      <button
+        ref={closeRef}
+        type="button"
+        aria-label="Close"
+        onClick={close}
+        className="absolute top-1 right-1 z-1 inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-muted transition-colors duration-150 ease-snap hover:text-text focus-visible:focus-ring-inset">
+        <span aria-hidden="true">×</span>
+      </button>
       <motion.div
         initial={{ y: 8 }}
         animate={{ y: 0 }}
@@ -65,14 +74,6 @@ const OpenPanel = ({ driver }: { driver: number }) => {
           <DriverLapsView driver={details} row={row} headingId={headingId} />
         </motion.div>
       </motion.div>
-      <button
-        ref={closeRef}
-        type="button"
-        aria-label="Close"
-        onClick={close}
-        className="absolute top-1 right-1 inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-muted transition-colors duration-150 ease-snap hover:text-text focus-visible:focus-ring-inset">
-        <span aria-hidden="true">×</span>
-      </button>
     </motion.section>
   );
 };

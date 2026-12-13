@@ -5,7 +5,7 @@ import { cn } from '~/lib/cn';
 import { DriverLaps } from '~/lib/replay';
 import { LapTableRow } from '../LapTableRow';
 
-const HEAD = 'px-1 pb-1.5 text-[10px] font-normal tracking-[0.08em] text-faint uppercase';
+const HEAD = 'pb-1.5 pl-2 text-[10px] font-normal tracking-[0.08em] text-faint uppercase';
 const TIME_HEAD = cn(HEAD, 'text-right');
 
 interface LapTableProps {

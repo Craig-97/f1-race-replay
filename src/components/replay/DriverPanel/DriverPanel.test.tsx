@@ -93,6 +93,17 @@ describe('DriverPanel', () => {
     expect(row(/Driver 2/)).toHaveFocus();
   });
 
+  it('goes on from Close to the lap list with Tab', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+
+    await user.tab();
+
+    expect(screen.getByRole('region', { name: 'Laps' })).toHaveFocus();
+  });
+
   it('gives focus back to the row when Close is pressed from the keyboard', async () => {
     renderStage();
     const user = userEvent.setup();

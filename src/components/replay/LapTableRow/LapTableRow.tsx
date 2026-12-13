@@ -14,7 +14,8 @@ interface LapTableRowProps {
   animate: boolean;
 }
 
-const CELL = 'px-1 py-1.5 text-right tabular-nums';
+// Room before each time, so neighbouring times never run together in a narrow panel
+const CELL = 'py-1.5 pl-2 text-right tabular-nums';
 
 /* A time that hasn't happened yet (the live lap's later sectors) */
 const NotYet = () => (
