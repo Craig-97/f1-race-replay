@@ -13,9 +13,13 @@ is built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
 - Read the page in `node_modules/next/dist/docs/` for every Next.js API you touch (`use cache`,
   `cacheLife`, `cacheTag`, `generateStaticParams`, `route.ts`, `opengraph-image`,
   `connection`, Suspense placement).
-- Load `vitest` for test work, `vercel-react-best-practices` for anything on the render path, and
-  `next-performance` or `next-cache-components-optimizer` when the work is about speed or the
-  static shell.
+- Load `vitest` for test work and `vercel-react-best-practices` for anything on the render path.
+- Load `next-cache-components-optimizer` when a stage adds a route, moves a `<Suspense>`
+  boundary, or the build's route table shows a route turned dynamic or its static shell shrank.
+  It adds `@next/playwright` `instant()` tests that stay in the repo: if the repo has none yet,
+  ask the user before setting them up.
+- Load `next-performance` first when the user says something is slow, or you can't tell which side
+  the slowness is on; it routes to `next-bundle-optimizer` or `next-cache-components-optimizer`.
 
 ## How it's built
 

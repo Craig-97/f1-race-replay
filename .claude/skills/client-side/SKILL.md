@@ -16,6 +16,12 @@ built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
   `animation-performance` when many elements animate or something runs every frame (the replay
   map, the timing tower), `accessibility` for new controls, `vitest` for tests,
   `vercel-react-best-practices` for render-path work.
+- Load `next-bundle-optimizer` (audit mode, on the routes you touched) when a stage adds a client
+  dependency, puts `'use client'` on a component with a large subtree, or adds a heavy component
+  to a page's first load. Put what it finds in the spec's Decisions or the PR, and fix only what
+  the user agrees to.
+- Load `next-performance` first when the user says something is slow, or you can't tell which side
+  the slowness is on; it routes to `next-bundle-optimizer` or `next-cache-components-optimizer`.
 
 ## How it's built
 
