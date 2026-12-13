@@ -95,7 +95,7 @@ A `<section id>` labelled by its heading, `panel` styling, `rounded-xl`:
 1. **Header**: the team colour bar (`TeamBar`), the driver's full name as an `h2` (wraps, never
    truncated), the code and team in `text-muted`, then the tower position ("P3", or the PIT / OUT
    / DSQ tag the tower shows) and the current tyre (`TyreBadge` plus its age via
-   `formatTyreAge`: the current stint's `tyreAgeAtStart` plus the laps begun on it). Close (×,
+   `formatTyreAge`: the current stint's `tyreAgeAtStart` plus the laps completed on it). Close (×,
    `aria-label="Close"`) top right, 44px tap area.
 2. **Stints**: a strip standing for laps 1 to the race's total. Each stint is a segment from its
    first lap to its last lap so far, filled in its compound colour (`--color-tyre-*`) with the

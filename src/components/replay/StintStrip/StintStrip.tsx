@@ -7,14 +7,15 @@ import { COMPOUND_FILL, COMPOUND_LETTER } from './constants';
 
 interface StintStripProps {
   stints: DriverStint[];
-  /* The lap the driver is on (or their last), where the stint in use ends for now */
+  /* The lap the driver is on (or their last; 0 on the grid), where the stint in use ends for now */
   lapNow: number;
   totalLaps: number;
   /* False for a long seek: segments jump to their length */
   animate: boolean;
 }
 
-const percent = (laps: number, totalLaps: number) => `${(laps / totalLaps) * 100}%`;
+/* A number of laps as a share of the race, for CSS */
+const percent = (laps: number, { of }: { of: number }) => `${(laps / of) * 100}%`;
 
 /*
  * The race as a bar from lap 1 to the flag, each stint so far a segment in its compound's colour
@@ -28,7 +29,7 @@ export const StintStrip = ({ stints, lapNow, totalLaps, animate }: StintStripPro
     <AnimatePresence initial={false}>
       {stints.map(stint => {
         const laps = (stint.lastLap ?? lapNow) - stint.firstLap + 1;
-        const left = percent(stint.firstLap - 1, totalLaps);
+        const left = percent(stint.firstLap - 1, { of: totalLaps });
         return (
           <motion.span
             key={stint.firstLap}
@@ -49,8 +50,8 @@ export const StintStrip = ({ stints, lapNow, totalLaps, animate }: StintStripPro
           key={stint.firstLap}
           className="@container absolute inset-y-0 flex items-center justify-center"
           style={{
-            left: percent(stint.firstLap - 1, totalLaps),
-            width: percent(laps, totalLaps)
+            left: percent(stint.firstLap - 1, { of: totalLaps }),
+            width: percent(laps, { of: totalLaps })
           }}>
           {index > 0 ? <span className="absolute inset-y-0 left-0 w-0.5 bg-bg" /> : null}
           <span className="hidden font-display text-[10px] leading-none font-bold text-bg @min-[20px]:inline">

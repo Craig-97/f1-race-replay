@@ -1,11 +1,12 @@
 'use client';
 
 import { AnimatePresence } from 'motion/react';
+import { cn } from '~/lib/cn';
 import { DriverLaps } from '~/lib/replay';
 import { LapTableRow } from '../LapTableRow';
 
-const HEAD =
-  'px-1 pb-1.5 text-right text-[10px] font-normal tracking-[0.08em] text-faint uppercase';
+const HEAD = 'px-1 pb-1.5 text-[10px] font-normal tracking-[0.08em] text-faint uppercase';
+const TIME_HEAD = cn(HEAD, 'text-right');
 
 interface LapTableProps {
   laps: Pick<DriverLaps, 'live' | 'laps'>;
@@ -34,19 +35,19 @@ export const LapTable = ({ laps: { live, laps }, animate }: LapTableProps) => {
       </colgroup>
       <thead className="sticky top-0 z-1 bg-row">
         <tr>
-          <th scope="col" className={`${HEAD} pl-0 text-left`}>
+          <th scope="col" className={cn(HEAD, 'pl-0 text-left')}>
             Lap
           </th>
-          <th scope="col" className={HEAD}>
+          <th scope="col" className={TIME_HEAD}>
             S1
           </th>
-          <th scope="col" className={HEAD}>
+          <th scope="col" className={TIME_HEAD}>
             S2
           </th>
-          <th scope="col" className={HEAD}>
+          <th scope="col" className={TIME_HEAD}>
             S3
           </th>
-          <th scope="col" className={HEAD}>
+          <th scope="col" className={TIME_HEAD}>
             Time
           </th>
         </tr>

@@ -12,7 +12,7 @@ import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
 import { TeamDot } from '../TeamDot';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
-import { gapLabel } from './gapLabel';
+import { gapLabel, statusTagClass } from './gapLabel';
 
 interface TowerRowProps {
   row: Row;
@@ -27,10 +27,6 @@ interface TowerRowProps {
   animate: boolean;
 }
 
-/* Sized to its text at the end of the fixed-width timing column, not stretched across it */
-const TAG =
-  'justify-self-end rounded-sm px-1.5 py-1 font-display text-xs font-bold tracking-[0.08em]';
-
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
 const timingClass = ({
   tag,
@@ -41,9 +37,10 @@ const timingClass = ({
   status: Row['status'];
   leads: boolean;
 }) => {
-  if (!tag) return cn('num', leads ? 'text-text' : 'text-muted');
-  // OUT and DSQ take the row's text colour
-  return cn(TAG, status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong');
+  if (!tag || status === 'running') return cn('num', leads ? 'text-text' : 'text-muted');
+  // Sized to its text at the end of the fixed-width timing column, not stretched across it. OUT
+  // and DSQ take the row's text colour
+  return cn('justify-self-end', statusTagClass(status));
 };
 
 /*

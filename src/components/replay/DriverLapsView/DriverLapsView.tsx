@@ -40,7 +40,8 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
     started
   });
   const age = currentTyreAge(laps);
-  const lapNow = laps.live?.lap ?? laps.laps[0]?.lap ?? 1;
+  // 0 on the grid, so the strip shows no lap raced yet
+  const lapNow = laps.live?.lap ?? laps.laps[0]?.lap ?? 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 @xl:flex-row @xl:gap-5">
@@ -57,7 +58,7 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
           totalLaps={timeline.totalLaps}
           animate={!jumped}
         />
-        <StintList stints={laps.stints} className="max-@xl:hidden flex-col overflow-y-auto" />
+        <StintList stints={laps.stints} className="flex-col overflow-y-auto @max-xl:hidden" />
       </div>
       <div
         // Focusable so the keyboard can scroll it

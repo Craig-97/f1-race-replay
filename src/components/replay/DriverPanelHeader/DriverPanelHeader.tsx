@@ -1,7 +1,6 @@
 import { TeamBar, TyreBadge } from '~/components/ui';
-import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow } from '~/lib/replay';
-import { STATUS_TAGS } from '../TowerRow/gapLabel';
+import { STATUS_TAGS, statusTagClass } from '../TowerRow/gapLabel';
 
 interface DriverPanelHeaderProps {
   driver: ReplayDriver;
@@ -22,15 +21,7 @@ const Place = ({ row }: { row: TowerRow }) => {
       </span>
     );
   }
-  return (
-    <span
-      className={cn(
-        'rounded-sm px-1.5 py-0.5 font-display text-xs font-bold tracking-[0.08em]',
-        row.status === 'pit' ? 'bg-text text-bg' : 'border border-line-strong text-muted'
-      )}>
-      {STATUS_TAGS[row.status]}
-    </span>
-  );
+  return <span className={statusTagClass(row.status)}>{STATUS_TAGS[row.status]}</span>;
 };
 
 /*
