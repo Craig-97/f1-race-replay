@@ -28,7 +28,7 @@ describe('StintStrip', () => {
     expect(parseFloat(end.style.left) + parseFloat(end.style.width)).toBeLessThan(100);
   });
 
-  it('shows only the starting stint on the grid', () => {
+  it('draws one segment for one stint', () => {
     const { container } = render(
       <StintStrip stints={[stints[0]]} lapNow={1} totalLaps={50} animate={false} />
     );

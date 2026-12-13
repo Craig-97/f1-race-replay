@@ -51,6 +51,9 @@ describe('DriverLapsView', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(stints()).toEqual(['MMedium tyresLap 1 onNew']);
     expect(screen.getByRole('region', { name: 'Driver 1' })).toHaveTextContent('Medium tyresNew');
+    // The tyre strip is still empty: no lap has been raced
+    const letterBoxes = [...document.querySelectorAll<HTMLElement>('.bg-line > [style*="width"]')];
+    expect(letterBoxes.map(box => box.style.width)).toEqual(['0%']);
   });
 
   it('fills in the live lap sector by sector, coloured as it shows', () => {
