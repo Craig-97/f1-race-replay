@@ -1,6 +1,6 @@
 # Rain and the driver panel
 
-Status: Approved
+Status: Built
 Branch: `feature/rain-driver-panel`
 
 The follow-up to `weather-driver-panel` (PR #12, which shipped stages 1–5: weather in the timeline,
