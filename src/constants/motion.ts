@@ -94,3 +94,17 @@ export const DRIVER_PANEL_SPRING = {
 /* The driver panel and what changes in it (another driver, a sector showing) fading in */
 export const DRIVER_PANEL_FADE = { duration: 0.2, ease: 'easeOut' } as const;
 export const DRIVER_PANEL_SWITCH_FADE = { duration: 0.15, ease: 'easeOut' } as const;
+
+/* A new live lap row arriving at the top of the driver panel's lap table */
+export const LAP_ROW_ENTER_SPRING = {
+  type: 'spring',
+  bounce: 0.2,
+  visualDuration: 0.3
+} satisfies Transition;
+
+/* A stint's segment in the driver panel's tyre strip growing by a lap */
+export const STINT_GROW_SPRING = {
+  type: 'spring',
+  bounce: 0,
+  visualDuration: 0.35
+} satisfies Transition;

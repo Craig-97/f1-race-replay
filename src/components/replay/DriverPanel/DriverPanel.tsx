@@ -6,7 +6,7 @@ import { motion } from 'motion/react';
 import { DRIVER_PANEL_FADE, DRIVER_PANEL_SPRING, DRIVER_PANEL_SWITCH_FADE } from '~/constants';
 import { useDriverPanelArrival, useEscapeKey } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
-import { DriverPanelHeader } from '../DriverPanelHeader';
+import { DriverLapsView } from '../DriverLapsView';
 import { DRIVER_PANEL_ID, towerRowId } from './constants';
 
 /*
@@ -61,8 +61,8 @@ const OpenPanel = ({ driver }: { driver: number }) => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={DRIVER_PANEL_SWITCH_FADE}
-          className="flex h-full min-h-0 flex-col gap-3 p-3 sm:p-4">
-          <DriverPanelHeader driver={details} row={row} headingId={headingId} />
+          className="h-full p-3 sm:p-4">
+          <DriverLapsView driver={details} row={row} headingId={headingId} />
         </motion.div>
       </motion.div>
       <button

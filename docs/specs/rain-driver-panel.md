@@ -182,8 +182,7 @@ stays a plain component.
    Body is a placeholder until stage 3. Tests: open / switch / close by mouse and keyboard, focus,
    Escape with the shortcuts list open.
 3. **Stints and laps** (app): `DriverLapsView`, `StintStrip`, `LapTable`, `LapTableRow` with the
-   live row; `SectorTime` `mark` (and `FastestLapsRow`); `--color-personal-best` (#22c55e, 8.9:1
-   on `bg`) in `src/styles/tokens.css`. Tests: rows, live row, marks, PIT, empty state, retired.
+   live row; `SectorTime` `mark` (and `FastestLapsRow`); `--color-personal-best` (#39ff6a) in `src/styles/tokens.css`. Tests: rows, live row, marks, PIT, empty state, retired.
 
 ## Acceptance criteria
 
@@ -296,3 +295,12 @@ Carried over from `weather-driver-panel` (user, 2026-12-08 unless dated):
 - The rain loops one tile height instead of moving a layer twice the panel's height (2026-12-11,
   from the stashed build).
 - This follow-up runs as its own PR on a fresh spec (user, 2026-12-08 split; 2026-12-13 run).
+- Three different greens, as in F1 (user, 2026-12-13): intermediates move to Pirelli's darker
+  #43b02a (everywhere the tyre shows), personal best is a bright timing green #39ff6a, and the
+  green flag and overtake flash keep #22c55e.
+- Builder's calls (2026-12-13): `SectorTime` moves to `components/ui` (now shared by the race
+  page and the replay) and gains `kind: 'lap'` for the Time cell; marked times say " Fastest
+  sector" / " Fastest lap" / " Personal best" as the result page already did. In a narrow panel
+  the stint list scrolls with the lap table (one region, labelled "Laps"), so the table keeps its
+  room at 280px. Switching driver fades the new content in without fading the old one out, so
+  the switch isn't delayed. The `DRIVER_PANEL_VIEWS` list waits for the second view.

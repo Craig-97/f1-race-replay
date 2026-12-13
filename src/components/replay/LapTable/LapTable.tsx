@@ -1,0 +1,65 @@
+'use client';
+
+import { AnimatePresence } from 'motion/react';
+import { DriverLaps } from '~/lib/replay';
+import { LapTableRow } from '../LapTableRow';
+
+const HEAD =
+  'px-1 pb-1.5 text-right text-[10px] font-normal tracking-[0.08em] text-faint uppercase';
+
+interface LapTableProps {
+  laps: Pick<DriverLaps, 'live' | 'laps'>;
+  /* False on a long seek: rows appear without moving */
+  animate: boolean;
+}
+
+/*
+ * The driver's laps, newest first: the lap in progress on top, then every completed lap ("No laps
+ * yet." before the first). The header row sticks to the top of the scrolling area it sits in.
+ */
+export const LapTable = ({ laps: { live, laps }, animate }: LapTableProps) => {
+  if (!live && laps.length === 0) {
+    return <p className="py-2 text-sm text-muted">No laps yet.</p>;
+  }
+
+  return (
+    <table className="w-full table-fixed text-sm">
+      <caption className="sr-only">Laps</caption>
+      <colgroup>
+        <col className="w-[22%]" />
+        <col />
+        <col />
+        <col />
+        <col className="w-[26%]" />
+      </colgroup>
+      <thead className="sticky top-0 z-1 bg-row">
+        <tr>
+          <th scope="col" className={`${HEAD} pl-0 text-left`}>
+            Lap
+          </th>
+          <th scope="col" className={HEAD}>
+            S1
+          </th>
+          <th scope="col" className={HEAD}>
+            S2
+          </th>
+          <th scope="col" className={HEAD}>
+            S3
+          </th>
+          <th scope="col" className={HEAD}>
+            Time
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {/* Rows already there when the panel opens don't move; later ones slide in */}
+        <AnimatePresence initial={false}>
+          {/* One list, so the live row keeps its key (the lap) as it becomes a completed one */}
+          {[...(live ? [live] : []), ...laps].map(row => (
+            <LapTableRow key={row.lap} row={row} live={row === live} animate={animate} />
+          ))}
+        </AnimatePresence>
+      </tbody>
+    </table>
+  );
+};

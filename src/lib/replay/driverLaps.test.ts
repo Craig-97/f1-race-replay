@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { DecodedLap, decodeTimeline, DecodedTimeline } from './decode';
-import { DriverLaps, driverLapsAt, LapCell, LapRow } from './driverLaps';
+import { currentTyreAge, DriverLaps, driverLapsAt, LapCell, LapRow } from './driverLaps';
 import { towerAt } from './tower';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
@@ -244,5 +244,48 @@ describe('driverLapsAt', () => {
         });
       });
     });
+  });
+});
+
+describe('currentTyreAge', () => {
+  const lap = (number: number): LapRow => ({
+    lap: number,
+    sectors: [null, null, null],
+    time: null,
+    pitted: false
+  });
+  /* [first lap, last lap (null while in use), age when fitted] */
+  const stint = ([firstLap, lastLap, tyreAgeAtStart]: [number, number | null, number | null]) => ({
+    compound: 'hard' as const,
+    firstLap,
+    lastLap,
+    tyreAgeAtStart
+  });
+
+  it('is the age when fitted on the grid and on the stint’s first lap', () => {
+    expect(currentTyreAge({ laps: [], stints: [stint([1, null, 0])] })).toBe(0);
+    expect(
+      currentTyreAge({ laps: [lap(1)], stints: [stint([1, 1, 0]), stint([2, null, 3])] })
+    ).toBe(3);
+  });
+
+  it('adds the laps completed on the tyre', () => {
+    expect(
+      currentTyreAge({ laps: [lap(4), lap(3), lap(2), lap(1)], stints: [stint([2, null, 3])] })
+    ).toBe(6);
+  });
+
+  it('stops counting at the end of a closed stint', () => {
+    expect(currentTyreAge({ laps: [lap(5), lap(4)], stints: [stint([1, 4, 0])] })).toBe(4);
+  });
+
+  it('is null with no stint or an unknown age', () => {
+    expect(currentTyreAge({ laps: [], stints: [] })).toBeNull();
+    expect(currentTyreAge({ laps: [lap(1)], stints: [stint([1, null, null])] })).toBeNull();
+  });
+
+  it('follows the sample race: car 3 is 3 laps into used hards on lap 2, 4 on lap 3', () => {
+    expect(currentTyreAge(panelAt(46, { driver: 3 }))).toBe(3);
+    expect(currentTyreAge(panelAt(81, { driver: 3 }))).toBe(4);
   });
 });
