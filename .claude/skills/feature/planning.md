@@ -16,11 +16,12 @@ and the user will all work from. No app code yet.
    request, e.g. `https://api.openf1.org/v1/sessions?year=2025&session_name=Race`) rather than
    guessing field names. Never pull a whole session's `location` or `car_data`: filter by driver
    and a short time window.
-5. For each route, plan its rendering from the bundled docs (`node_modules/next/dist/docs/`):
-   what is in the static shell, what is cached (`'use cache'` + which `cacheLife`), what streams
-   behind which `<Suspense>`, which params `generateStaticParams` lists, and what runs on the
-   client. Mark each stage **server** or **app**, so you know which skill to load when you build
-   it. Server stages come first.
+5. For each route, plan its rendering from the bundled docs (`node_modules/next/dist/docs/`),
+   starting with `app/guides/optimizing-the-static-shell.md` (and `app/guides/prefetching.md`
+   when navigation changes): what is in the static shell, what is cached (`'use cache'` + which
+   `cacheLife`), what streams behind which `<Suspense>`, which params `generateStaticParams`
+   lists, and what runs on the client. Mark each stage **server** or **app**, so you know which
+   skill to load when you build it. Server stages come first.
 
 ## Write the spec
 
