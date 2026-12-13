@@ -9,6 +9,8 @@ interface ReplayLayoutProps {
   /* The race status as the timing tower's header, from `lg` */
   towerHeader: ReactNode;
   map: ReactNode;
+  /* The driver panel, between the map and the controls (renders nothing while it's closed) */
+  panel?: ReactNode;
   controls: ReactNode;
   tower: ReactNode;
 }
@@ -16,10 +18,10 @@ interface ReplayLayoutProps {
 /*
  * The replay screen, shared by the skeleton, the loader and the player so nothing shifts as
  * they swap. Desktop: one screen under the site header, two grid rows. The left column is the
- * one-line page header (with the keyboard shortcuts at its end), then the map with the controls
- * under it. The 340px timing tower spans both rows, ending level with the controls' bottom
+ * one-line page header (with the keyboard shortcuts at its end), then the map, the driver panel
+ * while it's open (the map gives it the room) and the controls. The 340px timing tower spans both rows, ending level with the controls' bottom
  * edge; its rows shrink from 36px to 28px to fit, and it only scrolls below that. Phones: one
- * column (back link, race status bar, map, controls, shortcuts, tower), with the controls
+ * column (back link, race status bar, map, driver panel, controls, shortcuts, tower), with the controls
  * sticking to the top while the tower scrolls under them.
  */
 export const ReplayLayout = ({
@@ -27,6 +29,7 @@ export const ReplayLayout = ({
   statusBar,
   towerHeader,
   map,
+  panel,
   controls,
   tower
 }: ReplayLayoutProps) => (
@@ -43,6 +46,7 @@ export const ReplayLayout = ({
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl panel p-3 sm:p-5">
         {map}
       </div>
+      {panel}
       <div className="z-10 rounded-xl max-lg:sticky max-lg:top-0 max-lg:bg-bg max-lg:shadow-[0_12px_24px_-12px_rgb(0_0_0/0.9)]">
         <div className="rounded-xl panel">{controls}</div>
       </div>

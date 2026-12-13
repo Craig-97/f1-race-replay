@@ -8,6 +8,7 @@ import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { GapMode, useReplayStore } from '~/state/replay';
+import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
 import { TeamDot } from '../TeamDot';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
@@ -20,6 +21,7 @@ interface TowerRowProps {
   lap: number;
   /* Under the pointer or focused, or pinned: the car is emphasised on the map */
   highlighted: boolean;
+  /* Pinned: the car is emphasised and its driver panel is open */
   pinned: boolean;
   /* False for a long seek: the row jumps to its place */
   animate: boolean;
@@ -46,7 +48,8 @@ const timingClass = ({
 
 /*
  * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
- * map, clicking pins that (click again, or Escape, to unpin). Slides to its new place when the
+ * map, clicking pins that and opens the driver's panel (click again, or Escape, to close it).
+ * Opened from the keyboard, the panel takes focus. Slides to its new place when the
  * order changes, with a green or red flash on the position for a place gained or lost.
  */
 export const TowerRow = ({
@@ -78,7 +81,9 @@ export const TowerRow = ({
       )}>
       <button
         type="button"
-        aria-pressed={pinned}
+        id={towerRowId(driver.number)}
+        aria-expanded={pinned}
+        aria-controls={pinned ? DRIVER_PANEL_ID : undefined}
         onPointerEnter={() => highlight(driver.number)}
         onPointerLeave={() => highlight(null)}
         // Keyboard focus only: a click (which may have just unpinned) shouldn't leave it lit
@@ -86,7 +91,8 @@ export const TowerRow = ({
           if (event.currentTarget.matches(':focus-visible')) highlight(driver.number);
         }}
         onBlur={() => highlight(null)}
-        onClick={() => togglePin(driver.number)}
+        // A click with no pointer behind it (detail 0) came from Enter or Space
+        onClick={event => togglePin(driver.number, { keyboard: event.detail === 0 })}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
           'grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',

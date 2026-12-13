@@ -1,7 +1,7 @@
 import { formatGap, TowerRow } from '~/lib/replay';
 import { GapMode } from '~/state/replay';
 
-const STATUS_TAGS = { pit: 'PIT', out: 'OUT', dsq: 'DSQ' } as const;
+export const STATUS_TAGS = { pit: 'PIT', out: 'OUT', dsq: 'DSQ' } as const;
 
 interface TimingLabel {
   text: string;

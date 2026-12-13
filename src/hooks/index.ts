@@ -1,4 +1,5 @@
 export * from './useAppShellPrefetch';
+export * from './useDriverPanelArrival';
 export * from './useElapsedSeconds';
 export * from './useEscapeKey';
 export * from './useFadingSwitch';

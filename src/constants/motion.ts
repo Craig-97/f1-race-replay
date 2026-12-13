@@ -83,3 +83,14 @@ export const WIND_ARROW_SPRING = {
   bounce: 0.2,
   visualDuration: 0.4
 } satisfies Transition;
+
+/* The driver panel's content rising into place as the panel opens */
+export const DRIVER_PANEL_SPRING = {
+  type: 'spring',
+  bounce: 0.15,
+  visualDuration: 0.3
+} satisfies Transition;
+
+/* The driver panel and what changes in it (another driver, a sector showing) fading in */
+export const DRIVER_PANEL_FADE = { duration: 0.2, ease: 'easeOut' } as const;
+export const DRIVER_PANEL_SWITCH_FADE = { duration: 0.15, ease: 'easeOut' } as const;
