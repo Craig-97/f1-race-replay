@@ -304,3 +304,6 @@ Carried over from `weather-driver-panel` (user, 2026-12-08 unless dated):
   the stint list scrolls with the lap table (one region, labelled "Laps"), so the table keeps its
   room at 280px. Switching driver fades the new content in without fading the old one out, so
   the switch isn't delayed. The `DRIVER_PANEL_VIEWS` list waits for the second view.
+- Phones show stints as compact chips (user, 2026-12-13): tyre badge, "1–32" ("33–" for the one
+  in use) and a small "New" / "Used 3", about three to a line at 375px, read out in full by
+  screen readers. The wide panel keeps "Laps 1–32 Used, 3 laps".

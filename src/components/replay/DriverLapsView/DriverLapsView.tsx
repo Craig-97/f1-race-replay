@@ -58,7 +58,11 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
           totalLaps={timeline.totalLaps}
           animate={!jumped}
         />
-        <StintList stints={laps.stints} className="flex-col overflow-y-auto @max-xl:hidden" />
+        <StintList
+          stints={laps.stints}
+          variant="full"
+          className="flex-col overflow-y-auto @max-xl:hidden"
+        />
       </div>
       <div
         // Focusable so the keyboard can scroll it
@@ -66,7 +70,7 @@ export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) 
         role="region"
         aria-label="Laps"
         className="min-h-0 flex-1 overflow-y-auto rounded-sm focus-visible:focus-ring">
-        <StintList stints={laps.stints} className="mb-3 flex-wrap @xl:hidden" />
+        <StintList stints={laps.stints} variant="compact" className="mb-3 @xl:hidden" />
         <LapTable laps={laps} animate={!jumped} />
       </div>
     </div>
