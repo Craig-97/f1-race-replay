@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { cacheLife, cacheTag } from 'next/cache';
 import { getDrivers, getMeetings, getSessionResults, getSessions, Session } from '~/lib/openf1';
+import { recordOpenF1Attempt } from '~/lib/openf1/usage';
 import { getLatestRace, getRace, getRaceBySessionKey, getSeason, getSeasonYears } from './season';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('~/lib/openf1', () => ({
+vi.mock('~/lib/openf1', async importOriginal => ({
+  ...(await importOriginal<object>()),
   getSessions: vi.fn(),
   getMeetings: vi.fn(),
   getSessionResults: vi.fn(),
@@ -136,6 +138,27 @@ describe('getSeason', () => {
     await expect(getSeason(2027)).resolves.toEqual([]);
     expect(getSessions).not.toHaveBeenCalled();
     expect(cacheLife).toHaveBeenCalledWith('hours');
+  });
+
+  it('logs the OpenF1 requests of a refill as its own season line', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const sessions = vi.mocked(getSessions).getMockImplementation()!;
+    vi.mocked(getSessions).mockImplementationOnce(async filter => {
+      recordOpenF1Attempt({ endpoint: 'sessions', attempt: 0, status: 200, bytes: 100 });
+      return sessions(filter);
+    });
+
+    try {
+      await getSeason(2026);
+      const lines = (log.mock.calls as unknown[][])
+        .filter(([label]) => label === 'OpenF1 usage')
+        .map(([, line]) => JSON.parse(line as string));
+      expect(lines).toEqual([
+        expect.objectContaining({ scope: 'season', key: 2026, outcome: 'ok', requests: 1 })
+      ]);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
 

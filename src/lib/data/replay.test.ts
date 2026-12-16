@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
+import { recordOpenF1Attempt } from '~/lib/openf1/usage';
 import { NotReplayableError, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { assembleTimeline } from './assembleTimeline';
@@ -132,5 +133,69 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
     await getReplayTimeline(11428);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+  });
+});
+
+describe('OpenF1 usage of a build', () => {
+  let log: ReturnType<typeof vi.spyOn>;
+
+  /* A build that sends two requests to OpenF1, then gives `result` */
+  const build = (result: () => Promise<ReplayTimeline>) =>
+    vi.mocked(assembleTimeline).mockImplementationOnce(async () => {
+      recordOpenF1Attempt({ endpoint: 'laps', attempt: 0, status: 200, bytes: 100 });
+      recordOpenF1Attempt({ endpoint: 'laps', attempt: 1, status: 200, bytes: 100 });
+      return result();
+    });
+
+  const lines = () =>
+    (log.mock.calls as unknown[][])
+      .filter(([label]) => label === 'OpenF1 usage')
+      .map(([, line]) => JSON.parse(line as string) as Record<string, unknown>);
+
+  beforeEach(() => {
+    log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    season([race(11428), race(11430, { endedAgo: days(1) })]);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('logs one line for a built timeline, with its requests and retries', async () => {
+    build(async () => timeline);
+
+    await getReplayTimeline(11428);
+
+    expect(lines()).toEqual([
+      expect.objectContaining({
+        scope: 'timeline',
+        key: 11428,
+        outcome: 'built',
+        requests: 2,
+        retries: 1
+      })
+    ]);
+  });
+
+  it('logs built-incomplete for a settling race kept for hours', async () => {
+    build(async () => ({ ...timeline, weather: [] }));
+
+    await getReplayTimeline(11430);
+
+    expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-incomplete' })]);
+  });
+
+  it('logs unavailable when the data is incomplete', async () => {
+    build(() => Promise.reject(new NotReplayableError(11428, ['no laps'])));
+
+    await getReplayTimeline(11428);
+
+    expect(lines()).toEqual([expect.objectContaining({ outcome: 'unavailable' })]);
+  });
+
+  it('logs an error and still reports the build as failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    build(() => Promise.reject(new Error('OpenF1 responded 503')));
+
+    expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
+    expect(lines()).toEqual([expect.objectContaining({ outcome: 'error', requests: 2 })]);
   });
 });

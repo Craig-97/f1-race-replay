@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { buildQuery, QueryParams } from './query';
 import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, SKIP_BAD_ROWS } from './schemas';
 import { createThrottle } from './throttle';
+import { recordOpenF1Attempt } from './usage';
 
 const BASE_URL = 'https://api.openf1.org/v1';
 const MAX_RETRIES = 3;
@@ -136,17 +137,25 @@ export const createOpenF1Fetch = ({
       };
     });
 
-  const fetchWithRetry = async (url: string) => {
+  const fetchWithRetry = async (url: string, endpoint: Endpoint) => {
     for (let attempt = 0; ; attempt++) {
       const canRetry = attempt < MAX_RETRIES;
       let response: RawResponse;
       try {
         response = await request(url);
       } catch (error) {
+        recordOpenF1Attempt({ endpoint, attempt });
         if (!canRetry) throw new OpenF1Error(`OpenF1 request failed: ${url}`, { cause: error });
         await sleep(retryDelay(null, attempt));
         continue;
       }
+      recordOpenF1Attempt({
+        endpoint,
+        attempt,
+        status: response.status,
+        retryAfter: response.retryAfter,
+        bytes: response.body.length
+      });
       if (!isRetryable(response.status) || !canRetry) return response;
       await sleep(retryDelay(response.retryAfter, attempt));
     }
@@ -161,7 +170,7 @@ export const createOpenF1Fetch = ({
 
     const query = buildQuery(params);
     const url = `${BASE_URL}/${endpoint}${query ? `?${query}` : ''}`;
-    const response = await fetchWithRetry(url);
+    const response = await fetchWithRetry(url, endpoint);
 
     if (isNoResults(response)) return [];
     if (response.status < 200 || response.status >= 300) {

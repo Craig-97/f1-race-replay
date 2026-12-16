@@ -1,6 +1,12 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { getDrivers, getMeetings, getSessionResults, getSessions } from '~/lib/openf1';
+import {
+  getDrivers,
+  getMeetings,
+  getSessionResults,
+  getSessions,
+  measureOpenF1Usage
+} from '~/lib/openf1';
 import { FIRST_SEASON, isSettling, pickLatestRace, Race } from '~/lib/season';
 import { buildSeason } from './buildSeason';
 
@@ -25,19 +31,23 @@ export const getSeason = async (year: number): Promise<Race[]> => {
     return [];
   }
 
-  const [sessions, meetings] = await Promise.all([
-    getSessions({ year, sessionName: 'Race' }),
-    getMeetings({ year })
-  ]);
-  const endedKeys = sessions
-    .filter(session => !session.isCancelled && session.endTime <= now)
-    .map(session => session.sessionKey);
-  const [results, drivers] = await Promise.all([
-    getSessionResults({ sessionKey: endedKeys, position: 1 }),
-    getDrivers({ sessionKey: endedKeys })
-  ]);
-
-  const races = buildSeason({ year, sessions, meetings, results, drivers, now });
+  const races = await measureOpenF1Usage(
+    async () => {
+      const [sessions, meetings] = await Promise.all([
+        getSessions({ year, sessionName: 'Race' }),
+        getMeetings({ year })
+      ]);
+      const endedKeys = sessions
+        .filter(session => !session.isCancelled && session.endTime <= now)
+        .map(session => session.sessionKey);
+      const [results, drivers] = await Promise.all([
+        getSessionResults({ sessionKey: endedKeys, position: 1 }),
+        getDrivers({ sessionKey: endedKeys })
+      ]);
+      return buildSeason({ year, sessions, meetings, results, drivers, now });
+    },
+    { scope: 'season', key: year }
+  );
   if (races.length > 0 && races.every(isSettled)) cacheLife('max');
   else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');

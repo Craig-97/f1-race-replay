@@ -1,6 +1,7 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
+import { measureOpenF1Usage } from '~/lib/openf1';
 import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
 import { getRaceBySessionKey } from './season';
@@ -10,6 +11,10 @@ import { getRaceBySessionKey } from './season';
 // approximate positions or no weather is rebuilt hourly in case better data arrives. After it,
 // whatever there is is kept: gaps follow the lap timing
 const SETTLING_MS = 3 * 24 * 60 * 60 * 1000;
+
+/* Approximate positions or no weather: worth rebuilding while OpenF1 may still fill them in */
+const isIncomplete = (timeline: ReplayTimeline) =>
+  timeline.positionQuality === 'approximate' || timeline.weather.length === 0;
 
 /*
  * A race's timeline, built once and kept for good, except one with approximate positions or no
@@ -33,18 +38,29 @@ const buildTimeline = async ({
   cacheTag(`replay-${sessionKey}`);
 
   const settling = Date.now() - sessionEnd < SETTLING_MS;
-  try {
-    const timeline = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
-    const incomplete = timeline.positionQuality === 'approximate' || timeline.weather.length === 0;
-    if (settling && incomplete) cacheLife('hours');
-    else cacheLife('max');
-    return { ok: true, timeline };
-  } catch (error) {
-    // Checked here: errors thrown out of a cache scope lose their class
-    if (!(error instanceof NotReplayableError)) throw error;
-    cacheLife('minutes');
-    return { ok: false, reason: 'unavailable' };
-  }
+  return measureOpenF1Usage(
+    async (): Promise<ReplayResult> => {
+      try {
+        const timeline = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
+        if (settling && isIncomplete(timeline)) cacheLife('hours');
+        else cacheLife('max');
+        return { ok: true, timeline };
+      } catch (error) {
+        // Checked here: errors thrown out of a cache scope lose their class
+        if (!(error instanceof NotReplayableError)) throw error;
+        cacheLife('minutes');
+        return { ok: false, reason: 'unavailable' };
+      }
+    },
+    {
+      scope: 'timeline',
+      key: sessionKey,
+      outcome: result => {
+        if (!result.ok) return result.reason;
+        return settling && isIncomplete(result.timeline) ? 'built-incomplete' : 'built';
+      }
+    }
+  );
 };
 
 export type ReplayResult =
