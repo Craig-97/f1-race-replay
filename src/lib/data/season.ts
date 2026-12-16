@@ -7,18 +7,30 @@ import {
   getSessions,
   measureOpenF1Usage
 } from '~/lib/openf1';
-import { FIRST_SEASON, isSettling, pickLatestRace, Race } from '~/lib/season';
+import {
+  cachedResultMayChange,
+  FIRST_SEASON,
+  isSettling,
+  pickLatestRace,
+  Race,
+  resultMayChange
+} from '~/lib/season';
 import { buildSeason } from './buildSeason';
 
 const currentYear = () => new Date().getUTCFullYear();
 
 const isSettled = (race: Race) => race.status === 'finished' || race.status === 'cancelled';
 
+/* A race whose winner can't change any more: a cancelled one, or one past `resultMayChange` */
+const isFinal = (race: Race, now: number) =>
+  race.status === 'cancelled' || !resultMayChange(race.endsAt, now);
+
 /*
  * A season's races in calendar order with status and winner. Four OpenF1 requests: sessions and
  * meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
- * it is frozen into the entry: `max` once every race is settled, `minutes` while a race is running
- * or waiting to count as finished (see `isSettling`), `hours` otherwise.
+ * it is frozen into the entry: `max` once every race is settled and no winner can change
+ * (`resultMayChange`), `minutes` while a race is running or waiting to count as finished (see
+ * `isSettling`), `hours` otherwise.
  */
 export const getSeason = async (year: number): Promise<Race[]> => {
   'use cache';
@@ -48,8 +60,9 @@ export const getSeason = async (year: number): Promise<Race[]> => {
     },
     { scope: 'season', key: year }
   );
-  if (races.length > 0 && races.every(isSettled)) cacheLife('max');
-  else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
+  if (races.length > 0 && races.every(race => isSettled(race) && isFinal(race, now))) {
+    cacheLife('max');
+  } else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return races;
 };
@@ -86,16 +99,18 @@ export const getLatestRace = async (): Promise<Race | null> => {
 };
 
 /*
- * The race with this slug in the season, or null. Finished races don't change: `max`. A settling
- * race is rechecked every minute, anything else hourly.
+ * The race with this slug in the season, or null. A finished race is kept for good once the
+ * cached season it read can't have a changed winner any more (`cachedResultMayChange`). A
+ * settling race is rechecked every minute, anything else hourly.
  */
 export const getRace = async (year: number, slug: string): Promise<Race | null> => {
   'use cache';
   cacheTag(`season-${year}`);
 
+  const now = Date.now();
   const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
-  if (race?.status === 'finished') cacheLife('max');
-  else if (race && isSettling(race, Date.now())) cacheLife('minutes');
+  if (race?.status === 'finished' && !cachedResultMayChange(race.endsAt, now)) cacheLife('max');
+  else if (race && isSettling(race, now)) cacheLife('minutes');
   else cacheLife('hours');
   return race;
 };
@@ -103,8 +118,9 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
 /*
  * The race with this session key in any season we show, or null. Searches the cached seasons
  * newest first, so an unknown key costs OpenF1 nothing once they're cached. Its own lifetime
- * (not the seasons'): `max` for a finished race, so a finished replay is kept for good; anything
- * else is rechecked after a minute (the season itself refreshes hourly).
+ * (not the seasons'): `max` for a finished race whose winner can't change any more in the cached
+ * season it read (`cachedResultMayChange`), so a finished replay is kept for good; `hours` until
+ * then; anything else is rechecked after a minute (the season itself refreshes hourly).
  */
 export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
   'use cache';
@@ -115,7 +131,8 @@ export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | nu
     race = (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey) ?? null;
   }
   if (race) cacheTag(`season-${race.year}`);
-  if (race?.status === 'finished') cacheLife('max');
-  else cacheLife('minutes');
+  if (race?.status !== 'finished') cacheLife('minutes');
+  else if (!cachedResultMayChange(race.endsAt, Date.now())) cacheLife('max');
+  else cacheLife('hours');
   return race;
 };

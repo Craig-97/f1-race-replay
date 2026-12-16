@@ -116,7 +116,8 @@ describe('the race page and its tabs', () => {
     await renderTab('classification');
     expect(getFastestLaps).not.toHaveBeenCalled();
     await renderTab('fastestLaps');
-    expect(getFastestLaps).toHaveBeenCalledExactlyOnceWith(makeRace().sessionKey);
+    const { sessionKey, endsAt } = makeRace();
+    expect(getFastestLaps).toHaveBeenCalledExactlyOnceWith({ sessionKey, endsAt });
   });
 
   it('loads the standings for the Championship tab only', async () => {

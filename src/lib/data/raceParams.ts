@@ -18,7 +18,9 @@ export const raceFrom = async (params: RaceParams) => {
 export const resultFrom = async (params: RaceParams) => {
   const race = await raceFrom(params);
   if (!race) notFound();
-  return race.status === 'finished' ? getRaceResult(race.sessionKey) : null;
+  return race.status === 'finished'
+    ? getRaceResult({ sessionKey: race.sessionKey, endsAt: race.endsAt })
+    : null;
 };
 
 /* The finished race a results tab is for: an unfinished one goes to its race page instead */

@@ -7,7 +7,7 @@ import {
   getTeamStandings,
   measureOpenF1Usage
 } from '~/lib/openf1';
-import { RaceStandings } from '~/lib/season';
+import { cachedResultMayChange, RaceStandings } from '~/lib/season';
 import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
 import { getRaceResult } from './raceResult';
 import { getSeason } from './season';
@@ -35,8 +35,9 @@ const findAbsentDrivers = async ({
 /*
  * Both championships after a finished race, compared with the previous race. Two OpenF1 requests
  * (both meetings in each), plus one when a driver in the standings didn't race. Kept for good once
- * both tables are in and every name was looked up; rechecked hourly until then. Throws when
- * OpenF1 fails on the standings, so nothing is cached.
+ * both tables are in, every name was looked up and the cached classification it read can't change
+ * any more (`cachedResultMayChange`); rechecked hourly until then. Throws when OpenF1 fails on the
+ * standings, so nothing is cached.
  */
 export const getRaceStandings = async ({
   year,
@@ -62,7 +63,7 @@ export const getRaceStandings = async ({
       const [driverRows, teamRows, classification] = await Promise.all([
         getDriverStandings({ meetingKey }),
         getTeamStandings({ meetingKey }),
-        getRaceResult(sessionKey)
+        getRaceResult({ sessionKey, endsAt: race.endsAt })
       ]);
       const absentDrivers = await findAbsentDrivers({
         driverNumbers: absentDriverNumbers({
@@ -96,7 +97,8 @@ export const getRaceStandings = async ({
     row => row.meetingKey === race.meetingKey && row.sessionKey !== sessionKey
   );
 
-  if (drivers && teams && absentDrivers) cacheLife('max');
+  const complete = drivers && teams && absentDrivers;
+  if (complete && !cachedResultMayChange(race.endsAt, Date.now())) cacheLife('max');
   else cacheLife('hours');
   return {
     round,

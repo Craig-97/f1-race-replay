@@ -1,16 +1,25 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { getDrivers, getSessionResults, measureOpenF1Usage } from '~/lib/openf1';
-import { ClassificationRow } from '~/lib/season';
+import { ClassificationRow, resultMayChange } from '~/lib/season';
 import { buildClassification } from './buildClassification';
 
 /*
- * A finished race's official classification. Two OpenF1 requests, kept for good. Throws (and so
- * caches nothing) when OpenF1 has no P1 row yet; call it for finished races only.
+ * A finished race's official classification. Two OpenF1 requests, kept for good once the result
+ * can't change (`resultMayChange`), for hours until then. Throws (and so caches nothing) when
+ * OpenF1 has no P1 row yet; call it for finished races only.
  */
-export const getRaceResult = async (sessionKey: number): Promise<ClassificationRow[]> => {
+export const getRaceResult = async ({
+  sessionKey,
+  endsAt
+}: {
+  sessionKey: number;
+  /* The race's end (ISO) */
+  endsAt: string;
+}): Promise<ClassificationRow[]> => {
   'use cache';
-  cacheLife('max');
+  if (resultMayChange(endsAt, Date.now())) cacheLife('hours');
+  else cacheLife('max');
   cacheTag(`race-${sessionKey}`);
 
   return measureOpenF1Usage(

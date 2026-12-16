@@ -1,9 +1,12 @@
 // @vitest-environment node
+import { cacheLife } from 'next/cache';
 import { getRaceResult } from './raceResult';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 const BASE = 'https://api.openf1.org/v1/';
+const NOW = Date.parse('2026-12-16T12:00:00Z');
+const hours = (n: number) => n * 60 * 60 * 1000;
 
 const BODIES: Record<string, unknown> = {
   session_result: [
@@ -24,10 +27,15 @@ const BODIES: Record<string, unknown> = {
   drivers: []
 };
 
+const endedAgo = (ms: number) => new Date(NOW - ms).toISOString();
+
 describe('getRaceResult', () => {
   let log: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    vi.mocked(cacheLife).mockClear();
     log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', (url: string) => {
       const endpoint = url.replace(BASE, '').split('?')[0];
@@ -37,11 +45,25 @@ describe('getRaceResult', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
     log.mockRestore();
   });
 
+  it('rechecks the result hourly while a penalty could still change it', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 60_000) });
+
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['hours']]);
+  });
+
+  it('keeps the result for good from 3 days after the race', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
+  });
+
   it('logs the OpenF1 usage of a refill as its own race-result line', async () => {
-    await getRaceResult(9839);
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
 
     const lines = (log.mock.calls as unknown[][])
       .filter(([label]) => label === 'OpenF1 usage')

@@ -20,6 +20,14 @@ import { makeRace, makeRow } from '~/test/races';
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('./season', () => ({ getSeason: vi.fn() }));
 vi.mock('./raceResult', () => ({ getRaceResult: vi.fn() }));
+// Which requests each tab sends is the point here, not their pacing: the app's 30-a-minute
+// throttle would make the later tests in this file wait out a real minute
+vi.mock('~/lib/openf1/throttle', () => ({
+  createThrottle:
+    () =>
+    <T>(task: () => Promise<T>) =>
+      task()
+}));
 
 const BASE = 'https://api.openf1.org/v1/';
 const requested: string[] = [];
@@ -37,8 +45,17 @@ const classified = (...numbers: number[]): ClassificationRow[] =>
 
 const saoPaulo = () => getRaceStandings({ year: 2024, sessionKey: 9636 });
 
+// Long settled: its result can't change any more
+const abuDhabi2025 = { sessionKey: 9839, endsAt: '2025-12-07T15:00:00Z' };
+
+// A race end this many hours before the (frozen) test clock
+const NOW = Date.parse('2026-12-16T12:00:00Z');
+const endedHoursAgo = (hours: number) => new Date(NOW - hours * 60 * 60 * 1000).toISOString();
+
 describe('the OpenF1 requests of each results tab', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
     requested.length = 0;
     vi.mocked(cacheLife).mockClear();
     vi.stubGlobal('fetch', (url: string) => {
@@ -51,21 +68,26 @@ describe('the OpenF1 requests of each results tab', () => {
       makeRace({ year: 2024, round: 20, sessionKey: 9625, meetingKey: 1248 }),
       makeRace({ year: 2024, round: 21, sessionKey: 9636, meetingKey: 1249 })
     ]);
-    vi.mocked(getRaceResult).mockResolvedValue(classified(10, 50, 43));
+    vi.mocked(getRaceResult)
+      .mockReset()
+      .mockResolvedValue(classified(10, 50, 43));
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   it('asks for the laps and stints only when Fastest laps is opened', async () => {
     vi.mocked(getRaceResult).mockResolvedValue(classified(1, 4, 81));
 
-    const rows = await getFastestLaps(9839);
+    const rows = await getFastestLaps(abuDhabi2025);
 
     expect(requested.toSorted()).toEqual(['laps?session_key=9839', 'stints?session_key=9839']);
     expect(rows).toHaveLength(3);
-    expect(vi.mocked(cacheLife).mock.calls).toEqual([[rows[0].time === null ? 'hours' : 'max']]);
+    expect(rows.some(row => row.time !== null)).toBe(true);
+    expect(getRaceResult).toHaveBeenCalledWith(abuDhabi2025);
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
   });
 
   it('rechecks hourly while OpenF1 has no laps for the race', async () => {
@@ -73,10 +95,79 @@ describe('the OpenF1 requests of each results tab', () => {
       Promise.resolve(new Response('{"detail":"No results found."}', { status: 404 }))
     );
 
-    const rows = await getFastestLaps(9839);
+    const rows = await getFastestLaps(abuDhabi2025);
 
     expect(rows.every(row => row.time === null)).toBe(true);
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
+  });
+
+  it('rechecks the fastest laps hourly while the result may change', async () => {
+    vi.mocked(getRaceResult).mockResolvedValue(classified(1, 4, 81));
+
+    const rows = await getFastestLaps({ ...abuDhabi2025, endsAt: endedHoursAgo(30) });
+
+    expect(rows.some(row => row.time !== null)).toBe(true);
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
+  });
+
+  it('waits a day past the 3 days before keeping the fastest laps for good', async () => {
+    // The classification it reads is a cached copy up to a day old: at 3 days it may predate a
+    // last-minute penalty, so only from 4 days is it sure to be the final one
+    vi.mocked(getRaceResult).mockResolvedValue(classified(1, 4, 81));
+
+    await getFastestLaps({ ...abuDhabi2025, endsAt: endedHoursAgo(72) });
+    await getFastestLaps({ ...abuDhabi2025, endsAt: endedHoursAgo(96 - 1 / 60) });
+    await getFastestLaps({ ...abuDhabi2025, endsAt: endedHoursAgo(96) });
+
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['hours'], ['max']]);
+  });
+
+  it('waits a day past the 3 days before keeping complete standings for good', async () => {
+    vi.mocked(getRaceResult).mockResolvedValue(classified(10, 50, 43, 20, 3, 2));
+    const endingAgo = (hours: number) => [
+      makeRace({ year: 2024, round: 1, sessionKey: 9472, meetingKey: 1229 }),
+      makeRace({ year: 2024, round: 20, sessionKey: 9625, meetingKey: 1248 }),
+      makeRace({
+        year: 2024,
+        round: 21,
+        sessionKey: 9636,
+        meetingKey: 1249,
+        endsAt: endedHoursAgo(hours)
+      })
+    ];
+
+    vi.mocked(getSeason).mockResolvedValue(endingAgo(72));
+    await saoPaulo();
+    vi.mocked(getSeason).mockResolvedValue(endingAgo(96));
+    await saoPaulo();
+
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['max']]);
+  });
+
+  it('keeps complete standings for good once the result is final, hours until then', async () => {
+    vi.mocked(getRaceResult).mockResolvedValue(classified(10, 50, 43, 20, 3, 2));
+
+    await saoPaulo();
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
+
+    vi.mocked(cacheLife).mockClear();
+    vi.mocked(getSeason).mockResolvedValue([
+      makeRace({ year: 2024, round: 1, sessionKey: 9472, meetingKey: 1229 }),
+      makeRace({ year: 2024, round: 20, sessionKey: 9625, meetingKey: 1248 }),
+      makeRace({
+        year: 2024,
+        round: 21,
+        sessionKey: 9636,
+        meetingKey: 1249,
+        endsAt: endedHoursAgo(30)
+      })
+    ]);
+    await saoPaulo();
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
+    expect(getRaceResult).toHaveBeenLastCalledWith({
+      sessionKey: 9636,
+      endsAt: endedHoursAgo(30)
+    });
   });
 
   it('asks for the two standings, and the drivers who did not race, for the Championship', async () => {
@@ -114,7 +205,7 @@ describe('the OpenF1 requests of each results tab', () => {
   it('logs the OpenF1 usage of each tab as its own line', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
-      await getFastestLaps(9839);
+      await getFastestLaps(abuDhabi2025);
       await saoPaulo();
 
       const lines = (log.mock.calls as unknown[][])

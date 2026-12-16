@@ -83,6 +83,16 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
   });
 
+  it('keeps an unavailable replay for minutes even while the result may change', async () => {
+    season([race(11430, { endedAgo: days(1) })]);
+    vi.mocked(assembleTimeline).mockRejectedValueOnce(
+      new NotReplayableError(11430, ['car 1: laps up to 3 of 57'])
+    );
+
+    expect(await getReplayTimeline(11430)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
+  });
+
   it('has failed (nothing kept) when OpenF1 fails or is too slow', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     season([race(11428)]);
@@ -99,40 +109,42 @@ describe('getReplayTimeline', () => {
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
   });
 
-  it('keeps a built timeline for good', async () => {
-    season([race(11428), race(11430, { endedAgo: days(1) })]);
+  it('keeps a built timeline for good once the race is settled', async () => {
+    season([race(11428)]);
 
-    await getReplayTimeline(11428);
-    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
-    // Settling, but its positions are good: nothing better will come
-    await getReplayTimeline(11430);
-    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
-  });
-
-  it('keeps approximate positions for hours only while the race is settling', async () => {
-    season([race(11428), race(11430, { endedAgo: days(1) })]);
-    vi.mocked(assembleTimeline).mockResolvedValue({
-      ...timeline,
-      positionQuality: 'approximate'
-    });
-
-    await getReplayTimeline(11430);
-    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
     await getReplayTimeline(11428);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
   });
 
-  it('keeps a race without weather for hours only while it is settling', async () => {
-    season([race(11428), race(11430, { endedAgo: days(1) })]);
-    vi.mocked(assembleTimeline).mockResolvedValue({ ...timeline, weather: [] });
+  it('keeps a good timeline for hours only while its result may change', async () => {
+    season([
+      race(11430, { endedAgo: days(1) }),
+      race(11431, { endedAgo: days(3) - 60_000 }),
+      race(11432, { endedAgo: days(3) })
+    ]);
 
-    expect(await getReplayTimeline(11430)).toEqual({
-      ok: true,
-      timeline: { ...timeline, weather: [] }
-    });
+    // Its positions and weather are good, but a penalty could still change the final order
+    await getReplayTimeline(11430);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
-    await getReplayTimeline(11428);
+    await getReplayTimeline(11431);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+    await getReplayTimeline(11432);
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+  });
+
+  it('keeps approximate positions or missing weather for good once the result is final', async () => {
+    // Data quality no longer sets the lifetime: only the 3 days after the race do
+    season([race(11428)]);
+    const incomplete = [
+      { ...timeline, positionQuality: 'approximate' as const },
+      { ...timeline, weather: [] }
+    ];
+
+    for (const built of incomplete) {
+      vi.mocked(assembleTimeline).mockResolvedValueOnce(built);
+      expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: built });
+      expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
+    }
   });
 });
 
@@ -175,12 +187,13 @@ describe('OpenF1 usage of a build', () => {
     ]);
   });
 
-  it('logs built-incomplete for a settling race kept for hours', async () => {
-    build(async () => ({ ...timeline, weather: [] }));
+  it('logs built-settling for a race whose result may still change, kept for hours', async () => {
+    // Complete data: the 3 days after the race alone keep it for hours
+    build(async () => timeline);
 
     await getReplayTimeline(11430);
 
-    expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-incomplete' })]);
+    expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-settling' })]);
   });
 
   it('logs unavailable when the data is incomplete', async () => {

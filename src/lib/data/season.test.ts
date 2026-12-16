@@ -17,6 +17,10 @@ const hours = (n: number) => n * 60 * 60 * 1000;
 const now = Date.parse('2026-12-02T12:00:00Z');
 // Abu Dhabi's date_end
 const abuDhabiEnd = Date.parse('2026-12-06T15:00:00Z');
+// Exactly 3 days after race 11428 ended, when its result can no longer change: a season read then
+// is final, but a lookup built on a cached season waits until a day later (`afterCachedFinal`)
+const afterFinal = Date.parse('2026-12-02T18:00:00Z');
+const afterCachedFinal = Date.parse('2026-12-03T18:00:00Z');
 
 const race = (sessionKey: number, endTime: number): Session => ({
   sessionKey,
@@ -133,6 +137,17 @@ describe('getSeason', () => {
     expect(cacheLife).toHaveBeenCalledWith('max');
   });
 
+  it('keeps a finished season for hours while its last winner may still change', async () => {
+    // A day after the 2025 finale: every race has a winner, but a penalty could change the last
+    vi.setSystemTime(Date.parse('2025-12-08T15:00:00Z'));
+
+    const races = await getSeason(2025);
+
+    expect(races.every(r => r.status === 'finished')).toBe(true);
+    expect(cacheLife).toHaveBeenCalledWith('hours');
+    expect(cacheLife).not.toHaveBeenCalledWith('max');
+  });
+
   it('returns no races without asking OpenF1 for years outside 2023 to now', async () => {
     await expect(getSeason(2022)).resolves.toEqual([]);
     await expect(getSeason(2027)).resolves.toEqual([]);
@@ -199,9 +214,23 @@ describe('getLatestRace', () => {
 });
 
 describe('getRace', () => {
-  it('finds a finished race by slug and caches it for good', async () => {
+  it('finds a finished race by slug and caches it for good once its winner is final', async () => {
+    vi.setSystemTime(afterCachedFinal);
+
     await expect(getRace(2026, 'race-11428')).resolves.toMatchObject({ status: 'finished' });
     expect(cacheLife).toHaveBeenLastCalledWith('max');
+  });
+
+  it('waits a day past the 3 days, for the cached season to be final too', async () => {
+    vi.setSystemTime(afterFinal);
+
+    await getRace(2026, 'race-11428');
+    expect(cacheLife).toHaveBeenLastCalledWith('hours');
+  });
+
+  it('caches a finished race for hours while its winner may change', async () => {
+    await expect(getRace(2026, 'race-11428')).resolves.toMatchObject({ status: 'finished' });
+    expect(cacheLife).toHaveBeenLastCalledWith('hours');
   });
 
   it('caches a race that can still change for hours', async () => {
@@ -228,8 +257,19 @@ describe('getRaceBySessionKey', () => {
       slug: 'race-11428'
     });
     expect(getSessions).toHaveBeenCalledTimes(1);
-    expect(cacheLife).toHaveBeenLastCalledWith('max');
+    // Its winner may still change: a disqualification would reach the replay within hours
+    expect(cacheLife).toHaveBeenLastCalledWith('hours');
     expect(cacheTag).toHaveBeenCalledWith('season-2026');
+  });
+
+  it('keeps a finished race for good once its winner is final in the cached season', async () => {
+    vi.setSystemTime(afterFinal);
+    await getRaceBySessionKey(11428);
+    expect(cacheLife).toHaveBeenLastCalledWith('hours');
+
+    vi.setSystemTime(afterCachedFinal);
+    await getRaceBySessionKey(11428);
+    expect(cacheLife).toHaveBeenLastCalledWith('max');
   });
 
   it('keeps an older season’s finished race for good', async () => {
