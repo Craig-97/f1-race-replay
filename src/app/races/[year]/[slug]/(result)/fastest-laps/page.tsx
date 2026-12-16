@@ -25,7 +25,11 @@ export const generateMetadata = async ({
 
 const RaceFastestLaps = async ({ params }: { params: Params }) => {
   const race = await finishedRaceFrom(params);
-  return <FastestLaps laps={await getFastestLaps(race.sessionKey)} />;
+  return (
+    <FastestLaps
+      laps={await getFastestLaps({ sessionKey: race.sessionKey, endsAt: race.endsAt })}
+    />
+  );
 };
 
 export default function FastestLapsPage({

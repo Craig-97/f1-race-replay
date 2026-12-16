@@ -30,8 +30,9 @@ const STATUS = { 'not-found': 404, 'not-finished': 409, unavailable: 409, failed
 
 /*
  * A race's replay timeline: 404 for unknown races, 409 for races that can't be replayed (yet),
- * 500 when OpenF1 failed or was too slow this time (never stored). The lookups set the
- * response's lifetime: `max` for a timeline, `minutes` for a 404 or 409.
+ * 503 when OpenF1 failed or was too slow this time (never stored). The lookups set the
+ * response's lifetime: `hours` for a timeline while its result may change (3 days after the
+ * race), `max` after, `minutes` for a 404 or 409.
  */
 export const GET = async (
   _request: Request,

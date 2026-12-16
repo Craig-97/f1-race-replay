@@ -1,5 +1,13 @@
 // @vitest-environment node
-import { FINISHED_AFTER_MS, isSettling, raceStatus, SETTLING_MS } from './status';
+import {
+  cachedResultMayChange,
+  FINISHED_AFTER_MS,
+  isSettling,
+  raceStatus,
+  RESULT_FINAL_AFTER_MS,
+  resultMayChange,
+  SETTLING_MS
+} from './status';
 import { Race } from './types';
 
 describe('raceStatus', () => {
@@ -50,5 +58,34 @@ describe('isSettling', () => {
     expect(isSettling(race('upcoming'), endTime)).toBe(false);
     expect(isSettling(race('finished'), endTime)).toBe(false);
     expect(isSettling(race('cancelled'), endTime)).toBe(false);
+  });
+});
+
+describe('resultMayChange', () => {
+  const endsAt = '2026-12-06T15:00:00Z';
+  const end = Date.parse(endsAt);
+
+  it('is true from the race until 3 days after it ends', () => {
+    expect(RESULT_FINAL_AFTER_MS).toBe(3 * 24 * 60 * 60 * 1000);
+    expect(resultMayChange(endsAt, end - 60_000)).toBe(true);
+    expect(resultMayChange(endsAt, end)).toBe(true);
+    expect(resultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS - 1)).toBe(true);
+  });
+
+  it('is false from exactly 3 days after the race ends', () => {
+    expect(resultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS)).toBe(false);
+    expect(resultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS + 60_000)).toBe(false);
+  });
+});
+
+describe('cachedResultMayChange', () => {
+  const endsAt = '2026-12-06T15:00:00Z';
+  const end = Date.parse(endsAt);
+  const day = 24 * 60 * 60 * 1000;
+
+  it('waits a day longer than resultMayChange, for a cached copy to be made after the cutoff', () => {
+    expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS)).toBe(true);
+    expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS + day - 1)).toBe(true);
+    expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS + day)).toBe(false);
   });
 });

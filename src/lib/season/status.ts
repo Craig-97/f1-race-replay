@@ -6,6 +6,12 @@ export const FINISHED_AFTER_MS = 30 * 60 * 1000;
 /* How long after `date_end` a pending race is still expected to finish soon */
 export const SETTLING_MS = 24 * 60 * 60 * 1000;
 
+/*
+ * How long after `date_end` a finished race's result may still change (a penalty or
+ * disqualification) and OpenF1 may still be filling in its data
+ */
+export const RESULT_FINAL_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+
 interface StatusInput {
   isCancelled: boolean;
   /* Epoch ms */
@@ -30,3 +36,22 @@ export const raceStatus = (race: StatusInput, now: number): RaceStatus => {
  */
 export const isSettling = (race: Race, now: number) =>
   race.status === 'pending' && now < Date.parse(race.endsAt) + SETTLING_MS;
+
+/*
+ * Whether a race that ended at `endsAt` (ISO) may still have its result changed at `now`: data
+ * that holds the classification is cached for hours until then, not for good
+ */
+export const resultMayChange = (endsAt: string, now: number) =>
+  now < Date.parse(endsAt) + RESULT_FINAL_AFTER_MS;
+
+// The `hours` cache profile's expiry: the oldest a cached copy of a result can be when it's
+// served. Keep in step with the `hours` cacheLife profile if next.config.ts ever overrides it.
+const HOURS_PROFILE_EXPIRE_MS = 24 * 60 * 60 * 1000;
+
+/*
+ * `resultMayChange` for data built from another cached entry that holds the result (the race
+ * result, the season): that copy may be up to a day old, so this waits a day longer, until the
+ * copy it reads was itself made after the result became final
+ */
+export const cachedResultMayChange = (endsAt: string, now: number) =>
+  resultMayChange(endsAt, now - HOURS_PROFILE_EXPIRE_MS);
