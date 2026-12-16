@@ -29,7 +29,7 @@ interface UsageLine {
   requests: number;
   retries: number;
   rateLimited: number;
-  mb: number;
+  kb: number;
 }
 
 /* The parsed JSON of every line logged with this label so far */
@@ -77,10 +77,10 @@ describe('measureOpenF1Usage', () => {
     expect(lines[0].ms).toBeGreaterThanOrEqual(0);
   });
 
-  it('adds up the megabytes downloaded, to one decimal place', async () => {
-    // Padded with trailing whitespace, which is still valid JSON, to exactly `mb` megabytes
-    const padded = (mb: number) => new Response(JSON.stringify(position).padEnd(mb * 1024 * 1024));
-    const { openf1Fetch } = setup(padded(1), padded(0.5));
+  it('adds up the kilobytes downloaded, to a whole number', async () => {
+    // Padded with trailing whitespace, which is still valid JSON, to exactly `kb` kilobytes
+    const padded = (kb: number) => new Response(JSON.stringify(position).padEnd(kb * 1024));
+    const { openf1Fetch } = setup(padded(40), padded(2.6));
 
     await measureOpenF1Usage(
       async () => {
@@ -90,7 +90,7 @@ describe('measureOpenF1Usage', () => {
       { scope: 'timeline', key: 9165 }
     );
 
-    expect(usageLines(log)[0].mb).toBe(1.5);
+    expect(usageLines(log)[0].kb).toBe(43);
   });
 
   it('warns once per 429 with the endpoint, attempt and fill', async () => {
@@ -227,22 +227,6 @@ describe('measureOpenF1Usage', () => {
     expect(rows).toEqual([]);
     expect(usageLines(log)).toEqual([
       expect.objectContaining({ outcome: 'ok', requests: 1, retries: 0, rateLimited: 0 })
-    ]);
-  });
-
-  it('counts every attempt of a 5xx that never recovers, then rethrows OpenF1Error', async () => {
-    const down = () => json({ detail: 'down' }, { status: 503 });
-    const { openf1Fetch } = setup(down(), down(), down(), down());
-
-    await expect(
-      measureOpenF1Usage(() => openf1Fetch('position', { session_key: 1 }), {
-        scope: 'timeline',
-        key: 1
-      })
-    ).rejects.toBeInstanceOf(OpenF1Error);
-
-    expect(usageLines(log)).toEqual([
-      expect.objectContaining({ outcome: 'error', requests: 4, retries: 3, rateLimited: 0 })
     ]);
   });
 

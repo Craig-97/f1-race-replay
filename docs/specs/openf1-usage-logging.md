@@ -15,7 +15,7 @@ that these logs will prove. Visitors see nothing; it keeps the free API usable f
 In:
 
 - One log line per cache fill that sent OpenF1 at least one request: what was filled, how it
-  ended, how long it took, requests, retries, 429s and megabytes downloaded.
+  ended, how long it took, requests, retries, 429s and kilobytes downloaded (decoded body size).
 - One warning line per 429 response, naming the fill it belongs to.
 - Covers every cached getter that calls OpenF1 directly: the replay timeline build, seasons,
   race results, standings and fastest laps.
@@ -41,7 +41,7 @@ No visible change. On the server:
 4. Line formats (JSON after a fixed prefix, like the cron's `Replay pre-build` line):
 
    ```
-   OpenF1 usage {"scope":"timeline","key":9165,"outcome":"built","ms":8123,"requests":14,"retries":0,"rateLimited":0,"mb":58.4}
+   OpenF1 usage {"scope":"timeline","key":9165,"outcome":"built","ms":8123,"requests":14,"retries":0,"rateLimited":0,"kb":59802}
    OpenF1 rate limited {"scope":"timeline","key":9165,"endpoint":"location","attempt":1,"retryAfter":"5"}
    ```
 
@@ -72,7 +72,7 @@ None.
 ## Acceptance criteria
 
 - **AC1** A cold timeline build logs exactly one `OpenF1 usage` line with `scope` `timeline`, the
-  session key, its outcome, duration in ms, and request, retry, 429 and megabyte counts that
+  session key, its outcome, duration in ms, and request, retry, 429 and kilobyte counts that
   match what the client sent and received.
 - **AC2** Each refill of a season, race result, standings or fastest laps entry that sends a
   request logs one `OpenF1 usage` line with its scope and key; a fill that sends none logs
@@ -113,4 +113,6 @@ None left.
   log search and any later log drain can both use it.
 - **Count inside the `'use cache'` bodies**, not around `getReplayTimeline`: a stale refresh runs
   in the background after the response, so only the body sees it.
-- **Add megabytes downloaded.** The audit measured `/` at ~63 MB an hour; it costs one counter.
+- **Add the size downloaded.** The audit measured `/` at ~63 MB an hour; it costs one counter.
+  Logged as whole kilobytes of decoded body (code review: `mb` to 0.1 showed 0 for every fill
+  but a timeline). Not gzipped transfer size, which the client can't see.

@@ -7,6 +7,7 @@ interface Usage {
   requests: number;
   retries: number;
   rateLimited: number;
+  /* Response bodies as decoded text (characters, so about bytes for JSON), not gzipped transfer */
   bytes: number;
 }
 
@@ -20,8 +21,6 @@ interface MeasureOptions<T> {
 }
 
 const storage = new AsyncLocalStorage<Usage>();
-
-const MB = 1024 * 1024;
 
 /*
  * Runs `work` with its own OpenF1 usage counter, then logs one `OpenF1 usage` line if it sent
@@ -46,7 +45,7 @@ export const measureOpenF1Usage = async <T>(
         requests: usage.requests,
         retries: usage.retries,
         rateLimited: usage.rateLimited,
-        mb: Math.round((usage.bytes / MB) * 10) / 10
+        kb: Math.round(usage.bytes / 1024)
       })
     );
   };
@@ -79,6 +78,7 @@ export const recordOpenF1Attempt = ({
   /* Absent when the request failed before a response */
   status?: number;
   retryAfter?: string | null;
+  /* The decoded body's length */
   bytes?: number;
 }) => {
   const usage = storage.getStore();

@@ -110,4 +110,22 @@ describe('the OpenF1 requests of each results tab', () => {
     expect(standings).toMatchObject({ drivers: null, teams: null, previousRound: null });
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
   });
+
+  it('logs the OpenF1 usage of each tab as its own line', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      await getFastestLaps(9839);
+      await saoPaulo();
+
+      const lines = (log.mock.calls as unknown[][])
+        .filter(([label]) => label === 'OpenF1 usage')
+        .map(([, line]) => JSON.parse(line as string));
+      expect(lines).toEqual([
+        expect.objectContaining({ scope: 'fastest-laps', key: 9839, outcome: 'ok', requests: 2 }),
+        expect.objectContaining({ scope: 'standings', key: 9636, outcome: 'ok', requests: 3 })
+      ]);
+    } finally {
+      log.mockRestore();
+    }
+  });
 });
