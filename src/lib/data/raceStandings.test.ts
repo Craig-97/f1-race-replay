@@ -12,7 +12,8 @@ import { getSeason } from './season';
 import absentDriverRows from '~/test/fixtures/absent-drivers.json';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('~/lib/openf1', () => ({
+vi.mock('~/lib/openf1', async importOriginal => ({
+  ...(await importOriginal<object>()),
   getDrivers: vi.fn(),
   getDriverStandings: vi.fn(),
   getTeamStandings: vi.fn()

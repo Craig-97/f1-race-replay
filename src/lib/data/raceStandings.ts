@@ -1,6 +1,12 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { Driver, getDrivers, getDriverStandings, getTeamStandings } from '~/lib/openf1';
+import {
+  Driver,
+  getDrivers,
+  getDriverStandings,
+  getTeamStandings,
+  measureOpenF1Usage
+} from '~/lib/openf1';
 import { RaceStandings } from '~/lib/season';
 import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
 import { getRaceResult } from './raceResult';
@@ -51,20 +57,25 @@ export const getRaceStandings = async ({
   const first = season.find(candidate => candidate.round === 1) ?? race;
 
   const meetingKey = previous ? [previous.meetingKey, race.meetingKey] : race.meetingKey;
-  const [driverRows, teamRows, classification] = await Promise.all([
-    getDriverStandings({ meetingKey }),
-    getTeamStandings({ meetingKey }),
-    getRaceResult(sessionKey)
-  ]);
-
-  const absentDrivers = await findAbsentDrivers({
-    driverNumbers: absentDriverNumbers({
-      rows: driverRows,
-      raceSessionKey: sessionKey,
-      classification
-    }),
-    meetingKey: { gte: first.meetingKey, lte: race.meetingKey }
-  });
+  const { driverRows, teamRows, classification, absentDrivers } = await measureOpenF1Usage(
+    async () => {
+      const [driverRows, teamRows, classification] = await Promise.all([
+        getDriverStandings({ meetingKey }),
+        getTeamStandings({ meetingKey }),
+        getRaceResult(sessionKey)
+      ]);
+      const absentDrivers = await findAbsentDrivers({
+        driverNumbers: absentDriverNumbers({
+          rows: driverRows,
+          raceSessionKey: sessionKey,
+          classification
+        }),
+        meetingKey: { gte: first.meetingKey, lte: race.meetingKey }
+      });
+      return { driverRows, teamRows, classification, absentDrivers };
+    },
+    { scope: 'standings', key: sessionKey }
+  );
 
   const sources = <S extends { meetingKey: number; sessionKey: number }>(rows: S[]) => ({
     rows: rows.filter(row => row.meetingKey === race.meetingKey),

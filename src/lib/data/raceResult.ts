@@ -1,6 +1,6 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import { getDrivers, getSessionResults } from '~/lib/openf1';
+import { getDrivers, getSessionResults, measureOpenF1Usage } from '~/lib/openf1';
 import { ClassificationRow } from '~/lib/season';
 import { buildClassification } from './buildClassification';
 
@@ -13,12 +13,17 @@ export const getRaceResult = async (sessionKey: number): Promise<ClassificationR
   cacheLife('max');
   cacheTag(`race-${sessionKey}`);
 
-  const [results, drivers] = await Promise.all([
-    getSessionResults({ sessionKey }),
-    getDrivers({ sessionKey })
-  ]);
-  if (!results.some(result => result.position === 1)) {
-    throw new Error(`No result yet for session ${sessionKey}`);
-  }
-  return buildClassification({ results, drivers });
+  return measureOpenF1Usage(
+    async () => {
+      const [results, drivers] = await Promise.all([
+        getSessionResults({ sessionKey }),
+        getDrivers({ sessionKey })
+      ]);
+      if (!results.some(result => result.position === 1)) {
+        throw new Error(`No result yet for session ${sessionKey}`);
+      }
+      return buildClassification({ results, drivers });
+    },
+    { scope: 'race-result', key: sessionKey }
+  );
 };
