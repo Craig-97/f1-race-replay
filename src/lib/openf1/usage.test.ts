@@ -215,4 +215,47 @@ describe('measureOpenF1Usage', () => {
       { scope: 'timeline', requests: 1 }
     ]);
   });
+
+  it('counts a 404 "No results found." as one request and returns []', async () => {
+    const { openf1Fetch } = setup(json({ detail: 'No results found.' }, { status: 404 }));
+
+    const rows = await measureOpenF1Usage(() => openf1Fetch('position', { session_key: 1 }), {
+      scope: 'race-result',
+      key: 1
+    });
+
+    expect(rows).toEqual([]);
+    expect(usageLines(log)).toEqual([
+      expect.objectContaining({ outcome: 'ok', requests: 1, retries: 0, rateLimited: 0 })
+    ]);
+  });
+
+  it('counts every attempt of a 5xx that never recovers, then rethrows OpenF1Error', async () => {
+    const down = () => json({ detail: 'down' }, { status: 503 });
+    const { openf1Fetch } = setup(down(), down(), down(), down());
+
+    await expect(
+      measureOpenF1Usage(() => openf1Fetch('position', { session_key: 1 }), {
+        scope: 'timeline',
+        key: 1
+      })
+    ).rejects.toBeInstanceOf(OpenF1Error);
+
+    expect(usageLines(log)).toEqual([
+      expect.objectContaining({ outcome: 'error', requests: 4, retries: 3, rateLimited: 0 })
+    ]);
+  });
+
+  it('warns with a null retryAfter when a 429 has no Retry-After header', async () => {
+    const { openf1Fetch } = setup(json({ detail: 'slow' }, { status: 429 }), json(position));
+
+    await measureOpenF1Usage(() => openf1Fetch('position', { session_key: 1 }), {
+      scope: 'timeline',
+      key: 7
+    });
+
+    expect(rateLimitWarnings(warn)).toEqual([
+      { scope: 'timeline', key: 7, endpoint: 'position', attempt: 1, retryAfter: null }
+    ]);
+  });
 });
