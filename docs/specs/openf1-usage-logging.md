@@ -1,6 +1,6 @@
 # OpenF1 usage logging
 
-Status: Approved
+Status: Built
 Branch: `chore/openf1-usage-logging`
 
 ## Why
