@@ -1,6 +1,7 @@
 export { OpenF1Error } from './client';
 export * from './getters';
 export type { Comparison } from './query';
+export { measureOpenF1Usage } from './usage';
 export type {
   Compound,
   Driver,
