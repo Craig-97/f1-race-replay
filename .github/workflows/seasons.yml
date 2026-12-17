@@ -53,21 +53,34 @@ jobs:
           fi
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           stat="$(git diff --stat -- src/data/seasons.json)"
-          # The newest pull request from this repository's own branch in `state` (a fork's pull
-          # request may use the same branch name)
+          # The newest pull request from this repository's own branch in state $1 (a fork's pull
+          # request may use the same branch name), and when $2 is given, whose head is that commit
           pr() {
-            gh pr list --head "$BRANCH" --state all --json number,state,isCrossRepository \
-              --jq "[.[] | select((.isCrossRepository | not) and .state == \"$1\")][0].number // empty"
+            gh pr list --head "$BRANCH" --state all \
+              --json number,state,isCrossRepository,headRefOid \
+              --jq "[.[] | select((.isCrossRepository | not) and .state == \"$1\"
+                and (\"$2\" == \"\" or .headRefOid == \"$2\"))][0].number // empty"
           }
-          open="$(pr OPEN)"
-          if git fetch --quiet "$remote" "$BRANCH" 2>/dev/null \
-            && git diff --quiet FETCH_HEAD -- src/data/seasons.json; then
+          open="$(pr OPEN '')"
+          # The branch's commit, if it exists (exit code 2: no such branch; anything else fails)
+          head=''
+          found=0
+          git ls-remote --exit-code --heads "$remote" "refs/heads/$BRANCH" > /dev/null || found=$?
+          if [ "$found" -eq 0 ]; then
+            git fetch --quiet "$remote" "$BRANCH"
+            head="$(git rev-parse FETCH_HEAD)"
+          elif [ "$found" -ne 2 ]; then
+            exit "$found"
+          fi
+          if [ -n "$head" ] && git diff --quiet "$head" -- src/data/seasons.json; then
             # The branch already holds this file
             if [ -n "$open" ]; then
               echo "Pull request #$open already has this file"
               exit 0
             fi
-            closed="$(pr CLOSED)"
+            # Closed with this very commit: a closed pull request keeps the head it had, so one
+            # closed before a later push doesn't count
+            closed="$(pr CLOSED "$head")"
             if [ -n "$closed" ]; then
               echo "Pull request #$closed was closed with this file: not reopening it." \
                 "Delete $BRANCH to have it opened again"
