@@ -11,9 +11,9 @@ import { DRIVER_PANEL_ID, towerRowId } from './constants';
 
 /*
  * The pinned driver's panel, between the map and the controls: open while a car is pinned in the
- * tower (one state). Close, Escape or the driver's row again closes it; closing from inside the
- * panel hands focus back to that row. A fixed height (the map gives up the space), so only its
- * body scrolls.
+ * tower (one state). Close, Escape or the driver's row again closes it. Closed from the keyboard
+ * inside the panel, focus goes back to that row; closed by a click, focus is let go so Space plays.
+ * A fixed height (the map gives up the space), so only its body scrolls.
  */
 export const DriverPanel = () => {
   const pinned = useReplayStore(s => s.pinned);
