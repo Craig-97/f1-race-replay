@@ -7,6 +7,8 @@ import { getCircuitOutline } from '~/lib/track';
 
 type Params = PageProps<'/races/[year]/[slug]/replay'>['params'];
 
+export const instant = true;
+
 /*
  * Only the latest race's replay page is built ahead; every other one gets the skeleton at once
  * and is prerendered on its first visit (ISR)

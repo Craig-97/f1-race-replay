@@ -113,6 +113,16 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   (`src/**/*.test.{ts,tsx}`, `scripts/**/*.test.{ts,mts}`): any other test file is skipped.
   Tests must not reach the network: the shared setup rejects any `fetch` a test doesn't stub
   (it doesn't cover `http` / `https` requests, which nothing uses).
+- `npm run test:e2e` runs the `@next/playwright` `instant()` tests in `e2e/` (`*.spec.ts`)
+  against `next start` on port 3002, which Playwright starts. Build first with the testing API:
+  `EXPOSE_TESTING_API=1 npm run build`, or in PowerShell
+  `$env:EXPOSE_TESTING_API = '1'; npm run build; Remove-Item Env:EXPOSE_TESTING_API`. Against
+  any other build the run stops, since `instant()` can't hold content back reliably there. Local
+  only: the build and pages call OpenF1, so CI doesn't run it. Run it when a change touches
+  prefetching, `Suspense` boundaries or the race pages' layouts. Rebuild without the variable
+  afterwards if you'll use that build for anything else.
+- `@playwright/test` requires the exact `playwright` version (`shots` uses `playwright`), and
+  `@next/playwright` matches `next`: bump each pair together.
 - `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
   `scripts/qa/shots.mts`).
 
