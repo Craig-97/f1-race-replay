@@ -58,7 +58,7 @@ dropped at the end was never sent, and one in flight when the fill ends settles 
    budget, deadline), `client.ts` (use them), with tests.
 2. **422-only split** (server): `src/lib/data/raceLocation.ts` and its tests, plus the outage test
    (`raceLocationOutage.test.ts`) with before and after numbers.
-3. **Browser retries** (server/lib): `src/lib/replay/query.ts` and its test.
+3. **Browser retries** (server/lib): `src/lib/replay/query.ts`, its test and `useReplayTimeline`'s test.
 
 ## Acceptance criteria
 

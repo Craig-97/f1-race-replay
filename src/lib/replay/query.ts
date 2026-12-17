@@ -52,8 +52,12 @@ const fetchReplayTimeline = async (sessionKey: number) => {
   return decodeTimeline(timeline);
 };
 
-/* A busy or failed build may work a little later: retry 3 times over about 2 minutes */
-const RETRY_DELAYS = [20_000, 40_000, 60_000];
+/*
+ * A busy or failed build may work a little later: retry twice over 2 minutes. A failure is never
+ * cached, so each retry starts a whole build again (its OpenF1 requests bounded per fill on the
+ * server); an outage rarely clears in seconds, so the second waits longer.
+ */
+const RETRY_DELAYS = [30_000, 90_000];
 
 /*
  * Worth asking again: the build failed, we were told to slow down, or the connection dropped.

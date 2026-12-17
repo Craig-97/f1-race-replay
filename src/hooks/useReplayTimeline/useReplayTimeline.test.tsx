@@ -58,11 +58,11 @@ describe('useReplayTimeline', () => {
     await flush();
     expect(result.current).toMatchObject({ phase: 'retrying', errorKind: 'building' });
 
-    await flush(20_000 + 40_000 + 60_000);
+    await flush(30_000 + 90_000);
     // Lets the last response settle
     await flush(10);
     expect(result.current).toMatchObject({ phase: 'error', errorKind: 'building' });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it('fails straight away for a race that cannot be replayed', async () => {
