@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { decodeTimeline } from './decode';
 import { openingLapExcerpt } from './excerpt';
+import { pointAt } from './interpolate';
 import { towerAt } from './tower';
 import { REPLAY_VERSION, ReplayTimeline } from './types';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
@@ -130,9 +131,51 @@ describe('openingLapExcerpt', () => {
       totalLaps: 3,
       positionQuality: 'good'
     });
-    expect(excerpt.track).toBe(sampleTimeline.track);
     expect(excerpt.drivers).toBe(sampleTimeline.drivers);
-    expect(excerpt.classification).toBe(sampleTimeline.classification);
+  });
+
+  it('keeps every fourth outline point from the timing line, in whole units, 20 m apart', () => {
+    const { points, step, ...rest } = openingLapExcerpt({
+      ...sampleTimeline,
+      track: { ...sampleTimeline.track, points: sampleTimeline.track.points.map(v => v + 0.4) }
+    }).track;
+    const { points: _points, step: _step, ...fullRest } = sampleTimeline.track;
+
+    expect(step).toBe(20);
+    // Points 0 and 4 of 8, rounded: the 38 m lap closes with an 18 m segment
+    expect(points).toEqual([0, 0, 20, 0]);
+    expect(rest).toEqual(fullRest);
+  });
+
+  it('places a car on the thinned outline within 2 units of the full one, all the way round', () => {
+    const full = twentyCarRace().track;
+    const thin = openingLapExcerpt(twentyCarRace()).track;
+
+    expect(thin.points).toHaveLength(Math.ceil(1100 / 4) * 2);
+    for (let distance = 0; distance <= full.length; distance += 0.5) {
+      const a = pointAt(full, distance);
+      const b = pointAt(thin, distance);
+      expect(Math.hypot(a.x - b.x, a.y - b.y), `at ${distance} m`).toBeLessThan(2);
+    }
+  });
+
+  it('keeps only the classification of cars whose series ends inside the window', () => {
+    // No one retires on the sample's opening lap
+    expect(excerpt.classification).toEqual([]);
+
+    const retired = openingLapExcerpt({
+      ...sampleTimeline,
+      progress: {
+        ...sampleTimeline.progress,
+        2: steady({ speed: 45, seconds: 20 }),
+        4: steady({ speed: 30, seconds: 30 })
+      }
+    });
+
+    expect(retired.classification).toEqual([
+      { driver: 2, position: null, status: 'dnf' },
+      { driver: 4, position: null, status: 'dsq' }
+    ]);
   });
 
   it('shifts every time to the new start, keeping lap 1 and 2 starts inside the window', () => {
@@ -228,6 +271,15 @@ describe('openingLapExcerpt', () => {
   it('gives the same tower as the full timeline at the same moment', () => {
     towersMatch(sampleTimeline);
     towersMatch(twentyCarRace());
+    // Lap-1 retirements, one of them later disqualified, read their status from the classification
+    towersMatch({
+      ...sampleTimeline,
+      progress: {
+        ...sampleTimeline.progress,
+        2: steady({ speed: 45, seconds: 20 }),
+        4: steady({ speed: 30, seconds: 30 })
+      }
+    });
   });
 
   it('keeps a 20-car, 100 s, 1,100-point excerpt within 32 KB', () => {

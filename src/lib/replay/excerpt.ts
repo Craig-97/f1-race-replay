@@ -1,3 +1,4 @@
+import { TrackShape } from '~/lib/track';
 import { deltaDecode, deltaEncode } from './encode';
 import { ReplayTimeline } from './types';
 
@@ -6,6 +7,8 @@ const LEAD_IN = 3;
 const LAP_TWO_TAIL = 2;
 /* Bounds the payload when lap 1 runs long (a red flag) or no lap 2 start is known */
 const MAX_AFTER_LIGHTS_OUT = 150;
+/* The excerpt keeps every fourth outline point: a 20 m step, about 1 px off at the preview's size */
+const POINT_STRIDE = 4;
 
 type Timed<K extends 'positions' | 'pits' | 'trackStatus'> = ReplayTimeline[K][number];
 
@@ -19,11 +22,24 @@ const clip = (
 };
 
 /*
+ * The outline with every `POINT_STRIDE`th point from the timing line, in whole viewBox units. The
+ * last kept point is still at most a step before the first, as `pointAt` expects.
+ */
+const thinned = (track: TrackShape): TrackShape => ({
+  ...track,
+  step: track.step * POINT_STRIDE,
+  points: track.points
+    .filter((_, index) => Math.floor(index / 2) % POINT_STRIDE === 0)
+    .map(value => Math.round(value))
+});
+
+/*
  * The race's opening lap as a timeline of its own, for the landing page's preview: from 3 s before
  * lights out to 2 s after the leader starts lap 2 (at most 150 s after lights out), in whole
  * seconds. Every time moves to the new `t0`; `chequered` stays after the end, so the tower never
  * switches to the classification. Gaps, stints, sectors, lap times and weather are left out (the
- * preview shows none of them).
+ * preview shows none of them), the outline is thinned (`thinned`), and the classification keeps
+ * only the cars whose series ends inside the window, whose status the tower reads.
  */
 export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
   const from = Math.max(timeline.lightsOut - LEAD_IN, 0);
@@ -41,18 +57,23 @@ export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
   const start = from * 10;
   const end = to * 10;
   const shift = (time: number) => time - start;
+  // A car that retires inside the window keeps its shorter series
+  const progress = Object.fromEntries(
+    Object.entries(timeline.progress).map(([driver, deltas]) => [
+      driver,
+      Array.from(deltaDecode(deltas).subarray(from, to + 1))
+    ])
+  );
+  const endsInside = (driver: number) => (progress[driver]?.length ?? 0) <= duration;
 
   return {
     ...timeline,
     t0: new Date(Date.parse(timeline.t0) + from * 1000).toISOString(),
     duration,
     lightsOut: timeline.lightsOut - from,
+    track: thinned(timeline.track),
     progress: Object.fromEntries(
-      Object.entries(timeline.progress).map(([driver, deltas]) => [
-        driver,
-        // A car that retires inside the window keeps its shorter series
-        deltaEncode(Array.from(deltaDecode(deltas).subarray(from, to + 1)))
-      ])
+      Object.entries(progress).map(([driver, series]) => [driver, deltaEncode(series)])
     ),
     laps: Object.fromEntries(
       Object.entries(timeline.laps).map(([driver, starts]) => [
@@ -84,6 +105,7 @@ export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
         return span ? [[shift(span[0]), shift(span[1]), kind]] : [];
       }
     ),
-    chequered: Math.max(shift(timeline.chequered), duration * 10 + 10)
+    chequered: Math.max(shift(timeline.chequered), duration * 10 + 10),
+    classification: timeline.classification.filter(result => endsInside(result.driver))
   };
 };

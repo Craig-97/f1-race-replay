@@ -9,8 +9,8 @@ export interface LocationPoint {
 export interface TrackShape {
   /* Lap length in metres along the outline */
   length: number;
-  /* Metres between outline points */
-  step: 5;
+  /* Metres between outline points: 5, or 20 in the landing page's excerpt */
+  step: number;
   /*
    * Outline points as [x0, y0, x1, y1, …] in viewBox units, one every `step` metres from the
    * timing line in the direction of travel. The last point is `length % step` (or `step`)
