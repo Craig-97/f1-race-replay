@@ -2,16 +2,23 @@ import 'server-only';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 /*
- * Retries of failures one fill may spend in all, on top of each request's first try. Cancelling at
- * the fill's end already stops an outage after a required request's 4 tries; this bounds one that
- * spreads over many requests. Room for the optional weather and pit stops to fail (3 each) and
- * still leave the required requests some.
+ * Retries of failures one fill's required requests may spend in all, on top of each request's
+ * first try. Cancelling at the fill's end already stops an outage after a required request's 4
+ * tries; this bounds one that spreads over many requests. Optional requests (weather, pit stops)
+ * run `outsideRetryBudget`, so they neither spend it nor go without retries when it's spent.
  */
 const RETRY_BUDGET = 12;
 /*
  * How long a fill's requests may run, from the `measureOpenF1Usage` call, before they're
- * cancelled: under Next's build-time fill timeout (90% of `staticPageGenerationTimeout`, 162 s)
- * when the measured work starts the fill, and under the replay route's 300 s `maxDuration`
+ * cancelled. During `next build`, Next stops a cache fill after 90% of
+ * `staticPageGenerationTimeout` (162 s), and the measured work starts each fill here, so a slow
+ * fill fails with our error rather than Next's. That bounds each fill, not a route: the replay
+ * route's prerender runs a season fill and then a timeline fill, each with its own 150 s. At
+ * request time it also keeps a fill under the 300 s `maxDuration` of the replay route and the
+ * pages. A busy but healthy OpenF1 rarely needs longer (a build is ~14 requests at 30 a minute),
+ * and a single deadline keeps the phase out of the cached code: Next keys durable entries on the
+ * env vars that code reads, so reading `NEXT_PHASE` here would split build-time entries from
+ * request-time ones.
  */
 const DEADLINE_MS = 150_000;
 
@@ -23,9 +30,17 @@ interface Usage {
   rateLimited: number;
   /* Response bodies as decoded text (characters, so about bytes for JSON), not gzipped transfer */
   bytes: number;
-  retriesLeft: number;
   /* Aborts when the fill ends or reaches its deadline */
   signal: AbortSignal;
+}
+
+/*
+ * What the current request runs inside: its fill's usage, and the retry budget it spends from
+ * (null outside it, see `outsideRetryBudget`)
+ */
+interface FillContext {
+  usage: Usage;
+  budget: { left: number } | null;
 }
 
 interface MeasureOptions<T> {
@@ -41,7 +56,16 @@ interface MeasureOptions<T> {
   deadline?: number;
 }
 
-const storage = new AsyncLocalStorage<Usage>();
+const storage = new AsyncLocalStorage<FillContext>();
+
+/*
+ * Every OpenF1 request sent through this copy of the module (each try counts). Next bundles one
+ * copy for the route handlers and one for the pages, so the cron's count includes other route
+ * handlers' requests but not the pages'. The cron reads it before and after a replay to tell one
+ * served from the cache from one that was built.
+ */
+let requestsSent = 0;
+export const openF1RequestCount = () => requestsSent;
 
 /*
  * Runs `work` as one fill with its own OpenF1 usage counter, then logs one `OpenF1 usage` line if
@@ -68,7 +92,6 @@ export const measureOpenF1Usage = async <T>(
     retries: 0,
     rateLimited: 0,
     bytes: 0,
-    retriesLeft: retryBudget,
     signal: controller.signal
   };
   const started = performance.now();
@@ -95,7 +118,7 @@ export const measureOpenF1Usage = async <T>(
   );
   let value: T;
   try {
-    value = await storage.run(usage, work);
+    value = await storage.run({ usage, budget: { left: retryBudget } }, work);
   } catch (error) {
     log('error');
     throw error;
@@ -108,17 +131,33 @@ export const measureOpenF1Usage = async <T>(
 };
 
 /*
+ * Runs `work` inside the current fill, but outside its retry budget: its requests still count on
+ * the fill's usage line and are still cancelled with it, but their retries don't spend the
+ * budget, and an empty budget doesn't stop them (each request keeps the client's own cap). For
+ * requests the fill can do without, so their failures don't starve the required ones and the
+ * required ones' failures don't cost them their retries. Outside a fill it just runs `work`.
+ */
+export const outsideRetryBudget = <T>(work: () => Promise<T>): Promise<T> => {
+  const context = storage.getStore();
+  if (!context) return work();
+  return storage.run({ usage: context.usage, budget: null }, work);
+};
+
+/*
  * The current fill's cancellation signal and retry budget, if a request runs inside one.
- * `takeRetry` spends one retry and says whether there was one to spend.
+ * `takeRetry` spends one retry and says whether there was one to spend (always true outside the
+ * budget).
  */
 export const currentOpenF1Fill = () => {
-  const usage = storage.getStore();
-  if (!usage) return undefined;
+  const context = storage.getStore();
+  if (!context) return undefined;
+  const { usage, budget } = context;
   return {
     signal: usage.signal,
     takeRetry: () => {
-      if (usage.retriesLeft <= 0) return false;
-      usage.retriesLeft--;
+      if (!budget) return true;
+      if (budget.left <= 0) return false;
+      budget.left--;
       return true;
     }
   };
@@ -144,7 +183,8 @@ export const recordOpenF1Attempt = ({
   /* The decoded body's length */
   bytes?: number;
 }) => {
-  const usage = storage.getStore();
+  requestsSent++;
+  const usage = storage.getStore()?.usage;
   if (usage) {
     usage.requests++;
     if (attempt > 0) usage.retries++;

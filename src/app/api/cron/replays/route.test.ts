@@ -37,10 +37,12 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe('GET /api/cron/replays', () => {
-  it('pre-builds finished races newest first on our own origin, within maxDuration', async () => {
+  it('pre-builds finished races newest first, within maxDuration', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const before = Date.now();
     const response = await cron('Bearer a-long-random-secret');
     const after = Date.now();
@@ -49,7 +51,8 @@ describe('GET /api/cron/replays', () => {
     expect(await response.json()).toEqual({ built: [11428], cached: [], skipped: [] });
     const options = vi.mocked(prebuildReplays).mock.calls[0][0];
     expect(options.sessionKeys).toEqual([11428, 11245, 9839]);
-    expect(options.origin).toBe('https://replay.example');
+    // Through the data layer, not our own URL (which Deployment Protection could refuse)
+    expect(options).not.toHaveProperty('origin');
     // 300 s maxDuration less a 10 s margin, from when the run started
     expect(options.deadline).toBeGreaterThanOrEqual(before + 290_000);
     expect(options.deadline).toBeLessThanOrEqual(after + 290_000);
@@ -69,6 +72,27 @@ describe('GET /api/cron/replays', () => {
 
     expect((await cron('Bearer ')).status).toBe(401);
     expect((await cron('Bearer undefined')).status).toBe(401);
+    expect(prebuildReplays).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the season years', () => vi.mocked(getSeasonYears).mockRejectedValue(new Error('503'))],
+    ['a season', () => vi.mocked(getSeason).mockRejectedValue(new Error('503'))]
+  ])('is 503 with a summary when OpenF1 fails on %s', async (_, fail) => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fail();
+
+    const response = await cron('Bearer a-long-random-secret');
+
+    const summary = { built: [], cached: [], skipped: [], stopped: 'seasons' };
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual(summary);
+    expect(log).toHaveBeenCalledWith('Replay pre-build', JSON.stringify(summary));
+    expect(error).toHaveBeenCalledWith(
+      'Replay pre-build failed',
+      expect.objectContaining({ message: '503' })
+    );
     expect(prebuildReplays).not.toHaveBeenCalled();
   });
 });

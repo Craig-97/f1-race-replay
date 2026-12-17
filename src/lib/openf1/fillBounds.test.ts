@@ -2,7 +2,7 @@
 import { createOpenF1Fetch } from './client';
 import { OpenF1Error } from './error';
 import position from './fixtures/position.json';
-import { measureOpenF1Usage } from './usage';
+import { measureOpenF1Usage, outsideRetryBudget } from './usage';
 
 /* How a fill bounds its requests: a shared retry budget, cancelling when it ends, a deadline */
 
@@ -17,6 +17,14 @@ const usageLines = (spy: ReturnType<typeof vi.spyOn>) =>
   (spy.mock.calls as unknown[][])
     .filter(call => call[0] === 'OpenF1 usage')
     .map(call => JSON.parse(call[1] as string) as Record<string, unknown>);
+
+// The app's throttle, held on globalThis: a test that replaces it puts it back
+const holder = globalThis as { openf1Schedule?: unknown };
+const appSchedule = holder.openf1Schedule;
+const restoreSchedule = () => {
+  if (appSchedule === undefined) delete holder.openf1Schedule;
+  else holder.openf1Schedule = appSchedule;
+};
 
 const fill = <T>(
   work: () => Promise<T>,
@@ -34,6 +42,7 @@ describe('a fill’s request bounds', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    restoreSchedule();
   });
 
   describe('retry budget', () => {
@@ -254,6 +263,7 @@ describe('a fill’s request bounds', () => {
     });
 
     it('sends nothing a fill asks for after its deadline', async () => {
+      // 150 s, before the first request's last 429 would end it at 180 s
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       const fetchMock = vi.fn<typeof fetch>(async () =>
         json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
@@ -277,7 +287,7 @@ describe('a fill’s request bounds', () => {
 
     it('drops a failed fill’s queued requests from the app’s shared throttle, not another’s', async () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-      delete (globalThis as { openf1Schedule?: unknown }).openf1Schedule;
+      delete holder.openf1Schedule;
       vi.resetModules();
       const sent: number[] = [];
       const fetchMock = vi.fn<typeof fetch>(async input => {
@@ -321,21 +331,195 @@ describe('a fill’s request bounds', () => {
 
   it('cancels its requests at the deadline', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
-    // Every answer says wait a minute: without the deadline this would take minutes
+    // Every answer says wait a minute: without the deadline this would go on for good
     const fetchMock = vi.fn<typeof fetch>(async () =>
       json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
     );
     const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+    let settled = false;
 
-    const outcome = fill(() => openf1Fetch('position', { session_key: 1 })).catch(e => e);
-    await vi.advanceTimersByTimeAsync(150_000);
+    // Asks again whenever a request gives up, until it's cancelled
+    const outcome = fill(async () => {
+      for (let key = 1; ; key++) {
+        await openf1Fetch('position', { session_key: key }).catch((error: Error) => {
+          if (/cancelled/.test(error.message)) throw error;
+        });
+      }
+    })
+      .catch(e => e)
+      .finally(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(149_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     const error = await outcome;
 
     expect(error).toBeInstanceOf(OpenF1Error);
     expect(error.message).toMatch(/cancelled/);
     expect(error.cause.message).toMatch(/150 s deadline/);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const sent = fetchMock.mock.calls.length;
     await vi.advanceTimersByTimeAsync(300_000);
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(sent);
+  });
+
+  describe.each([['phase-production-build'], ['phase-production-server'], [undefined]])(
+    'with NEXT_PHASE %s',
+    phase => {
+      afterEach(() => vi.unstubAllEnvs());
+
+      it('cancels a fill at 150 s, building or serving', async () => {
+        vi.stubEnv('NEXT_PHASE', phase);
+        vi.resetModules();
+        const usage = await import('./usage');
+        const client = await import('./client');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+        const fetchMock = vi.fn<typeof fetch>(async () =>
+          json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
+        );
+        const openf1Fetch = client.createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+        let settled = false;
+
+        const outcome = usage
+          .measureOpenF1Usage(
+            async () => {
+              for (let key = 1; ; key++) {
+                await openf1Fetch('position', { session_key: key }).catch((error: Error) => {
+                  if (/cancelled/.test(error.message)) throw error;
+                });
+              }
+            },
+            { scope: 'timeline', key: 1 }
+          )
+          .catch((e: Error) => e)
+          .finally(() => (settled = true));
+        await vi.advanceTimersByTimeAsync(149_999);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(((await outcome) as Error & { cause: Error }).cause.message).toMatch(
+          /150 s deadline/
+        );
+      });
+    }
+  );
+
+  it('takes an explicit deadline over the default', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
+    );
+    const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+
+    const outcome = fill(() => openf1Fetch('position', { session_key: 1 }), {
+      deadline: 10_000
+    }).catch(e => e);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect((await outcome).cause.message).toMatch(/10 s deadline/);
+  });
+
+  describe('outside the retry budget', () => {
+    it('retries an optional request with the budget spent, and leaves the budget alone', async () => {
+      const fetchMock = vi.fn<typeof fetch>(async input =>
+        String(input).includes('session_key=9') ? unavailable() : json(position)
+      );
+      fetchMock.mockResolvedValueOnce(unavailable());
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
+
+      const rows = await fill(
+        async () => {
+          // A required 503 spends the one retry there is
+          await openf1Fetch('position', { session_key: 1 });
+          // An optional request still gets the client's 3 retries
+          await outsideRetryBudget(() => openf1Fetch('weather', { session_key: 9 })).catch(
+            () => undefined
+          );
+          return openf1Fetch('position', { session_key: 2 });
+        },
+        { retryBudget: 1 }
+      );
+
+      expect(rows).toHaveLength(3);
+      const weather = fetchMock.mock.calls.filter(([url]) => String(url).includes('weather'));
+      expect(weather).toHaveLength(4);
+      // Its requests and retries still count on the fill's line
+      expect(usageLines(log)).toEqual([
+        expect.objectContaining({ outcome: 'ok', requests: 7, retries: 4 })
+      ]);
+    });
+
+    it('doesn’t spend the budget the required requests need', async () => {
+      const fetchMock = vi.fn<typeof fetch>(async input =>
+        String(input).includes('weather') ? unavailable() : json(position)
+      );
+      fetchMock.mockResolvedValueOnce(unavailable());
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
+
+      const rows = await fill(
+        async () => {
+          await outsideRetryBudget(() => openf1Fetch('weather', { session_key: 1 })).catch(
+            () => undefined
+          );
+          return openf1Fetch('position', { session_key: 1 });
+        },
+        { retryBudget: 0 }
+      );
+
+      // The first call answered 503 for weather; the position request then succeeds first time
+      expect(rows).toHaveLength(3);
+    });
+
+    it('is still cancelled when the fill ends', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      const fetchMock = vi.fn<typeof fetch>(async input =>
+        String(input).includes('session_key=1')
+          ? json({}, { status: 400 })
+          : json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
+      );
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+      let optional: Promise<unknown> | undefined;
+
+      const failing = fill(async () => {
+        optional = outsideRetryBudget(() => openf1Fetch('weather', { session_key: 2 }));
+        await vi.advanceTimersByTimeAsync(1_000);
+        return openf1Fetch('position', { session_key: 1 });
+      });
+      await expect(failing).rejects.toMatchObject({ status: 400 });
+
+      await expect(optional).rejects.toThrow(/cancelled/);
+      await vi.advanceTimersByTimeAsync(300_000);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('just runs the work outside a fill', async () => {
+      const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
+
+      await expect(
+        outsideRetryBudget(() => openf1Fetch('weather', { session_key: 1 }))
+      ).rejects.toMatchObject({ status: 503 });
+      expect(fetchMock).toHaveBeenCalledTimes(4);
+      expect(usageLines(log)).toEqual([]);
+    });
+
+    it('belongs to the nearest fill when fills nest', async () => {
+      const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
+
+      await fill(
+        () =>
+          measureOpenF1Usage(
+            () =>
+              outsideRetryBudget(() =>
+                outsideRetryBudget(() => openf1Fetch('weather', { session_key: 1 }))
+              ).catch(() => undefined),
+            { scope: 'season', key: 2025, retryBudget: 0 }
+          ),
+        { retryBudget: 0 }
+      );
+
+      expect(
+        usageLines(log).map(({ scope, requests, retries }) => ({ scope, requests, retries }))
+      ).toEqual([{ scope: 'season', requests: 4, retries: 3 }]);
+    });
   });
 });

@@ -1,9 +1,13 @@
 // @vitest-environment node
+import { getReplayTimeline, ReplayResult } from '~/lib/data';
+import { openF1RequestCount } from '~/lib/openf1';
+import { ReplayTimeline } from '~/lib/replay';
 import { prebuildReplays } from './prebuildReplays';
 
-const origin = 'https://replay.example';
+vi.mock('~/lib/data', () => ({ getReplayTimeline: vi.fn() }));
+vi.mock('~/lib/openf1', () => ({ openF1RequestCount: vi.fn() }));
 
-/* A fake clock that sleeping and each request move on */
+/* A fake clock that sleeping and each replay move on */
 const clock = () => {
   let time = 0;
   return {
@@ -17,52 +21,65 @@ const clock = () => {
   };
 };
 
-/* Answers per session key: status, whether a cache served it, and how long it took */
-const server = (
-  answers: Record<number, { status?: number; cache?: string; ms?: number }>,
+type Reason = Exclude<ReplayResult, { ok: true }>['reason'];
+
+const built: ReplayResult = { ok: true, timeline: {} as ReplayTimeline, partial: false };
+
+/*
+ * Answers per session key: why there's no replay (none: there is one), how many OpenF1 requests
+ * it sent (none: served from the cache), how long it took, and when its cache entry goes stale.
+ * A race not listed is a cold build: 14 requests in 20 s.
+ */
+const replays = (
+  answers: Record<number, { reason?: Reason; requests?: number; ms?: number; staleAt?: number }>,
   advance: (ms: number) => void
 ) =>
-  vi.fn<typeof fetch>(async input => {
-    const key = Number(String(input).split('/').at(-1));
-    const { status = 200, cache, ms = 20_000 } = answers[key] ?? {};
-    advance(cache ? 50 : ms);
-    return new Response('{}', { status, headers: cache ? { 'x-vercel-cache': cache } : {} });
+  vi.fn(async (sessionKey: number) => {
+    const {
+      reason,
+      requests = 14,
+      ms = requests > 0 ? 20_000 : 50,
+      staleAt
+    } = answers[sessionKey] ?? {};
+    advance(ms);
+    const result = (
+      reason ? { ok: false, reason, staleAt } : { ...built, staleAt }
+    ) as ReplayResult;
+    return { result, requests };
   });
 
+const cached = { requests: 0 };
+
 describe('prebuildReplays', () => {
-  it('requests each race in turn, newest first, sorting the answers', async () => {
+  it('builds each race in turn, newest first, sorting the answers', async () => {
     const { now, sleep, advance } = clock();
-    const fetchMock = server(
-      { 3: { cache: 'HIT' }, 4: { status: 409 }, 5: { status: 404, cache: 'HIT' } },
+    const replay = replays(
+      {
+        3: cached,
+        4: { reason: 'unavailable' },
+        5: { reason: 'not-found', requests: 0 },
+        6: { reason: 'not-finished', requests: 0 }
+      },
       advance
     );
     const summary = await prebuildReplays({
-      sessionKeys: [1, 3, 4, 5],
-      origin,
+      sessionKeys: [1, 3, 4, 5, 6],
       deadline: 290_000,
-      fetch: fetchMock,
+      replay,
       now,
       sleep
     });
 
-    expect(summary).toEqual({ built: [1], cached: [3], skipped: [4, 5] });
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      `${origin}/api/replays/1`,
-      `${origin}/api/replays/3`,
-      `${origin}/api/replays/4`,
-      `${origin}/api/replays/5`
-    ]);
-    expect(fetchMock.mock.calls[0][1]).toMatchObject({ cache: 'no-store' });
+    expect(summary).toEqual({ built: [1], cached: [3], skipped: [4, 5, 6] });
+    expect(replay.mock.calls.map(([key]) => key)).toEqual([1, 3, 4, 5, 6]);
   });
 
-  it('waits 40 s before the first request and between cold builds, not after cached ones', async () => {
+  it('waits 40 s before the first replay and between cold builds, not after cached ones', async () => {
     const { now, sleep, advance } = clock();
-    const fetchMock = server({ 2: { cache: 'HIT' } }, advance);
     await prebuildReplays({
       sessionKeys: [1, 2, 3],
-      origin,
       deadline: 290_000,
-      fetch: fetchMock,
+      replay: replays({ 2: cached }, advance),
       now,
       sleep
     });
@@ -72,21 +89,86 @@ describe('prebuildReplays', () => {
     expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 20_000]);
   });
 
-  it('waits after a stale answer too: it rebuilds in the background', async () => {
+  it('waits after a race found unbuildable only if that asked OpenF1', async () => {
     const { now, sleep, advance } = clock();
-    const fetchMock = server({ 1: { cache: 'STALE' } }, advance);
-    const summary = await prebuildReplays({
-      sessionKeys: [1, 2],
-      origin,
-      deadline: 290_000,
-      fetch: fetchMock,
+    await prebuildReplays({
+      sessionKeys: [1, 2, 3],
+      deadline: 1_000_000,
+      replay: replays(
+        {
+          // Kept from an earlier check: no request, no wait
+          1: { reason: 'unavailable', requests: 0 },
+          // Checked now, in 5 s: the next waits the other 35 s
+          2: { reason: 'unavailable', ms: 5_000 }
+        },
+        advance
+      ),
       now,
       sleep
     });
 
-    // Race 1 answered in 50 ms, so race 2 waits out the rest of the 40 s
-    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950]);
-    expect(summary).toEqual({ built: [1, 2], cached: [], skipped: [] });
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 35_000]);
+  });
+
+  describe('a cached entry served stale', () => {
+    // Read at 40 s on the fake clock: one stale since 10 s, one fresh for another day
+    const stale = { requests: 0, staleAt: 10_000 };
+    const fresh = { requests: 0, staleAt: 40_000 + 86_400_000 };
+
+    it('counts as built and waits the gap: it rebuilds in the background', async () => {
+      const { now, sleep, advance } = clock();
+      const summary = await prebuildReplays({
+        sessionKeys: [1, 2, 3],
+        deadline: 1_000_000,
+        replay: replays({ 1: stale, 2: fresh, 3: fresh }, advance),
+        now,
+        sleep
+      });
+
+      expect(summary).toEqual({ built: [1], cached: [2, 3], skipped: [] });
+      // Race 1 answered in 50 ms, so race 2 waits out the rest of the 40 s; race 3 doesn't
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950]);
+    });
+
+    it('spaces several stale races out instead of starting their rebuilds at once', async () => {
+      const { now, sleep, advance } = clock();
+      await prebuildReplays({
+        sessionKeys: [1, 2, 3],
+        deadline: 1_000_000,
+        replay: replays({ 1: stale, 2: stale, 3: stale }, advance),
+        now,
+        sleep
+      });
+
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950, 39_950]);
+    });
+
+    it('waits after a stale unavailable answer too, still skipping it', async () => {
+      const { now, sleep, advance } = clock();
+      const summary = await prebuildReplays({
+        sessionKeys: [1, 2],
+        deadline: 1_000_000,
+        replay: replays({ 1: { ...stale, reason: 'unavailable' }, 2: fresh }, advance),
+        now,
+        sleep
+      });
+
+      expect(summary).toEqual({ built: [], cached: [2], skipped: [1] });
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950]);
+    });
+
+    it('counts an entry going stale at the moment it is read as stale', async () => {
+      const { now, sleep, advance } = clock();
+      const summary = await prebuildReplays({
+        sessionKeys: [1],
+        deadline: 1_000_000,
+        replay: replays({ 1: { requests: 0, staleAt: 40_000 } }, advance),
+        now,
+        sleep
+      });
+
+      expect(summary.built).toEqual([1]);
+    });
   });
 
   it('stops before the deadline, leaving time for a slow build', async () => {
@@ -94,9 +176,8 @@ describe('prebuildReplays', () => {
     const keys = Array.from({ length: 20 }, (_, index) => 100 + index);
     const summary = await prebuildReplays({
       sessionKeys: keys,
-      origin,
       deadline: 290_000,
-      fetch: server({}, advance),
+      replay: replays({}, advance),
       now,
       sleep
     });
@@ -110,9 +191,8 @@ describe('prebuildReplays', () => {
     const { now, sleep, advance } = clock();
     const summary = await prebuildReplays({
       sessionKeys: [1, 2, 3],
-      origin,
       deadline: 290_000,
-      fetch: server({ 2: { status: 503 } }, advance),
+      replay: replays({ 2: { reason: 'failed' } }, advance),
       now,
       sleep
     });
@@ -122,15 +202,14 @@ describe('prebuildReplays', () => {
 
   it('stops after 3 failures in a row, which looks like an outage', async () => {
     const { now, sleep, advance } = clock();
-    const fetchMock = server(
-      { 2: { status: 503 }, 3: { status: 500 }, 4: { status: 503 } },
+    const replay = replays(
+      { 2: { reason: 'failed' }, 3: { reason: 'failed' }, 4: { reason: 'failed' } },
       advance
     );
     const summary = await prebuildReplays({
       sessionKeys: [1, 2, 3, 4, 5],
-      origin,
       deadline: 290_000,
-      fetch: fetchMock,
+      replay,
       now,
       sleep
     });
@@ -142,24 +221,27 @@ describe('prebuildReplays', () => {
       failed: [2, 3, 4],
       stopped: 'failure'
     });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(replay).toHaveBeenCalledTimes(4);
   });
 
-  it('counts only failures in a row: a success or a 409 between them starts again', async () => {
+  it('counts only failures in a row: a success or a skip between them starts again', async () => {
     const { now, sleep, advance } = clock();
+    const failed = { reason: 'failed' as const };
     const summary = await prebuildReplays({
-      sessionKeys: [1, 2, 3, 4, 5, 6, 7, 8],
-      origin,
-      deadline: 1_000_000,
-      fetch: server(
+      sessionKeys: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      deadline: 10_000_000,
+      replay: replays(
         {
-          1: { status: 503 },
-          2: { status: 503 },
-          3: { status: 409 },
-          4: { status: 503 },
-          5: { status: 503 },
-          7: { status: 503 },
-          8: { status: 503 }
+          1: failed,
+          2: failed,
+          3: { reason: 'unavailable' },
+          4: failed,
+          5: failed,
+          7: failed,
+          8: failed,
+          9: cached,
+          10: failed,
+          11: failed
         },
         advance
       ),
@@ -169,66 +251,18 @@ describe('prebuildReplays', () => {
 
     expect(summary).toEqual({
       built: [6],
-      cached: [],
+      cached: [9],
       skipped: [3],
-      failed: [1, 2, 4, 5, 7, 8]
+      failed: [1, 2, 4, 5, 7, 8, 10, 11]
     });
-  });
-
-  it('starts the count again after a cached answer or a 404', async () => {
-    const { now, sleep, advance } = clock();
-    const fetchMock = server(
-      {
-        1: { status: 503 },
-        2: { status: 503 },
-        3: { cache: 'HIT' },
-        4: { status: 503 },
-        5: { status: 503 },
-        6: { status: 404 },
-        7: { status: 503 },
-        8: { status: 503 }
-      },
-      advance
-    );
-    const summary = await prebuildReplays({
-      sessionKeys: [1, 2, 3, 4, 5, 6, 7, 8, 9],
-      origin,
-      deadline: 1_000_000,
-      fetch: fetchMock,
-      now,
-      sleep
-    });
-
-    expect(summary).toEqual({
-      built: [9],
-      cached: [3],
-      skipped: [6],
-      failed: [1, 2, 4, 5, 7, 8]
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(9);
-  });
-
-  it('treats any other error status as a failure, and ends without stopping on 2 at the end', async () => {
-    const { now, sleep, advance } = clock();
-    const summary = await prebuildReplays({
-      sessionKeys: [1, 2, 3],
-      origin,
-      deadline: 1_000_000,
-      fetch: server({ 2: { status: 429 }, 3: { status: 502 } }, advance),
-      now,
-      sleep
-    });
-
-    expect(summary).toEqual({ built: [1], cached: [], skipped: [], failed: [2, 3] });
   });
 
   it('still waits the gap after a failed race: it may have spent OpenF1 requests', async () => {
     const { now, sleep, advance } = clock();
     await prebuildReplays({
       sessionKeys: [1, 2],
-      origin,
       deadline: 1_000_000,
-      fetch: server({ 1: { status: 503, ms: 5_000 } }, advance),
+      replay: replays({ 1: { reason: 'failed', ms: 5_000 } }, advance),
       now,
       sleep
     });
@@ -240,9 +274,8 @@ describe('prebuildReplays', () => {
     const { now, sleep, advance } = clock();
     const summary = await prebuildReplays({
       sessionKeys: [1, 2, 3, 4, 5, 6, 7],
-      origin,
       deadline: 290_000,
-      fetch: server({ 2: { status: 503 }, 4: { status: 503 } }, advance),
+      replay: replays({ 2: { reason: 'failed' }, 4: { reason: 'failed' } }, advance),
       now,
       sleep
     });
@@ -256,43 +289,143 @@ describe('prebuildReplays', () => {
     });
   });
 
-  it('lists earlier failures too when a request then fails to complete', async () => {
-    const { now, sleep, advance } = clock();
-    const answers = server({ 1: { status: 503 } }, advance);
-    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
-      if (String(input).endsWith('/2')) throw new TypeError('fetch failed');
-      return answers(input, init);
-    });
-    const summary = await prebuildReplays({
-      sessionKeys: [1, 2, 3],
-      origin,
-      deadline: 1_000_000,
-      fetch: fetchMock,
-      now,
-      sleep
+  describe('a replay still running at the deadline', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('fails and stops the run, listing earlier failures too', async () => {
+      vi.useFakeTimers();
+      const { now, sleep, advance } = clock();
+      const answer = replays({ 1: { reason: 'failed' } }, advance);
+      // Race 2 never settles
+      const replay = vi.fn((sessionKey: number) =>
+        sessionKey === 2 ? new Promise<never>(() => undefined) : answer(sessionKey)
+      );
+
+      const run = prebuildReplays({
+        sessionKeys: [1, 2, 3],
+        deadline: 290_000,
+        replay,
+        now,
+        sleep
+      });
+      // Race 1 runs from 40 to 60 s; race 2 starts 40 s after it, at 80 s, with 210 s left
+      await vi.advanceTimersByTimeAsync(209_999);
+      let done = false;
+      void run.then(() => (done = true));
+      await Promise.resolve();
+      expect(done).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(await run).toEqual({
+        built: [],
+        cached: [],
+        skipped: [],
+        failed: [1, 2],
+        stopped: 'failure'
+      });
+      expect(replay).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
-    expect(summary).toEqual({
-      built: [],
-      cached: [],
-      skipped: [],
-      failed: [1, 2],
-      stopped: 'failure'
+    it('leaves no timer behind once a replay settles in time', async () => {
+      vi.useFakeTimers();
+      const { now, sleep, advance } = clock();
+
+      await prebuildReplays({
+        sessionKeys: [1],
+        deadline: 290_000,
+        replay: replays({}, advance),
+        now,
+        sleep
+      });
+
+      expect(vi.getTimerCount()).toBe(0);
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('stops at once when a request fails to complete', async () => {
-    const { now, sleep } = clock();
-    const offline = await prebuildReplays({
-      sessionKeys: [1, 2],
-      origin,
-      deadline: 290_000,
-      fetch: vi.fn<typeof fetch>().mockRejectedValue(new TypeError('fetch failed')),
-      now,
-      sleep
+  describe('through the data layer', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    /* The process has sent `before` OpenF1 requests, then `after` once the replay is back */
+    const requests = (before: number, after: number) =>
+      vi.mocked(openF1RequestCount).mockReturnValueOnce(before).mockReturnValueOnce(after);
+
+    it('counts a replay that sent OpenF1 requests as built', async () => {
+      const { now, sleep } = clock();
+      vi.mocked(getReplayTimeline).mockResolvedValue(built);
+      requests(100, 114);
+
+      const summary = await prebuildReplays({ sessionKeys: [1], deadline: 290_000, now, sleep });
+
+      expect(getReplayTimeline).toHaveBeenCalledExactlyOnceWith(1);
+      expect(summary).toEqual({ built: [1], cached: [], skipped: [] });
     });
 
-    expect(offline).toMatchObject({ failed: [1], stopped: 'failure' });
+    it('counts a stale one that sent none before answering as built', async () => {
+      const { now, sleep } = clock();
+      // Read at 40 s on the fake clock, stale since 1 s
+      vi.mocked(getReplayTimeline).mockResolvedValue({ ...built, staleAt: 1_000 });
+      requests(100, 100);
+      requests(100, 100);
+
+      const summary = await prebuildReplays({ sessionKeys: [1, 2], deadline: 290_000, now, sleep });
+
+      expect(summary).toEqual({ built: [1, 2], cached: [], skipped: [] });
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 40_000]);
+    });
+
+    it('counts one that sent none as cached, without waiting after it', async () => {
+      const { now, sleep } = clock();
+      vi.mocked(getReplayTimeline).mockResolvedValue(built);
+      requests(100, 100);
+      requests(100, 100);
+
+      const summary = await prebuildReplays({ sessionKeys: [1, 2], deadline: 290_000, now, sleep });
+
+      expect(summary).toEqual({ built: [], cached: [1, 2], skipped: [] });
+      // Only the first wait, for the season lookup
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000]);
+    });
+
+    it('sends no HTTP request of its own, to our origin or anywhere', async () => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        const { now, sleep } = clock();
+        vi.mocked(getReplayTimeline).mockResolvedValue(built);
+        vi.mocked(openF1RequestCount).mockReturnValue(0);
+
+        await prebuildReplays({ sessionKeys: [1, 2, 3], deadline: 290_000, now, sleep });
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(vi.mocked(getReplayTimeline).mock.calls).toEqual([[1], [2], [3]]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('does nothing for an empty list of races', async () => {
+      const { now, sleep } = clock();
+
+      const summary = await prebuildReplays({ sessionKeys: [], deadline: 290_000, now, sleep });
+
+      expect(summary).toEqual({ built: [], cached: [], skipped: [] });
+      expect(getReplayTimeline).not.toHaveBeenCalled();
+      expect(sleep).not.toHaveBeenCalled();
+    });
+
+    it('sorts the reasons a replay isn’t there', async () => {
+      const { now, sleep } = clock();
+      const answers: Record<number, ReplayResult> = {
+        1: { ok: false, reason: 'unavailable' },
+        2: { ok: false, reason: 'failed' }
+      };
+      vi.mocked(getReplayTimeline).mockImplementation(async key => answers[key]);
+      vi.mocked(openF1RequestCount).mockReturnValue(0);
+
+      const summary = await prebuildReplays({ sessionKeys: [1, 2], deadline: 290_000, now, sleep });
+
+      expect(summary).toEqual({ built: [], cached: [], skipped: [1], failed: [2] });
+    });
   });
 });

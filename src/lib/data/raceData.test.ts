@@ -69,7 +69,7 @@ describe.each(getters)('$scope', ({ get, request, scope }) => {
     }
   });
 
-  it('passes a failure through, caching nothing of its own', async () => {
+  it('passes a failure through as a rejection', async () => {
     vi.mocked(request).mockRejectedValueOnce(new Error('OpenF1 responded 503'));
 
     await expect(get({ sessionKey: 9839, final: true })).rejects.toThrow('503');

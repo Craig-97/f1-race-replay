@@ -2,13 +2,15 @@ import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import { MissingDataError } from '~/lib/errors';
 import {
+  currentOpenF1Fill,
   getIntervals,
   getPitStops,
   getPositions,
   getRaceControl,
   getWeather,
   Lap,
-  LocationSample
+  LocationSample,
+  outsideRetryBudget
 } from '~/lib/openf1';
 import {
   buildReplayTimeline,
@@ -45,17 +47,21 @@ const bestLaps = (laps: Lap[]) => {
 
 /*
  * An optional request: null when it fails (OpenF1 503, rate limit, a changed schema), so the
- * replay can be built without it. The error is logged: a permanent one keeps every replay
- * short-lived. An empty list is a real answer, not a failure.
+ * replay can be built without it. It runs outside the fill's retry budget, so the required
+ * requests' failures don't cost it its retries, nor its failures theirs. The error is logged: a
+ * permanent one keeps every replay short-lived. Not when the fill had already ended (a required
+ * request failed, or the deadline passed) and cancelled it: the build has failed, and says why.
+ * An empty list is a real answer, not a failure.
  */
 const optional = async <T>(
-  request: Promise<T>,
+  request: () => Promise<T>,
   { sessionKey, name }: { sessionKey: number; name: OptionalData }
 ): Promise<T | null> => {
   try {
-    return await request;
+    return await outsideRetryBudget(request);
   } catch (error) {
     unstable_rethrow(error);
+    if (currentOpenF1Fill()?.signal.aborted) return null;
     console.warn(`Replay ${sessionKey}: ${name} left out of the build`, error);
     return null;
   }
@@ -140,10 +146,10 @@ export const assembleTimeline = async ({
       getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
       getRaceStints(shared).catch(fresh('stints')),
-      optional(getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
+      optional(() => getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
       getRaceControl({ sessionKey }),
       getRaceResultRows(shared).catch(fresh('results')),
-      optional(getWeather({ sessionKey }), { sessionKey, name: 'weather' })
+      optional(() => getWeather({ sessionKey }), { sessionKey, name: 'weather' })
     ]);
   const pits = pitStops ?? [];
   const weather = weatherRows ?? [];

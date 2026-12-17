@@ -2,7 +2,7 @@
 import { createOpenF1Fetch } from './client';
 import { OpenF1Error } from './error';
 import position from './fixtures/position.json';
-import { measureOpenF1Usage } from './usage';
+import { measureOpenF1Usage, openF1RequestCount } from './usage';
 
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, ...init });
@@ -242,5 +242,29 @@ describe('measureOpenF1Usage', () => {
     expect(rateLimitWarnings(warn)).toEqual([
       { scope: 'timeline', key: 7, endpoint: 'position', attempt: 1, retryAfter: null }
     ]);
+  });
+
+  it('counts every try the process sends, inside a fill or not', async () => {
+    const { openf1Fetch } = setup(rateLimited('1'), json(position), json(position));
+    const before = openF1RequestCount();
+
+    await measureOpenF1Usage(() => openf1Fetch('position', { session_key: 1 }), {
+      scope: 'timeline',
+      key: 1
+    });
+    expect(openF1RequestCount()).toBe(before + 2);
+
+    await openf1Fetch('position', { session_key: 2 });
+    expect(openF1RequestCount()).toBe(before + 3);
+  });
+
+  it('doesn’t count an empty-list call, which sends nothing', async () => {
+    const { openf1Fetch, fetchMock } = setup();
+    const before = openF1RequestCount();
+
+    await expect(openf1Fetch('position', { driver_number: [] })).resolves.toEqual([]);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(openF1RequestCount()).toBe(before);
   });
 });

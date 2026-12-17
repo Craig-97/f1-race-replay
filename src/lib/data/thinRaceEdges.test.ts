@@ -215,7 +215,10 @@ describe('a race whose laps have start times but no durations, with position dat
   it('answers 409 unavailable for no timed laps, without asking OpenF1 for location', async () => {
     openf1({ rows: { laps: laps.map(lap => ({ ...lap, duration: null })) } });
 
-    expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await getReplayTimeline(SESSION_KEY)).toMatchObject({
+      ok: false,
+      reason: 'unavailable'
+    });
     expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint)).not.toContain(
       'location'
@@ -236,7 +239,10 @@ describe('a race with stale location (samples repeated)', () => {
     });
     openf1({ samples: stale });
 
-    expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await getReplayTimeline(SESSION_KEY)).toMatchObject({
+      ok: false,
+      reason: 'unavailable'
+    });
     expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(console.error).not.toHaveBeenCalled();
   });

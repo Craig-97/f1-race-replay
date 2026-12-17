@@ -21,10 +21,15 @@ import {
  * a copy from before can't end up in a caller's entry kept for good. Final entries are kept for
  * `days`, not for good: an empty or incomplete answer (no laps, a missing tyre) must not be pinned,
  * so a caller that rechecks it (fastest laps without timed laps, a result without P1, an
- * unavailable replay) sees OpenF1's fixes after about a day. Others are kept for 5 minutes
- * (expiring within the hour), so a settling race that is rechecked every few minutes sees fresh
- * data. Kept in the shared remote cache, like the entries that read them. Callers inside a cached
- * function wrap failures with `rethrowFresh`.
+ * unavailable replay, which is rechecked weekly) sees OpenF1's fixes within a day of its next
+ * check. Others are kept for 5 minutes (expiring within the hour), so a settling race that is
+ * rechecked every few minutes sees fresh data. Kept in the shared remote cache, like the entries
+ * that read them. Callers inside a cached function wrap failures with `rethrowFresh`.
+ *
+ * Each getter is its own measured fill, with its own retry budget and deadline, so when the
+ * timeline's fill fails during an OpenF1 outage they aren't cancelled with it: a cold replay can
+ * send up to 4 requests and 12 retries more than one fill would. Accepted: it's bounded, and each
+ * getter's answer is shared with the race result and fastest laps, which would fetch it anyway.
  */
 interface RaceDataOptions {
   sessionKey: number;
