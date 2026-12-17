@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server';
 import { act, render } from '@testing-library/react';
 import { motionValue } from 'motion/react';
 import { CircuitOutline } from './CircuitOutline';
@@ -20,6 +21,58 @@ describe('CircuitOutline', () => {
 
     expect(container.firstElementChild?.tagName).toBe('svg');
     expect(transitions.size).toBe(0);
+  });
+
+  it('writes its path once and draws the bed, line and hover tint from it', () => {
+    const { container } = render(
+      <CircuitOutline outline={squareOutline} teamColour="#3671C6" tint="hover" />
+    );
+    const paths = container.querySelectorAll('path');
+    const uses = [...container.querySelectorAll('use')];
+
+    expect(paths).toHaveLength(1);
+    expect(paths[0].parentElement?.tagName).toBe('defs');
+    expect(paths[0].getAttribute('d')).toBe(squareOutline.path);
+    expect(paths[0].getAttribute('pathLength')).toBe('1');
+    expect(uses).toHaveLength(3);
+    expect(uses.map(use => use.getAttribute('href'))).toEqual(Array(3).fill(`#${paths[0].id}`));
+  });
+
+  it('gives each outline its own path id, so two on a page never clash', () => {
+    const { container } = render(
+      <>
+        <CircuitOutline outline={squareOutline} />
+        <CircuitOutline outline={squareOutline} />
+      </>
+    );
+    const [first, second] = container.querySelectorAll('svg');
+
+    expect(first.querySelector('path')!.id).not.toBe(second.querySelector('path')!.id);
+    expect(second.querySelector('use')!.getAttribute('href')).toBe(
+      `#${second.querySelector('path')!.id}`
+    );
+  });
+
+  it('draws the line through its use: Motion’s dashes on the use, measured along the path', () => {
+    const { container } = render(
+      <CircuitOutline outline={squareOutline} progress={motionValue(0.5)} />
+    );
+    const line = container.querySelectorAll('use')[1];
+
+    expect(line.getAttribute('stroke-dasharray')).toBe('0.5 1');
+  });
+
+  it('leaves the lapping dot’s path out of the server HTML, and sets it once hydrated', () => {
+    const outline = <CircuitOutline outline={squareOutline} teamColour="#3671C6" tint="hover" />;
+    const html = renderToString(outline);
+
+    expect(html.split(squareOutline.path)).toHaveLength(2);
+    expect(html).not.toContain('offset-path');
+
+    const { container } = render(outline);
+    const dot = container.querySelector<SVGGElement>('g')!;
+    // jsdom spaces the path out as it parses it
+    expect(dot.style.offsetPath).toMatch(/^path\("M ?100 400/);
   });
 
   it('only morphs for a card navigation, in a box of the circuit’s own shape', () => {
