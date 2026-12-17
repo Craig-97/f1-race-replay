@@ -189,6 +189,7 @@ describe('openf1Fetch', () => {
 
   it('allows exactly 1% bad rows and fails at one more', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    onTestFinished(() => warn.mockRestore());
     const bad = { ...location[0], date: 'yesterday' };
     const rows = Array.from({ length: 300 }, () => location[0]);
     const { openf1Fetch } = setup(
@@ -197,10 +198,10 @@ describe('openf1Fetch', () => {
     );
 
     await expect(openf1Fetch('location', { session_key: 9839 })).resolves.toHaveLength(297);
+    expect(warn).toHaveBeenCalledOnce();
     await expect(openf1Fetch('location', { session_key: 9839 })).rejects.toThrow(
       /4 of 300 rows bad/
     );
-    warn.mockRestore();
   });
 
   it('still throws when a tolerant feed is not a list', async () => {
@@ -209,6 +210,72 @@ describe('openf1Fetch', () => {
     await expect(openf1Fetch('location', { session_key: 9839 })).rejects.toThrow(
       /Unexpected OpenF1 location data/
     );
+  });
+
+  describe('tolerant feed edge cases', () => {
+    const bad = { ...location[0], date: 'yesterday' };
+    const good = (count: number) => Array.from({ length: count }, () => location[0]);
+    let warn: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => warn.mockRestore());
+
+    it('returns no rows and no warning for an empty response', async () => {
+      const { openf1Fetch } = setup(json([]));
+
+      await expect(openf1Fetch('location', { session_key: 9839 })).resolves.toEqual([]);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('throws when both rows of a two-row response are bad', async () => {
+      const { openf1Fetch } = setup(json([bad, bad]));
+
+      await expect(openf1Fetch('pit', { session_key: 9839 })).rejects.toThrow(
+        /Unexpected OpenF1 pit data: 2 of 2 rows bad/
+      );
+    });
+
+    it('rounds the allowance down: 2 bad of 199 fails', async () => {
+      const { openf1Fetch } = setup(json([...good(197), bad, bad]));
+
+      await expect(openf1Fetch('location', { session_key: 9839 })).rejects.toThrow(
+        /2 of 199 rows bad/
+      );
+    });
+
+    it('skips a row that is not an object', async () => {
+      const { openf1Fetch } = setup(json([...good(99), null]));
+
+      await expect(openf1Fetch('location', { session_key: 9839 })).resolves.toHaveLength(99);
+      expect(warn).toHaveBeenCalledOnce();
+    });
+
+    it('warns in one line naming at most three issues', async () => {
+      const { openf1Fetch } = setup(json([...good(496), bad, bad, bad, bad]));
+
+      await expect(openf1Fetch('location', { session_key: 9839 })).resolves.toHaveLength(496);
+      expect(warn).toHaveBeenCalledOnce();
+      const message = String(warn.mock.calls[0][0]);
+      expect(message).not.toContain('\n');
+      expect(message).toMatch(/^Skipped 4 of 500 OpenF1 location rows from https:\/\/api\.openf1/);
+      expect(message).toContain('496: ');
+      expect(message).toContain('498: ');
+      expect(message).not.toContain('499: ');
+    });
+
+    it('names at most three issues when it throws, and does not retry', async () => {
+      const { openf1Fetch, fetchMock } = setup(json([...good(5), bad, bad, bad, bad]));
+
+      const error = await openf1Fetch('location', { session_key: 9839 }).catch(e => e);
+
+      expect(error).toBeInstanceOf(OpenF1Error);
+      expect(error.message).toMatch(/^Unexpected OpenF1 location data: 4 of 9 rows bad \(5: /);
+      expect(error.message).not.toContain('8: ');
+      expect(error.cause).toBeDefined();
+      expect(fetchMock).toHaveBeenCalledOnce();
+    });
   });
 
   describe('weather', () => {

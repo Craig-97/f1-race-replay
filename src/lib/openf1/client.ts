@@ -112,7 +112,9 @@ const parseGoodRows = <E extends Endpoint>(
   { rows, url, maxBadShare }: GoodRowsOptions
 ) => {
   const parsed: EndpointRow<E>[] = [];
-  const skipped: string[] = [];
+  // Only the first three bad rows are described: a format change can make every row bad
+  const firstIssues: string[] = [];
+  let skipped = 0;
   let firstError: z.ZodError | undefined;
   rows.forEach((row, index) => {
     const result = ENDPOINT_SCHEMAS[endpoint].safeParse(row);
@@ -120,20 +122,21 @@ const parseGoodRows = <E extends Endpoint>(
       parsed.push(result.data as EndpointRow<E>);
       return;
     }
+    skipped++;
     firstError ??= result.error;
-    skipped.push(`${index}: ${describeIssues(result.error)}`);
+    if (firstIssues.length < 3) firstIssues.push(`${index}: ${describeIssues(result.error)}`);
   });
-  if (skipped.length === 0) return parsed;
+  if (skipped === 0) return parsed;
 
-  const issues = skipped.slice(0, 3).join('; ');
-  if (skipped.length > badRowAllowance(rows.length, maxBadShare)) {
+  const issues = firstIssues.join('; ');
+  if (skipped > badRowAllowance(rows.length, maxBadShare)) {
     throw new OpenF1Error(
-      `Unexpected OpenF1 ${endpoint} data: ${skipped.length} of ${rows.length} rows bad (${issues})`,
+      `Unexpected OpenF1 ${endpoint} data: ${skipped} of ${rows.length} rows bad (${issues})`,
       { cause: firstError }
     );
   }
   console.warn(
-    `Skipped ${skipped.length} of ${rows.length} OpenF1 ${endpoint} rows from ${url} (${issues})`
+    `Skipped ${skipped} of ${rows.length} OpenF1 ${endpoint} rows from ${url} (${issues})`
   );
   return parsed;
 };
