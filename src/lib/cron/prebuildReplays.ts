@@ -15,6 +15,10 @@ const COLD_BUILD_ALLOWANCE_MS = 60_000;
 // which spends OpenF1 requests like a cold build
 const CACHED = new Set(['HIT', 'PRERENDER']);
 
+// A race that always fails (bad data, say) mustn't hide every older one, so a failed race is
+// skipped. This many failing in a row looks like OpenF1 being down, and ends the run
+const MAX_FAILURES_IN_A_ROW = 3;
+
 export interface PrebuildSummary {
   /* Built by this run (a stale answer counts: it rebuilds in the background) */
   built: number[];
@@ -22,8 +26,8 @@ export interface PrebuildSummary {
   cached: number[];
   /* Not replayable (yet), or unknown: 404 / 409 */
   skipped: number[];
-  /* The race that stopped the run (OpenF1 failing or busy), if any */
-  failed?: number;
+  /* Races that failed (OpenF1 failing or busy) and were skipped, or stopped the run; if any */
+  failed?: number[];
   /* Why the run ended before the last race */
   stopped?: 'time' | 'failure';
 }
@@ -57,6 +61,7 @@ export const prebuildReplays = async ({
 }: PrebuildOptions): Promise<PrebuildSummary> => {
   const summary: PrebuildSummary = { built: [], cached: [], skipped: [] };
   let lastColdStart = now();
+  let failuresInARow = 0;
 
   for (const sessionKey of sessionKeys) {
     const gap = lastColdStart + COLD_BUILD_GAP_MS - now();
@@ -72,7 +77,7 @@ export const prebuildReplays = async ({
       });
     } catch {
       // Out of time (the build carries on and is cached), or the network failed
-      return { ...summary, failed: sessionKey, stopped: 'failure' };
+      return { ...summary, failed: [...(summary.failed ?? []), sessionKey], stopped: 'failure' };
     }
     // Only the status matters here; the body is the timeline
     await response.body?.cancel();
@@ -84,7 +89,13 @@ export const prebuildReplays = async ({
 
     if (response.ok) (cached ? summary.cached : summary.built).push(sessionKey);
     else if (response.status === 404 || response.status === 409) summary.skipped.push(sessionKey);
-    else return { ...summary, failed: sessionKey, stopped: 'failure' };
+    else {
+      summary.failed = [...(summary.failed ?? []), sessionKey];
+      failuresInARow += 1;
+      if (failuresInARow >= MAX_FAILURES_IN_A_ROW) return { ...summary, stopped: 'failure' };
+      continue;
+    }
+    failuresInARow = 0;
   }
   return summary;
 };

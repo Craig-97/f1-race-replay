@@ -56,11 +56,21 @@ describe('GET /api/replays/[sessionKey]', () => {
     expect(connection).toHaveBeenCalledOnce();
   });
 
-  it('is 404 for a key that isn’t a number, without asking for a timeline', async () => {
-    const response = await get('abc');
+  it.each(['abc', '0', '0009165', '-1', '1.5', '12345678', ' 9165', '9165 '])(
+    'is 404 for the key "%s", without asking for a timeline',
+    async key => {
+      const response = await get(key);
 
-    expect(response.status).toBe(404);
-    expect(getReplayTimeline).not.toHaveBeenCalled();
+      expect(response.status).toBe(404);
+      expect(getReplayTimeline).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['1', '9165', '9999999'])('accepts the key %s', async key => {
+    answer({ ok: false, reason: 'not-found' });
+    await get(key);
+
+    expect(getReplayTimeline).toHaveBeenCalledWith(Number(key));
   });
 });
 

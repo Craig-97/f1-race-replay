@@ -106,9 +106,9 @@ describe('prebuildReplays', () => {
     expect(summary.stopped).toBe('time');
   });
 
-  it('stops when OpenF1 fails or is busy (503), or a request fails', async () => {
+  it('skips a failing race and carries on with the older ones', async () => {
     const { now, sleep, advance } = clock();
-    const failing = await prebuildReplays({
+    const summary = await prebuildReplays({
       sessionKeys: [1, 2, 3],
       origin,
       deadline: 290_000,
@@ -116,6 +116,65 @@ describe('prebuildReplays', () => {
       now,
       sleep
     });
+
+    expect(summary).toEqual({ built: [1, 3], cached: [], skipped: [], failed: [2] });
+  });
+
+  it('stops after 3 failures in a row, which looks like an outage', async () => {
+    const { now, sleep, advance } = clock();
+    const fetchMock = server(
+      { 2: { status: 503 }, 3: { status: 500 }, 4: { status: 503 } },
+      advance
+    );
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3, 4, 5],
+      origin,
+      deadline: 290_000,
+      fetch: fetchMock,
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({
+      built: [1],
+      cached: [],
+      skipped: [],
+      failed: [2, 3, 4],
+      stopped: 'failure'
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('counts only failures in a row: a success or a 409 between them starts again', async () => {
+    const { now, sleep, advance } = clock();
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3, 4, 5, 6, 7],
+      origin,
+      deadline: 1_000_000,
+      fetch: server(
+        {
+          1: { status: 503 },
+          2: { status: 503 },
+          3: { status: 409 },
+          4: { status: 503 },
+          5: { status: 503 }
+        },
+        advance
+      ),
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({
+      built: [6, 7],
+      cached: [],
+      skipped: [3],
+      failed: [1, 2, 4, 5]
+    });
+  });
+
+  it('stops at once when a request fails to complete', async () => {
+    const { now, sleep } = clock();
     const offline = await prebuildReplays({
       sessionKeys: [1, 2],
       origin,
@@ -125,7 +184,6 @@ describe('prebuildReplays', () => {
       sleep
     });
 
-    expect(failing).toEqual({ built: [1], cached: [], skipped: [], failed: 2, stopped: 'failure' });
-    expect(offline).toMatchObject({ failed: 1, stopped: 'failure' });
+    expect(offline).toMatchObject({ failed: [1], stopped: 'failure' });
   });
 });
