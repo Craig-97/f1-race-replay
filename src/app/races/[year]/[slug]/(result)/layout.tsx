@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { navigation } from 'next/cache';
+import { cacheLife, navigation } from 'next/cache';
 import { notFound } from 'next/navigation';
 import {
   Podium,
@@ -17,12 +17,24 @@ import { getCircuitOutline } from '~/lib/track';
 type Params = LayoutProps<'/races/[year]/[slug]'>['params'];
 
 /*
+ * The race whose pages the build renders ahead: the latest race when this entry was filled, which
+ * at build is the one `generateStaticParams` lists. Its own lifetime outlasts the hourly latest
+ * race inside (an explicit outer `cacheLife` wins), so the race pages that read it aren't hourly.
+ * A new server instance refills it with the then latest race.
+ */
+const getBuiltRace = async () => {
+  'use cache';
+  cacheLife('max');
+  return getLatestRace();
+};
+
+/*
  * Only the latest race is built ahead, with its tabs; every other race page gets the App Shell at
  * once and is prerendered on its first visit (ISR)
  */
 export const generateStaticParams = async () => {
-  const latest = await getLatestRace();
-  return latest?.slug ? [{ year: String(latest.year), slug: latest.slug }] : [];
+  const built = await getBuiltRace();
+  return built?.slug ? [{ year: String(built.year), slug: built.slug }] : [];
 };
 
 const Hero = async ({ params }: { params: Params }) => {
@@ -44,8 +56,8 @@ const Tabs = async ({ params }: { params: Params }) => {
   await navigation();
   const race = await raceFrom(params);
   if (race?.status !== 'finished') return null;
-  const [{ slug }, latest] = await Promise.all([params, getLatestRace()]);
-  return <RaceTabs year={race.year} slug={slug} builtRace={latest ?? null} />;
+  const [{ slug }, built] = await Promise.all([params, getBuiltRace()]);
+  return <RaceTabs year={race.year} slug={slug} builtRace={built} />;
 };
 
 /*
