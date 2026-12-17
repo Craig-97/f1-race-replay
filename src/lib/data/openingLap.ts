@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { openingLapExcerpt, ReplayTimeline } from '~/lib/replay';
 import { cachedResultMayChange } from '~/lib/season';
 import { getReplayTimeline } from './replay';
+import { rethrowFresh } from './rethrowFresh';
 import { getRaceBySessionKey } from './season';
 
 /*
@@ -12,8 +13,9 @@ import { getRaceBySessionKey } from './season';
  * excerpt is kept for hours while the race's result may still change (`cachedResultMayChange`:
  * the timeline it was cut from may be a day-old copy of a settling build) or when that timeline
  * was built without pit stops or weather (`partial`), so a lap-1 pit stop isn't lost for good;
- * for good otherwise. A missing or failed timeline is kept for an hour, not the inner lookups' minutes, so `/` doesn't
- * retry a full build on every regeneration while OpenF1 is busy (it refreshes hourly anyway).
+ * for good otherwise. A missing or failed timeline is kept for an hour, not the inner lookups'
+ * minutes, so `/` doesn't retry a full build on every regeneration while OpenF1 is busy (it
+ * refreshes hourly anyway).
  */
 export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
   'use cache: remote';
@@ -24,8 +26,11 @@ export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline 
     cacheLife('hours');
     return null;
   }
-  // Cached, and already read by `getReplayTimeline`
-  const race = await getRaceBySessionKey(sessionKey);
+  // Cached, and already read by `getReplayTimeline`. A new error if it fails, so this entry isn't
+  // stored holding the nested one (`rethrowFresh`)
+  const race = await getRaceBySessionKey(sessionKey).catch(error =>
+    rethrowFresh(`Opening lap ${sessionKey}: race`, error)
+  );
   const settling = !race || cachedResultMayChange(race.endsAt, Date.now());
   if (result.partial || settling) cacheLife('hours');
   else cacheLife('max');

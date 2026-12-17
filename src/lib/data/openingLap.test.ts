@@ -26,6 +26,22 @@ afterEach(() => {
 });
 
 describe('getOpeningLap', () => {
+  it('fails with a new error when the race lookup it reads fails, caching nothing', async () => {
+    vi.mocked(getReplayTimeline).mockResolvedValue({
+      ok: true,
+      timeline: sampleTimeline,
+      partial: false
+    });
+    const cause = new Error('OpenF1 responded 503');
+    vi.mocked(getRaceBySessionKey).mockRejectedValueOnce(cause);
+
+    await expect(getOpeningLap(42)).rejects.toMatchObject({
+      message: 'Opening lap 42: race failed',
+      cause
+    });
+    expect(vi.mocked(cacheLife)).not.toHaveBeenCalled();
+  });
+
   it('cuts the opening lap from a built timeline and keeps it for good', async () => {
     vi.mocked(getReplayTimeline).mockResolvedValue({
       ok: true,
