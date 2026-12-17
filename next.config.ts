@@ -59,8 +59,9 @@ const nextConfig: NextConfig = {
     // getNumberOfWorkers); the site prerenders well under 100 pages.
     cpus: 1,
     // The `instant()` e2e test (npm run test:e2e) needs Next's testing API in a production build.
-    // Only a local test build sets this; Vercel never does, so deploys don't carry the API
-    exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1'
+    // Only a local test build sets this, and never a production deploy
+    exposeTestingApiInProductionBuild:
+      process.env.EXPOSE_TESTING_API === '1' && process.env.VERCEL_ENV !== 'production'
   },
   turbopack: {
     // `motion/react` is framer-motion's own exports, re-exported through a namespace object

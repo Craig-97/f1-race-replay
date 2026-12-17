@@ -26,5 +26,6 @@ test('a calendar card opens a race page that was not built ahead at once', async
   });
 
   await expect(heroHeading).toBeVisible();
-  await expect(classification).toBeVisible();
+  // The table, not just the region: the error fallback is a region named Classification too
+  await expect(classification.getByRole('table')).toBeVisible();
 });

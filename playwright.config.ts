@@ -37,9 +37,10 @@ export default defineConfig({
   testDir: 'e2e',
   // A race page this build didn't render fetches its race from OpenF1 on the first visit
   timeout: 120_000,
+  // What streams in after instant() releases waits on that same fetch
+  expect: { timeout: 30_000 },
   fullyParallel: false,
   workers: 1,
-  forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
