@@ -66,8 +66,12 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 
 ## Motion
 
-- Import from `motion/react` in client components (`motion/react-client` for `motion.*`
-  elements in a server component). ESLint rejects `framer-motion` and bare `motion` imports.
+- Import from `motion/react` in client components (`import * as m from 'motion/react-m'` for
+  elements in a server component). ESLint rejects `framer-motion`, `motion/react-client` and bare
+  `motion` imports.
+- Elements are `m.*`, never `motion.*`: the root `MotionProvider` is a strict `LazyMotion` with
+  `domAnimation` (ESLint rejects `motion`). Anything animating `layout` sits inside
+  `<LayoutMotion>`, which loads `domMax` after hydration; ESLint rejects `domMax` elsewhere.
 - Animate `transform` and `opacity` only; layout changes go through `layout` / `layoutId`.
 - Exception: Motion's `pathLength` may draw small SVG outlines (cards, race hero, loader); nothing
   else animates stroke or layout properties.

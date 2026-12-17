@@ -24,11 +24,16 @@ const OPENF1_URL = [
 const MOTION_IMPORTS = [
   {
     name: 'framer-motion',
-    message: "Use Motion: 'motion/react' (or 'motion/react-client' in a server component)."
+    message: "Use Motion: 'motion/react' (or 'motion/react-m' in a server component)."
   },
   {
     name: 'motion',
-    message: "Import from 'motion/react' (or 'motion/react-client' in a server component)."
+    message: "Import from 'motion/react' (or 'motion/react-m' in a server component)."
+  },
+  {
+    // Full `motion` elements, which the strict root LazyMotion rejects
+    name: 'motion/react-client',
+    message: "In a server component use `m` elements: import * as m from 'motion/react-m'."
   }
 ];
 // The root LazyMotion loads domAnimation (strict); full `motion` elements would bring every
