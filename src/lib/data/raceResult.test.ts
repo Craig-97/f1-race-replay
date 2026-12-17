@@ -1,7 +1,10 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
+import { getRaceDrivers, getRaceResultRows } from './raceData';
 import { getRaceResult } from './raceResult';
 
+// The shared getters' own lifetimes are tested in raceData.test.ts
+vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 const BASE = 'https://api.openf1.org/v1/';
@@ -62,14 +65,28 @@ describe('getRaceResult', () => {
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
   });
 
-  it('logs the OpenF1 usage of a refill as its own race-result line', async () => {
+  it('reads the shared results and drivers, final only once the result is', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
+    expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
+    expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
+
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
+    expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
+  });
+
+  it('logs the OpenF1 usage of the shared results and drivers, a line each', async () => {
     await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
 
     const lines = (log.mock.calls as unknown[][])
       .filter(([label]) => label === 'OpenF1 usage')
       .map(([, line]) => JSON.parse(line as string));
-    expect(lines).toEqual([
-      expect.objectContaining({ scope: 'race-result', key: 9839, outcome: 'ok', requests: 2 })
-    ]);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ scope: 'race-results', key: 9839, outcome: 'ok', requests: 1 }),
+        expect.objectContaining({ scope: 'race-drivers', key: 9839, outcome: 'ok', requests: 1 })
+      ])
+    );
+    expect(lines).toHaveLength(2);
   });
 });

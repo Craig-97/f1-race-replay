@@ -7,6 +7,8 @@ import { assembleTimeline, OptionalData } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
 import { getRaceBySessionKey } from './season';
 
+// The shared getters' own lifetimes are tested in raceData.test.ts
+vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn() }));
 vi.mock('./assembleTimeline', () => ({ assembleTimeline: vi.fn() }));
@@ -73,17 +75,17 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(assembleTimeline)).not.toHaveBeenCalled();
   });
 
-  it('is unavailable when the data is incomplete, kept for a few minutes', async () => {
+  it('is unavailable when an old race’s data is incomplete, kept for days', async () => {
     season([race(11428)]);
     vi.mocked(assembleTimeline).mockRejectedValueOnce(
       new NotReplayableError(11428, ['car 1: laps up to 3 of 57'])
     );
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('days');
   });
 
-  it('keeps an unavailable replay for minutes even while the result may change', async () => {
+  it('keeps an unavailable replay for minutes while the result may change', async () => {
     season([race(11430, { endedAgo: days(1) })]);
     vi.mocked(assembleTimeline).mockRejectedValueOnce(
       new NotReplayableError(11430, ['car 1: laps up to 3 of 57'])

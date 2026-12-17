@@ -2,14 +2,10 @@ import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import { MissingDataError } from '~/lib/errors';
 import {
-  getDrivers,
   getIntervals,
-  getLaps,
   getPitStops,
   getPositions,
   getRaceControl,
-  getSessionResults,
-  getStints,
   getWeather,
   Lap,
   LocationSample
@@ -27,7 +23,9 @@ import {
   trackStatusPeriods
 } from '~/lib/replay';
 import { buildOutline } from '~/lib/track';
+import { getRaceDrivers, getRaceLaps, getRaceResultRows, getRaceStints } from './raceData';
 import { getRaceLocation } from './raceLocation';
+import { rethrowFresh } from './rethrowFresh';
 
 type TimedLap = Lap & { startTime: number; duration: number };
 
@@ -106,7 +104,8 @@ const fromData = <T>(step: () => T, sessionKey: number): T => {
 
 /*
  * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its
- * replay timeline. Throws NotReplayableError when the data is incomplete or too thin to build
+ * replay timeline. Drivers, laps, stints and results come through the shared cached getters
+ * (`raceData`), so the race result and fastest laps reuse them. Throws NotReplayableError when the data is incomplete or too thin to build
  * from. Weather and pit stops are optional: when their request fails the timeline is built
  * without them and `missing` names what was left out, so the caller keeps it only briefly.
  * Uncached: `getReplayTimeline` caches it.
@@ -122,21 +121,27 @@ export const assembleTimeline = async ({
   /* Turns the track to its broadcast map orientation */
   circuitKey: number;
   /*
-   * The race ended recently and OpenF1 may still be filling it in: reject cars with stale or
-   * missing location data, or a tyre not known yet
+   * The race's result may still change (`resultMayChange`) and OpenF1 may still be filling it in:
+   * reject cars with stale or missing location data, or a tyre not known yet. Also picks the
+   * shared getters' entries (`final` is its opposite).
    */
   settling: boolean;
 }): Promise<{ timeline: ReplayTimeline; missing: OptionalData[] }> => {
+  // Nested cached reads fail with a new error, so the timeline entry isn't stored holding theirs
+  // (`rethrowFresh`)
+  const shared = { sessionKey, final: !settling };
+  const fresh = (name: string) => (error: unknown) =>
+    rethrowFresh(`Replay ${sessionKey}: ${name}`, error);
   const [drivers, laps, positions, intervals, stints, pitStops, raceControl, results, weatherRows] =
     await Promise.all([
-      getDrivers({ sessionKey }),
-      getLaps({ sessionKey }),
+      getRaceDrivers(shared).catch(fresh('drivers')),
+      getRaceLaps(shared).catch(fresh('laps')),
       getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
-      getStints({ sessionKey }),
+      getRaceStints(shared).catch(fresh('stints')),
       optional(getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
       getRaceControl({ sessionKey }),
-      getSessionResults({ sessionKey }),
+      getRaceResultRows(shared).catch(fresh('results')),
       optional(getWeather({ sessionKey }), { sessionKey, name: 'weather' })
     ]);
   const pits = pitStops ?? [];

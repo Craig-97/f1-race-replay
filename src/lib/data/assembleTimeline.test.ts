@@ -4,6 +4,7 @@ import { Comparison } from '~/lib/openf1';
 import { openf1Fetch } from '~/lib/openf1/client';
 import { NotReplayableError, REPLAY_VERSION } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
+import { getRaceDrivers, getRaceLaps, getRaceResultRows, getRaceStints } from './raceData';
 import {
   at,
   drivers,
@@ -19,6 +20,14 @@ import {
   weather
 } from '~/test/fixtures/replayRace';
 import { THIN_RACES } from '~/test/fixtures/thinRaces';
+
+// The shared getters' own lifetimes are tested in raceData.test.ts
+vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
+/* A shared getter's failure arrives wrapped by `rethrowFresh`, with OpenF1's error as its cause */
+const expectOpenF1Failure = async (build: Promise<unknown>) => {
+  const error = (await build.catch((thrown: unknown) => thrown)) as Error;
+  expect(`${error.message} ${(error.cause as Error | undefined)?.message}`).toContain('503');
+};
 
 vi.mock('~/lib/openf1/client', () => ({ openf1Fetch: vi.fn() }));
 
@@ -102,6 +111,19 @@ describe('assembleTimeline', () => {
     expect(missing).toEqual([]);
   });
 
+  it('reads drivers, laps, stints and results through the shared getters', async () => {
+    const shared = [getRaceDrivers, getRaceLaps, getRaceStints, getRaceResultRows];
+    const build = (settling: boolean) =>
+      assembleTimeline({ sessionKey: 1, sessionStart: at(-3600), circuitKey: 9999, settling });
+
+    await build(false);
+    for (const get of shared) expect(get).toHaveBeenLastCalledWith({ sessionKey: 1, final: true });
+
+    // A settling race reads the short-lived entries, never the ones kept for good
+    await build(true);
+    for (const get of shared) expect(get).toHaveBeenLastCalledWith({ sessionKey: 1, final: false });
+  });
+
   it('builds a race with no weather, settling or not', async () => {
     const noWeather = (endpoint: string, params?: Record<string, unknown>) =>
       endpoint === 'weather' ? Promise.resolve([]) : answer(endpoint, params);
@@ -164,7 +186,7 @@ describe('assembleTimeline', () => {
     it('still fails when a required request fails', async () => {
       failing('laps');
 
-      await expect(build()).rejects.toThrow('503');
+      await expectOpenF1Failure(build());
     });
 
     // QA: the timeline itself holds no pit stops, where a clean build has the fixture's one
@@ -188,7 +210,7 @@ describe('assembleTimeline', () => {
     ])('still fails when %s fails, even with weather and pit stops failing too', async endpoint => {
       failing(endpoint, 'weather', 'pit');
 
-      await expect(build()).rejects.toThrow('503');
+      await expectOpenF1Failure(build());
     });
 
     // QA: a settling race is built without weather too, and says so
