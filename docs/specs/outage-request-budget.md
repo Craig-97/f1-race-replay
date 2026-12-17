@@ -32,7 +32,7 @@ No visible change. Server behaviour:
 1. Every fill already runs inside `measureOpenF1Usage` (timeline, season, results, standings,
    fastest laps). Its scope now also holds an `AbortController` and a retry budget.
 2. The client reads the current fill. A failure (422, 5xx, network failure) is retried only
-   while the request has retries left (3, as now) **and** the fill has some left (8 per fill).
+   while the request has retries left (3, as now) **and** the fill has some left (12 per fill).
    Without budget it returns the last answer or throws, as a last try does now. A 429 uses only
    the request's own 3: OpenF1 is up and says when to come back.
 3. When the fill ends (resolved or thrown) or reaches its deadline (150 s), the controller aborts:
@@ -66,7 +66,7 @@ dropped at the end was never sent, and one in flight when the fill ends settles 
 - **AC1** A total location outage (every location request 503, 22 drivers) sends at most 20
   requests in one fill (128 before), and none after the fill has failed.
 - **AC2** The same with every request answering 422 (singles included): at most 20 (128 before).
-- **AC3** A fill spends at most 8 retries of failures in all; each request still retries at most
+- **AC3** A fill spends at most 12 retries of failures in all; each request still retries at most
   3 times; a 429's retries come from the request's 3 only. A 429 location outage sends at most 20.
 - **AC4** When a fill ends, its queued requests are never sent and its in-flight ones are
   aborted; another fill's requests on the same throttle are unaffected.
@@ -97,7 +97,7 @@ None left.
 
 Settled 2026-12-17 under the standing rule to settle open questions without stopping:
 
-1. **Budget or deadline?** Both. A retry budget of 8 per fill bounds an outage; the deadline
+1. **Budget or deadline?** Both. A retry budget per fill bounds an outage; the deadline
    (150 s) is a safety net just under Next's build-time fill timeout (90% of the 180 s
    `staticPageGenerationTimeout` = 162 s) and well under the route's 300 s `maxDuration`.
 2. **Where the scope lives:** in `measureOpenF1Usage`, which already wraps every fill, so no
@@ -110,4 +110,9 @@ Settled 2026-12-17 under the standing rule to settle open questions without stop
    beside another session's build: one timeline spent 7 of its 8 retries on 429s and failed on a
    request's own limit. A healthy but busy OpenF1 mustn't fail builds the budget is meant for
    outages; the request's 3, the deadline and cancelling at the end still bound 429s.
-6. **SV-07:** out of scope; the change doesn't make a shared limiter any easier.
+6. **Budget size (review finding):** 12, not 8. Weather and pit stops are optional (RB-02) but
+   their retries come from the same budget: both failing spend 6. Cancelling at the fill's end
+   already stops a location outage after one batch's four tries, so a larger budget costs little
+   (outages measured at 13, 14 and 16 requests for 503, 422 and 429). Letting optional requests
+   skip the budget needs `assembleTimeline.ts`, another session's file: a follow-up.
+7. **SV-07:** out of scope; the change doesn't make a shared limiter any easier.

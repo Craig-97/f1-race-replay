@@ -50,11 +50,12 @@ describe('a total location outage (22 cars, five batches)', () => {
 
   // Before SV-08 both sent 128: each batch tried twice and then each car alone, 4 tries apiece
   it.each([
-    // Five batches and the fill's eight retries; nothing is split
-    [503, 13],
-    // The same, plus one batch's five cars alone before the first of them fails
-    [422, 18],
-    // A 429 spends no fill retries, but each batch stops after its own four tries
+    // At most five batches and the fill's 12 retries; nothing is split (13 today: the first batch
+    // to use its four tries ends the fill)
+    [503, 17],
+    // Retries, then one batch's five cars alone until the first of them fails (14 today)
+    [422, 20],
+    // A 429 spends no fill retries, but each batch stops after its own four tries (16 today)
     [429, 20]
   ])('sends at most a handful of requests when every one answers %i', async (status, most) => {
     const fetchMock = fails(status);

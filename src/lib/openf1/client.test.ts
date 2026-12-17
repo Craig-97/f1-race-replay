@@ -46,7 +46,7 @@ describe('openf1Fetch', () => {
 
     await expect(openf1Fetch('position', { session_key: 9839 })).resolves.toHaveLength(3);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(sleep).toHaveBeenCalledWith(2000);
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([2000]);
   });
 
   it('backs off 1 s, 2 s, 4 s on server errors, then gives up', async () => {

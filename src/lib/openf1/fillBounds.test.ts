@@ -37,7 +37,7 @@ describe('a fill’s request bounds', () => {
   });
 
   describe('retry budget', () => {
-    it('shares 8 retries between every request of a fill', async () => {
+    it('shares 12 retries between every request of a fill', async () => {
       const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
       const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
 
@@ -47,11 +47,11 @@ describe('a fill’s request bounds', () => {
         )
       );
 
-      // Five first tries and eight retries, where five requests on their own would send 20
-      expect(fetchMock).toHaveBeenCalledTimes(13);
+      // Five first tries and twelve retries, where five requests on their own would send 20
+      expect(fetchMock).toHaveBeenCalledTimes(17);
       expect(outcome.every(result => result.status === 'rejected')).toBe(true);
       expect(usageLines(log)).toEqual([
-        expect.objectContaining({ outcome: 'ok', requests: 13, retries: 8 })
+        expect.objectContaining({ outcome: 'ok', requests: 17, retries: 12 })
       ]);
     });
 
