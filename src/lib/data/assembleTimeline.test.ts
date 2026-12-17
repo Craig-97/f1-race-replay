@@ -210,7 +210,7 @@ describe('assembleTimeline', () => {
 
       for (const name of ['pit stops', 'weather']) {
         expect(console.warn).toHaveBeenCalledWith(
-          `Replay 1 built without ${name}`,
+          `Replay 1: ${name} request failed, building without it`,
           expect.objectContaining({ message: 'OpenF1 responded 503' })
         );
       }

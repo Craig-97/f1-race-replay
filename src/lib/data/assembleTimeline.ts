@@ -53,7 +53,7 @@ const optional = async <T>(
     return await request;
   } catch (error) {
     unstable_rethrow(error);
-    console.warn(`Replay ${sessionKey} built without ${name}`, error);
+    console.warn(`Replay ${sessionKey}: ${name} request failed, building without it`, error);
     return null;
   }
 };
