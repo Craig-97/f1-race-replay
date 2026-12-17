@@ -126,6 +126,30 @@ describe('createThrottle', () => {
     expect(task).not.toHaveBeenCalled();
   });
 
+  it('cancels a task waiting on minGap, and the next starts on time without losing a slot', async () => {
+    const schedule = createThrottle({ concurrency: 10, minGap: 350, perMinute: 2 });
+    const controller = new AbortController();
+    const starts: Record<string, number> = {};
+    const task = (name: string) => async () => {
+      starts[name] = performance.now();
+    };
+
+    const first = schedule(task('first'));
+    const cancelled = schedule(task('cancelled'), { signal: controller.signal });
+    const next = schedule(task('next'));
+    const outcome = cancelled.catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(100);
+    controller.abort(new Error('fill ended'));
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    await expect(outcome).resolves.toBe('fill ended');
+    await Promise.all([first, next]);
+    expect(Object.keys(starts)).toEqual(['first', 'next']);
+    // The cancelled task took neither the minGap turn nor one of the two starts a minute
+    expect(starts.next - starts.first).toBeGreaterThanOrEqual(350);
+    expect(starts.next - starts.first).toBeLessThan(1_000);
+  });
+
   it('leaves a running task alone when its signal aborts', async () => {
     const schedule = createThrottle({ concurrency: 1, minGap: 0 });
     const controller = new AbortController();

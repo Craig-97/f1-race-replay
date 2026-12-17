@@ -101,6 +101,24 @@ describe('replayTimelineQuery', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('retries a dropped connection twice, then fails', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const { error } = await settle(client);
+
+    expect(kindOf(error)).toBe('network');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('never retries a 422', async () => {
+    fetchMock.mockImplementation(async () => json({ error: 'nope' }, 422));
+
+    const { error } = await settle(client);
+
+    expect(kindOf(error)).toBe('rejected');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['an older', REPLAY_VERSION - 1],
     ['a newer', REPLAY_VERSION + 1]

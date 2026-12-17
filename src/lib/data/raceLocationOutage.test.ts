@@ -67,4 +67,20 @@ describe('a total location outage (22 cars, five batches)', () => {
     await vi.advanceTimersByTimeAsync(30 * MINUTE);
     expect(fetchMock).toHaveBeenCalledTimes(sent);
   });
+
+  /* How many drivers each location request sent asked for */
+  const driversPerRequest = (fetchMock: ReturnType<typeof fails>) =>
+    fetchMock.mock.calls.map(
+      ([url]) => new URL(String(url)).searchParams.getAll('driver_number').length
+    );
+
+  it('splits a batch into single drivers through the real client only on a 422', async () => {
+    const refused = fails(422);
+    await fillLocation(refused);
+    expect(driversPerRequest(refused)).toContain(1);
+
+    const down = fails(503);
+    await fillLocation(down);
+    expect(driversPerRequest(down)).not.toContain(1);
+  });
 });

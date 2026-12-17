@@ -223,6 +223,100 @@ describe('a fill’s request bounds', () => {
     });
   });
 
+  describe('edge cases', () => {
+    it('keeps the outer fill’s request in flight when a nested fill ends', async () => {
+      let outerSignal: AbortSignal | undefined;
+      let release!: () => void;
+      const fetchMock = vi.fn<typeof fetch>((input, init) => {
+        if (String(input).includes('session_key=1')) {
+          outerSignal = init?.signal ?? undefined;
+          return new Promise<Response>(resolve => (release = () => resolve(json(position))));
+        }
+        return Promise.resolve(json({}, { status: 400 }));
+      });
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+
+      const rows = await fill(async () => {
+        const outer = openf1Fetch('position', { session_key: 1 });
+        // The inner fill fails and ends while the outer request is still downloading
+        await measureOpenF1Usage(() => openf1Fetch('position', { session_key: 2 }), {
+          scope: 'season',
+          key: 2025
+        }).catch(() => undefined);
+        expect(outerSignal?.aborted).toBe(false);
+        release();
+        return outer;
+      });
+
+      expect(rows).toHaveLength(3);
+    });
+
+    it('sends nothing a fill asks for after its deadline', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      const fetchMock = vi.fn<typeof fetch>(async () =>
+        json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
+      );
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+
+      // Work that swallows the cancellation and asks again must not reach OpenF1
+      const outcome = fill(async () => {
+        await openf1Fetch('position', { session_key: 1 }).catch(() => undefined);
+        return openf1Fetch('position', { session_key: 2 });
+      }).catch(e => e);
+      await vi.advanceTimersByTimeAsync(150_000);
+      const error = await outcome;
+
+      expect(error).toBeInstanceOf(OpenF1Error);
+      expect(error.message).toMatch(/cancelled/);
+      expect(fetchMock.mock.calls.every(([url]) => String(url).includes('session_key=1'))).toBe(
+        true
+      );
+    });
+
+    it('drops a failed fill’s queued requests from the app’s shared throttle, not another’s', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+      delete (globalThis as { openf1Schedule?: unknown }).openf1Schedule;
+      vi.resetModules();
+      const sent: number[] = [];
+      const fetchMock = vi.fn<typeof fetch>(async input => {
+        const key = Number(new URL(String(input)).searchParams.get('session_key'));
+        sent.push(key);
+        return key === 1 ? json({}, { status: 400 }) : json(position);
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const app = await import('./client');
+      const usage = await import('./usage');
+      // More than the 30 a minute between them: dropped requests must not use up the minute
+      const failing = usage
+        .measureOpenF1Usage(
+          () =>
+            Promise.all(
+              Array.from({ length: 30 }, (_, i) =>
+                app.openf1Fetch('position', { session_key: i + 1 })
+              )
+            ),
+          { scope: 'timeline', key: 1 }
+        )
+        .catch(e => e);
+      const other = usage.measureOpenF1Usage(
+        () =>
+          Promise.all(
+            [101, 102, 103, 104].map(key => app.openf1Fetch('position', { session_key: key }))
+          ),
+        { scope: 'season', key: 2025 }
+      );
+
+      await vi.advanceTimersByTimeAsync(10_000);
+
+      expect(await failing).toMatchObject({ status: 400 });
+      await expect(other).resolves.toHaveLength(4);
+      // Key 1 and whatever the throttle had already started; never the rest of the 30
+      expect(sent.filter(key => key < 100).length).toBeLessThanOrEqual(3);
+      expect(sent.filter(key => key > 100)).toEqual([101, 102, 103, 104]);
+      vi.unstubAllGlobals();
+    });
+  });
+
   it('cancels its requests at the deadline', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     // Every answer says wait a minute: without the deadline this would take minutes
