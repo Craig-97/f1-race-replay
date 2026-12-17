@@ -30,11 +30,7 @@ export default async function HomePage() {
   return (
     <SeasonCalendar
       year={year}
-      hero={
-        latest ? (
-          <LatestRaceHero race={latest} outline={getCircuitOutline(latest.circuitKey)} />
-        ) : null
-      }
+      hero={latest ? <LatestRaceHero race={latest} outline={getCircuitOutline(latest)} /> : null}
     />
   );
 }

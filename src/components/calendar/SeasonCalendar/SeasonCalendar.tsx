@@ -42,7 +42,7 @@ export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCal
           <RaceCard
             key={race.sessionKey}
             race={race}
-            outline={getCircuitOutline(race.circuitKey)}
+            outline={getCircuitOutline(race)}
             index={index}
             titleLevel={cardLevel}
           />
