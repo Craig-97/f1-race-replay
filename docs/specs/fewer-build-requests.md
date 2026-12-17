@@ -1,6 +1,6 @@
 # Fewer build requests, longer "unavailable" (SV-06, SV-10, part of SV-05)
 
-Status: Approved
+Status: Built
 Branch: `fix/fewer-build-requests`
 
 ## Why
@@ -89,6 +89,16 @@ expire: 3600 }`), so a settling race rechecked every few minutes sees fresh data
   years), but `getSeason` for a year not in the file must still hit the guard in `fetchSeason`.
 - January: the previous season isn't in the file until the script runs; it comes from OpenF1.
 - A build straddling the moment a result becomes final reads both `final` entries once: harmless.
+
+## Measurements
+
+Clean `npm run build` (no `.next`), counted from `OpenF1 usage` lines:
+
+|                              | master | this branch |
+| ---------------------------- | ------ | ----------- |
+| OpenF1 requests              | 37     | 21          |
+| "Generating static pages"    | 43 s   | 1.5 s       |
+| Route table                  | -      | unchanged   |
 
 ## Screenshots
 
