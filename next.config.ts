@@ -33,7 +33,9 @@ const nextConfig: NextConfig = {
     // `motion/react` is framer-motion's own exports, re-exported through a namespace object
     // (`import * as fm`), which stops Turbopack tree-shaking it: every page got all of Motion,
     // layout and drag included, whatever it used. framer-motion's entry is plain re-exports, and
-    // motion pins it to its own version, so code keeps importing `motion/react`
+    // motion pins it to its own version, so code keeps importing `motion/react`. The alias finds the
+    // copy npm hoists to node_modules: if another package ever needs a different framer-motion,
+    // check `npm ls framer-motion` shows one version
     resolveAlias: { 'motion/react': 'framer-motion' },
     rules: {
       '*.css': {

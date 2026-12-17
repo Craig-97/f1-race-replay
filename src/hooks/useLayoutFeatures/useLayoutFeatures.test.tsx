@@ -1,18 +1,20 @@
-import { renderHook, waitFor } from '@testing-library/react';
-import { domAnimation, domMax } from 'motion/react';
+import { renderHook } from '@testing-library/react';
+import { domMax, FeatureBundle } from 'motion/react';
 import { useLayoutFeatures } from './useLayoutFeatures';
 
 describe('useLayoutFeatures', () => {
-  it('starts with the root’s features, then swaps to the layout ones once they load', async () => {
-    const { result } = renderHook(() => useLayoutFeatures());
-    expect(result.current).toBe(domAnimation);
-    await waitFor(() => expect(result.current).toBe(domMax));
+  it('loads the layout features on demand, then hands them over at once to later mounts', async () => {
+    const first = renderHook(() => useLayoutFeatures()).result.current;
+    expect(first).toBeTypeOf('function');
+    await expect((first as () => Promise<FeatureBundle>)()).resolves.toBe(domMax);
+
+    expect(renderHook(() => useLayoutFeatures()).result.current).toBe(domMax);
   });
 
-  it('ignores the load after unmounting', async () => {
-    const { result, unmount } = renderHook(() => useLayoutFeatures());
-    unmount();
-    await import('./features');
-    expect(result.current).toBe(domAnimation);
+  it('keeps what it gave a mount for that mount', async () => {
+    const { result, rerender } = renderHook(() => useLayoutFeatures());
+    const features = result.current;
+    rerender();
+    expect(result.current).toBe(features);
   });
 });

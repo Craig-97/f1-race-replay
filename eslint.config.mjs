@@ -137,6 +137,12 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL, USE_CLIENT] }
   },
   {
+    // Tests may render full `motion` elements and mock Motion's exports (race and calendar
+    // tests keep their block's rules below, as it comes later)
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }] }
+  },
+  {
     files: ['src/components/{race,calendar}/**'],
     rules: {
       'no-restricted-imports': [
@@ -149,11 +155,6 @@ export default defineConfig([
     // The one place domMax is named, behind a dynamic import
     files: ['src/hooks/useLayoutFeatures/features.ts'],
     rules: { 'no-restricted-imports': ['error', { paths: [...MOTION_IMPORTS, MOTION_COMPONENT] }] }
-  },
-  {
-    // Tests may render full `motion` elements and mock Motion's exports
-    files: ['**/*.test.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }] }
   },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts'])
 ]);

@@ -43,21 +43,21 @@ Nothing visible changes. Under the hood:
    `strict` makes any leftover `motion.*` throw in development.
 2. `m.div` etc. take animation, exit, variants and hover/tap/focus gestures from `domAnimation`.
 3. `src/components/providers/LayoutMotion` is a client component:
-   `<LazyMotion features={features} strict>` where `features` starts as `domAnimation` and swaps
-   to `domMax` once `import('./features')` resolves (in an effect, so after hydration). The
-   context change re-renders the `m` elements below it, which then get their projection nodes, so
-   the next reorder or pill slide animates. Elements keep a renderer the whole time, so fades and
-   entrances below it never wait for the chunk.
-   The swap lives in `src/hooks/useLayoutFeatures`, whose `features.ts` is the only file that
-   names `domMax`.
+   `<LazyMotion features={features} strict>`. Until `domMax` has loaded once, `features` is Motion's
+   async loader (`() => import('./features')`), which `LazyMotion` calls after hydration; the `m`
+   elements below it show their server HTML until it resolves, then Motion creates their visual
+   elements, mounts their layout tracking on their DOM nodes and runs any entrance they skipped.
+   After that, later mounts get `domMax` synchronously. The loader lives in
+   `src/hooks/useLayoutFeatures`, whose `features.ts` is the only file that names `domMax`.
 4. Wrapped: `SegmentedControl`, `TimingTower`, `PreviewTower`, `LapTable`, `StandingsPanel`.
 
 ## Motion
 
 Unchanged: same elements, props, springs and tweens. Reduced motion still comes from the root
 `MotionConfig reducedMotion="user"` and the components' own `useReducedMotion` checks. The only
-timing difference: a layout animation can't run until `domMax` has loaded (a few ms after
-hydration); no layout animation runs on first render anyway.
+timing difference: on a page's first load, elements under `LayoutMotion` don't animate until
+`domMax` has loaded (a few ms after hydration). No layout animation runs on a first render, and
+the championship autoplay waits 400 ms after the tables are seen, so in practice nothing is lost.
 
 ## Data and rendering
 
@@ -143,9 +143,13 @@ None left.
   `domMax` vs 57.0 KB for `motion`).
 - 2026-12-17: Keep Motion for card and tab effects instead of CSS: `domMin` would save only a
   further ~2 KB and risks changing the feel.
-- 2026-12-17: Swap features inside a nested sync `LazyMotion` rather than an async `features`
-  function: an async bundle leaves the `m` elements below it without a renderer until it loads,
-  which would skip their entrance animations.
+- 2026-12-17: First built as a nested sync `LazyMotion` swapping `domAnimation` → `domMax`, to keep
+  a renderer throughout. Code review found that a swap under already-mounted elements creates
+  their projection nodes but never mounts them (Motion's ref callback only runs again for a new
+  visual element), so their layout never animated on a page's first load (reproduced in jsdom).
+  Changed to Motion's async `features` loader, which creates the visual elements after the load;
+  `LayoutMotion.test.tsx` checks the projection is attached to an element that mounted before the
+  chunk (it fails on the first version).
 - 2026-12-17: Calendar-first trial: converting only the calendar's components saved nothing (it
   grew 3 KB). Two reasons, both fixed by the rollout: the `~/components/ui` barrel brought
   `SegmentedControl`'s `motion` onto the calendar, and `motion/react`'s entry
