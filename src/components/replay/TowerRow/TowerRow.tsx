@@ -131,7 +131,8 @@ export const TowerRow = ({
       {pinned ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-1 left-0 w-0.5 rounded-full"
+          // Above the focus ring
+          className="pointer-events-none absolute inset-y-1 left-0 z-2 w-0.5 rounded-full"
           style={{ backgroundColor: driver.colour }}
         />
       ) : null}
