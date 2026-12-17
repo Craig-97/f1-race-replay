@@ -1,6 +1,6 @@
 # TS-04: instant() tests
 
-Status: Approved
+Status: Built
 Branch: `test/ts04-instant-tests`
 
 ## Why
@@ -44,7 +44,7 @@ The test:
 2. Under `instant()`, clicks the first race card (a real `<Link>`, as a visitor would).
 3. Asserts the race pages' App Shell commits: the URL changes and the podium and classification
    skeletons (`aria-busy`) are on screen.
-4. Asserts the per-URL content is held back: no hero `h1`, no classification.
+4. Asserts the request-time classification (below `navigation()`) is held back.
 5. After release, asserts the hero `h1` and the classification render.
 
 ## Motion
@@ -101,6 +101,9 @@ None: no visible change.
 None left.
 
 ## Decisions
+
+- 2026-12-17 (review): the hero `h1` absence check was dropped: a better prefetch could
+  legitimately show it at once. The classification check proves the hold.
 
 - 2026-12-17: **Local only, not in CI.** The test needs a production build (`instant()` checks
   prefetched UI, which `next dev` doesn't prefetch), and the build and race page call OpenF1. A
