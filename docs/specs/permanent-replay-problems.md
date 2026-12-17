@@ -1,6 +1,6 @@
 # Permanent data problems are not OpenF1 failures (RB-03)
 
-Status: Approved
+Status: Built
 Branch: `claude/permanent-replay-problems-cc4721` (stacked on #18)
 
 ## Why

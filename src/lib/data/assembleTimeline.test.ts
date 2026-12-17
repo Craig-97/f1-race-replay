@@ -305,7 +305,7 @@ describe('assembleTimeline', () => {
 
     it('is not replayable, and says so, without a lap with fresh location data', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-      // Every car's position repeats: far under 2 fresh positions a second
+      // No location data at all: no lap has fresh positions
       withRows({ location: [] });
       const error = await build().catch((thrown: unknown) => thrown);
 
