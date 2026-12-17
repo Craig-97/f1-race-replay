@@ -21,7 +21,7 @@ const assertOneFramerMotion = () => {
 };
 assertOneFramerMotion();
 
-// Cheap hardening; a full script policy isn't worth its upkeep for a site with no login or user data
+// Cheap hardening. A script policy isn't worth its upkeep on a site with no login or user data
 const SECURITY_HEADERS = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -54,17 +54,17 @@ const nextConfig: NextConfig = {
     // another's, then asks the shell for a file it hasn't got: a 404 in the console on hover. A
     // `maxSize` threshold only holds until the race layouts or their skeletons change size
     prefetchInlining: false,
-    // One build worker: each worker has its own OpenF1 throttle, and together they overrun
-    // OpenF1's 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build getNumberOfWorkers); the site
-    // prerenders well under 100 pages.
+    // One build worker: each worker has its own OpenF1 throttle, and together they overrun OpenF1's
+    // 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build
+    // getNumberOfWorkers); the site prerenders well under 100 pages.
     cpus: 1
   },
   turbopack: {
     // `motion/react` is framer-motion's own exports, re-exported through a namespace object
     // (`import * as fm`), which stops Turbopack tree-shaking it: every page got all of Motion,
     // layout and drag included, whatever it used. framer-motion's entry is plain re-exports, and
-    // motion pins it to its own version, so code keeps importing `motion/react`. The alias finds the
-    // copy npm hoists to node_modules; assertOneFramerMotion checks it is the one motion uses
+    // motion pins it to its own version, so code keeps importing `motion/react`. The alias finds
+    // the copy npm hoists to node_modules; assertOneFramerMotion checks it is the one motion uses
     resolveAlias: { 'motion/react': 'framer-motion' },
     rules: {
       '*.css': {

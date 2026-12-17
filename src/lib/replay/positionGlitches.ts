@@ -128,7 +128,9 @@ const comparableCars = (
   return located;
 };
 
-/* Whether location can judge positions at `time`: racing, and not during or just after a red flag */
+/*
+ * Whether location can judge positions at `time`: racing, and not during or just after a red flag
+ */
 const isJudged = (time: number, options: GlitchOptions) =>
   time > options.lightsOut &&
   time < options.chequered &&

@@ -8,7 +8,10 @@ import { useReplayStore } from '~/state/replay';
 
 interface RaceClockProps {
   className?: string;
-  /* Figures only, "−0:08" before the start, for a box sized to the race time; the full words stay for screen readers */
+  /*
+   * Figures only, "−0:08" before the start, for a box sized to the race time; the full words stay
+   * for screen readers
+   */
   compact?: boolean;
 }
 

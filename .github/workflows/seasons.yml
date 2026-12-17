@@ -1,8 +1,9 @@
 # Commits a season to src/data/seasons.json once it is over (`npm run data:seasons`), so the app
 # stops asking OpenF1 for it. Runs daily through December and January, when the last race's result
-# becomes final, and on demand. When the file differs from master's (and from an open pull
-# request's) it opens or updates a pull request; otherwise it does nothing. Needs "Allow GitHub
-# Actions to create and approve pull requests" in the repository's Actions settings.
+# becomes final, and on demand. When the file differs from master's and from the one already on
+# its branch, it opens or updates a pull request; otherwise it does nothing, so a pull request
+# closed without merging stays closed until the file changes again. Needs "Allow GitHub Actions to
+# create and approve pull requests" in the repository's Actions settings.
 name: Commit finished seasons
 
 on:
@@ -51,22 +52,52 @@ jobs:
             exit 0
           fi
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
-          # An open pull request that already holds this file needs nothing
-          if [ -n "$open" ] && git fetch --quiet "$remote" "$BRANCH" \
-            && git diff --quiet FETCH_HEAD -- src/data/seasons.json; then
-            echo "Pull request #$open already has this file"
-            exit 0
-          fi
           stat="$(git diff --stat -- src/data/seasons.json)"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -C "$BRANCH"
-          git commit -m 'chore: Update the committed seasons' -- src/data/seasons.json
-          git push --force "$remote" "$BRANCH"
-          if [ -n "$open" ]; then
-            echo "Updated pull request #$open"
-            exit 0
+          # The newest pull request from this repository's own branch in state $1 (a fork's pull
+          # request may use the same branch name), and when $2 is given, whose head is that commit
+          pr() {
+            gh pr list --head "$BRANCH" --state all \
+              --json number,state,isCrossRepository,headRefOid \
+              --jq "[.[] | select((.isCrossRepository | not) and .state == \"$1\"
+                and (\"$2\" == \"\" or .headRefOid == \"$2\"))][0].number // empty"
+          }
+          open="$(pr OPEN '')"
+          # The branch's commit, if it exists (exit code 2: no such branch; anything else fails)
+          head=''
+          found=0
+          git ls-remote --exit-code --heads "$remote" "refs/heads/$BRANCH" > /dev/null || found=$?
+          if [ "$found" -eq 0 ]; then
+            git fetch --quiet "$remote" "$BRANCH"
+            head="$(git rev-parse FETCH_HEAD)"
+          elif [ "$found" -ne 2 ]; then
+            exit "$found"
+          fi
+          if [ -n "$head" ] && git diff --quiet "$head" -- src/data/seasons.json; then
+            # The branch already holds this file
+            if [ -n "$open" ]; then
+              echo "Pull request #$open already has this file"
+              exit 0
+            fi
+            # Closed with this very commit: a closed pull request keeps the head it had, so one
+            # closed before a later push doesn't count
+            closed="$(pr CLOSED "$head")"
+            if [ -n "$closed" ]; then
+              echo "Pull request #$closed was closed with this file: not reopening it." \
+                "Delete $BRANCH to have it opened again"
+              exit 0
+            fi
+            # Pushed before, but its pull request was never opened (opening it failed)
+            echo "$BRANCH already has this file but no pull request"
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -C "$BRANCH"
+            git commit -m 'chore: Update the committed seasons' -- src/data/seasons.json
+            git push --force "$remote" "$BRANCH"
+            if [ -n "$open" ]; then
+              echo "Updated pull request #$open"
+              exit 0
+            fi
           fi
           body="$(cat <<EOF
           \`npm run data:seasons\` changed \`src/data/seasons.json\`: it adds a season once every race in it is cancelled or finished with a final result, and drops one that no longer is.

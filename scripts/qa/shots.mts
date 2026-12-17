@@ -11,11 +11,15 @@
  * {
  *   "out": "docs/specs/<slug>/screenshots",
  *   "shots": [
- *     { "name": "replay-mobile", "path": "/races/2025/abu-dhabi", "viewport": "mobile",
- *       "fullPage": true, "motion": false,
+ *     { "name": "replay-mobile", "path": "/races/2025/abu-dhabi/replay", "viewport": "mobile",
+ *       "fullPage": true, "motion": false, "ready": "role=button[name='Play']",
  *       "steps": [{ "click": "role=button[name='Play']" }, { "wait": 1500 }] }
  *   ]
  * }
+ * Each shot waits for the page's load event and for its skeletons (`aria-busy="true"`) to go, then
+ * for `ready`, a selector that shows the page has its data, if given (up to 90 s, for a replay
+ * timeline building cold). Not for the network to go quiet: the replay page never does. A
+ * replay shot sets "ready" to the Play button, which appears once the timeline has loaded.
  * Steps: click, hover, fill (with value), press (a key), wait (a selector or milliseconds).
  * Selectors are Playwright selectors, e.g. "role=button[name='Play']" or "text=Lap 12".
  * Shots run with prefers-reduced-motion unless "motion": true, so animated UI lands in its final
@@ -38,6 +42,8 @@ interface Shot {
   viewport?: 'desktop' | 'mobile' | { width: number; height: number };
   fullPage?: boolean;
   motion?: boolean;
+  /* A selector to wait for before the steps, once the skeletons have gone */
+  ready?: string;
   steps?: Step[];
 }
 
@@ -65,6 +71,9 @@ const VIEWPORTS = {
     hasTouch: true
   }
 } satisfies Record<string, BrowserContextOptions>;
+
+// A replay timeline building cold takes ~20 s, longer when OpenF1 is busy
+const READY_TIMEOUT_MS = 90_000;
 
 const listPath = process.argv[2];
 if (!listPath) {
@@ -105,8 +114,15 @@ const shoot = async (browser: Browser, shot: Shot) => {
   page.on('pageerror', error => result.consoleErrors.push(error.message));
 
   try {
-    await page.goto(new URL(shot.path, baseUrl).toString());
-    await page.waitForLoadState('networkidle');
+    await page.goto(new URL(shot.path, baseUrl).toString(), { waitUntil: 'load' });
+    // first() resolves again on each check, so this waits until no skeleton is left
+    await page
+      .locator('[aria-busy="true"]')
+      .first()
+      .waitFor({ state: 'detached', timeout: READY_TIMEOUT_MS });
+    if (shot.ready) {
+      await page.locator(shot.ready).first().waitFor({ timeout: READY_TIMEOUT_MS });
+    }
     for (const step of shot.steps ?? []) {
       await runStep(page, step);
     }

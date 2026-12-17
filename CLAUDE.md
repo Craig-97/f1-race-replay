@@ -42,6 +42,10 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - The React Compiler is on: no `useMemo`, `useCallback` or `memo` for their own sake.
 - Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
   component group, import from its barrel in one line; inside it, import siblings directly.
+- The exception is `components/replay`: its barrel registers the whole player (~100 KB), so only
+  the replay group, the replay page and the home live hero import it (ESLint rejects it in other
+  components and routes; tests may). A light piece another page needs gets its own group, like
+  the replay link in `components/links`.
 - Same feature, same name: one label for one action everywhere it appears.
 
 ## Server and client
@@ -76,7 +80,8 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Exception: Motion's `pathLength` may draw small SVG outlines (cards, race hero, loader); nothing
   else animates stroke or layout properties.
 - The root wraps the app in `<MotionConfig reducedMotion="user">`; anything Motion doesn't
-  cover (CSS keyframes, canvas playback) checks `useReducedMotion` itself.
+  cover (CSS keyframes, motion values the replay drives by hand) checks `useReducedMotion`
+  itself.
 - Springs for things that move (`type: 'spring'`, set `bounce` and `visualDuration`), short
   ease-out tweens for fades. Entrances never use `ease-in`.
 

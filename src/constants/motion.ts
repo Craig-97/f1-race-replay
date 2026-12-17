@@ -7,7 +7,9 @@ export const INDICATOR_SPRING = {
   visualDuration: 0.35
 } satisfies Transition;
 
-/* Circuit outlines drawing themselves (pathLength 0 → 1): cards, race heroes, the replay loader */
+/*
+ * Circuit outlines drawing themselves (pathLength 0 → 1): cards, race heroes, the replay loader
+ */
 export const OUTLINE_DRAW_EASE = [0.22, 1, 0.36, 1] as const;
 
 /* Timing tower rows sliding to their new places */

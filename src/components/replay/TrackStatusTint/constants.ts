@@ -9,7 +9,9 @@ export const TINTS: Partial<Record<TrackStatus, string>> = {
 
 export const FLASH_COLOUR = 'var(--color-flag-green)';
 
-/* A wide soft bed and a brighter centre line, as on the track itself (stroke opacity, then width) */
+/*
+ * A wide soft bed and a brighter centre line, as on the track itself (stroke opacity, then width)
+ */
 export const BED = { strokeOpacity: 0.34, strokeWidth: 14 } as const;
 export const CENTRE = { strokeOpacity: 0.9, strokeWidth: 1.5 } as const;
 

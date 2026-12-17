@@ -5,7 +5,10 @@ interface RaceStatusSkeletonProps {
   variant: 'tower' | 'bar';
 }
 
-/* RaceStatus while the replay loads, the same sizes: lap and status chip, and on the bar the weather row */
+/*
+ * RaceStatus while the replay loads, the same sizes: lap and status chip, and on the bar the
+ * weather row
+ */
 export const RaceStatusSkeleton = ({ variant }: RaceStatusSkeletonProps) => (
   <div
     aria-hidden="true"

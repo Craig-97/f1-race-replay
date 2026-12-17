@@ -12,7 +12,7 @@ import { MAP_ROTATION } from './orientation';
 import { LocationPoint, Outline, TrackFrame } from './types';
 
 /* Metres between outline points */
-export const STEP = 5;
+const STEP = 5;
 const VIEW_WIDTH = 1000;
 // Room round the track inside the viewBox, so a thick stroke and car dots aren't clipped
 const PADDING = 30;
@@ -133,8 +133,9 @@ export const outlinePath = (
 /*
  * The track outline from one clean lap of location samples: smoothed, closed, resampled every
  * 5 m from the timing line (the car's position at the lap's start), turned to the circuit's map
- * orientation (`circuitKey`) and scaled into a 1000-unit-wide viewBox. `samples` may extend past the lap; only
- * those within it are used. Throws MissingDataError when the lap has fewer than 20 distinct samples.
+ * orientation (`circuitKey`) and scaled into a 1000-unit-wide viewBox. `samples` may extend past
+ * the lap; only those within it are used. Throws MissingDataError when the lap has fewer than 20
+ * samples once a sample repeating the one before it is dropped.
  */
 export const buildOutline = (
   samples: LocationPoint[],

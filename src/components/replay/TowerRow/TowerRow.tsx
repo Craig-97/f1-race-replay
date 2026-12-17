@@ -71,7 +71,8 @@ export const TowerRow = ({
     <m.li
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
-      // Opaque (the bar), and the car gaining a place on top, so rows swapping don't print over each other
+      // Opaque (the bar), and the car gaining a place on top, so rows swapping don't print over
+      // each other
       className={cn(
         // Desktop: rows share the tower's free height, between 28px and 36px each
         'relative rounded-md bg-bar lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',

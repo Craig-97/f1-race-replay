@@ -23,7 +23,7 @@ is built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
 
 ## How it's built
 
-- OpenF1's free tier allows 30 requests a minute, and a build already makes about 30. Filter with
+- OpenF1's free tier allows 30 requests a minute, and a build already makes about 17. Filter with
   query parameters, batch per session, and give finished sessions a long `cacheLife`. Never pull
   a whole session's `location` or `car_data`.
 - Processing (downsampling positions, building the replay timeline, normalising track

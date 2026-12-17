@@ -1,33 +1,26 @@
 // @vitest-environment node
 /*
- * Edge cases around RB-03: races too thin to build from end as a cached "can't be replayed"
+ * Edge cases around data too thin to build from: such races end as a cached "can't be replayed"
  * answer; everything else that goes wrong in the same steps still ends as an uncached failure.
  */
 import { cacheLife } from 'next/cache';
 import { connection } from 'next/server';
-import { GET } from '~/app/api/replays/[sessionKey]/route';
 import { MissingDataError } from '~/lib/errors';
-import { Comparison } from '~/lib/openf1';
 import { openf1Fetch } from '~/lib/openf1/client';
 import { NotReplayableError, replayWindow } from '~/lib/replay';
-import { Race } from '~/lib/season';
 import { buildOutline } from '~/lib/track';
 import { assembleTimeline } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
 import { getRaceBySessionKey } from './season';
+import { at, laps, location, positions } from '~/test/fixtures/replayRace';
 import {
-  at,
-  drivers,
-  intervals,
-  laps,
-  location,
-  pits,
-  positions,
-  raceControl,
-  results,
-  stints,
-  weather
-} from '~/test/fixtures/replayRace';
+  answerFromRace,
+  finishedRace,
+  getReplayResponse,
+  RACE_ROWS,
+  SESSION_KEY,
+  SESSION_START
+} from '~/test/replayRaceOpenF1';
 
 // The shared getters' own lifetimes are tested in raceData.test.ts
 vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
@@ -45,50 +38,6 @@ vi.mock('~/lib/track', async importOriginal => {
   return { ...actual, buildOutline: vi.fn(actual.buildOutline) };
 });
 
-const SESSION_KEY = 11428;
-const SESSION_START = at(-3600);
-const ROWS: Record<string, unknown[]> = {
-  drivers,
-  laps,
-  position: positions,
-  intervals,
-  stints,
-  pit: pits,
-  race_control: raceControl,
-  session_result: results,
-  weather
-};
-
-/* OpenF1 answering from the synthetic race with `rows` swapped in and `samples` as location */
-const openf1 = ({
-  rows = {},
-  samples = location
-}: {
-  rows?: Record<string, unknown[]>;
-  samples?: typeof location;
-} = {}) =>
-  vi.mocked(openf1Fetch).mockImplementation(((
-    endpoint: string,
-    params: Record<string, unknown> = {}
-  ) => {
-    if (endpoint !== 'location') return Promise.resolve({ ...ROWS, ...rows }[endpoint]);
-    const wanted = [params.driver_number].flat();
-    const { gte, lte } = params.date as Comparison;
-    return Promise.resolve(
-      samples.filter(
-        sample =>
-          wanted.includes(sample.driverNumber) &&
-          sample.time >= Number(gte) &&
-          sample.time <= Number(lte)
-      )
-    );
-  }) as typeof openf1Fetch);
-
-const get = () =>
-  GET(new Request(`http://localhost/api/replays/${SESSION_KEY}`), {
-    params: Promise.resolve({ sessionKey: String(SESSION_KEY) })
-  });
-
 const assemble = () =>
   assembleTimeline({
     sessionKey: SESSION_KEY,
@@ -102,13 +51,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.mocked(getRaceBySessionKey).mockResolvedValue({
-    sessionKey: SESSION_KEY,
-    status: 'finished',
-    startsAt: new Date(SESSION_START).toISOString(),
-    endsAt: new Date(at(3600)).toISOString(),
-    circuitKey: 9999
-  } as Race);
+  vi.mocked(getRaceBySessionKey).mockResolvedValue(finishedRace);
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -161,8 +104,8 @@ describe('buildOutline at the edges', () => {
       s.time <= lap.startTime! + lap.duration! * 1000
   );
 
-  it('counts distinct samples, not samples: a stale lap repeating 19 points is refused', () => {
-    // 19 distinct points, each sent many times over
+  it('refuses a stale lap of 19 points, each repeated in a row', () => {
+    // 19 points, each sent many times in a row
     const stale = inLap.map((sample, index) => ({
       ...sample,
       ...inLap[Math.floor((index * 19) / inLap.length)],
@@ -174,7 +117,7 @@ describe('buildOutline at the edges', () => {
     ).toThrow(new MissingDataError('too few location samples for an outline (19)'));
   });
 
-  it('builds from exactly 20 distinct samples', () => {
+  it('builds from exactly 20 samples', () => {
     const step = Math.floor(inLap.length / 20);
     const twenty = Array.from({ length: 20 }, (_, index) => inLap[index * step]);
 
@@ -188,7 +131,7 @@ describe('a race whose laps have none numbered 1 and no position change after th
   const rows = { laps: laps.filter(lap => lap.lapNumber !== 1), position: [] };
 
   it('is not replayable, logged as not built', async () => {
-    openf1({ rows });
+    answerFromRace({ rows });
     const error = await assemble();
 
     expect(error).toBeInstanceOf(NotReplayableError);
@@ -201,8 +144,8 @@ describe('a race whose laps have none numbered 1 and no position change after th
   });
 
   it('answers 409 unavailable, kept for weeks (an old race)', async () => {
-    openf1({ rows });
-    const response = await get();
+    answerFromRace({ rows });
+    const response = await getReplayResponse();
 
     expect(response.status).toBe(409);
     expect((await response.json()).reason).toBe('unavailable');
@@ -213,7 +156,7 @@ describe('a race whose laps have none numbered 1 and no position change after th
 
 describe('a race whose laps have start times but no durations, with position data', () => {
   it('answers 409 unavailable for no timed laps, without asking OpenF1 for location', async () => {
-    openf1({ rows: { laps: laps.map(lap => ({ ...lap, duration: null })) } });
+    answerFromRace({ rows: { laps: laps.map(lap => ({ ...lap, duration: null })) } });
 
     expect(await getReplayTimeline(SESSION_KEY)).toMatchObject({
       ok: false,
@@ -237,7 +180,7 @@ describe('a race with stale location (samples repeated)', () => {
       )!;
       return { ...sample, x: anchor.x, y: anchor.y };
     });
-    openf1({ samples: stale });
+    answerFromRace({ samples: stale });
 
     expect(await getReplayTimeline(SESSION_KEY)).toMatchObject({
       ok: false,
@@ -254,7 +197,7 @@ describe('other errors from the same steps', () => {
     vi.mocked(replayWindow).mockImplementationOnce(() => {
       throw bug;
     });
-    openf1();
+    answerFromRace();
 
     expect(await assemble()).toBe(bug);
   });
@@ -266,10 +209,10 @@ describe('other errors from the same steps', () => {
     };
     // Once for assembleTimeline, once for the route
     vi.mocked(buildOutline).mockImplementationOnce(fail).mockImplementationOnce(fail);
-    openf1();
+    answerFromRace();
 
     expect(await assemble()).toBe(bug);
-    const response = await get();
+    const response = await getReplayResponse();
     expect(response.status).toBe(503);
     expect((await response.json()).reason).toBe('failed');
     expect(cacheLife).not.toHaveBeenCalled();
@@ -280,7 +223,7 @@ describe('other errors from the same steps', () => {
     vi.mocked(openf1Fetch).mockImplementation(((endpoint: string) =>
       endpoint === 'location'
         ? Promise.reject(new Error('OpenF1 responded 503'))
-        : Promise.resolve(ROWS[endpoint])) as typeof openf1Fetch);
+        : Promise.resolve(RACE_ROWS[endpoint])) as typeof openf1Fetch);
 
     expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'failed' });
     expect(cacheLife).not.toHaveBeenCalled();
@@ -290,9 +233,9 @@ describe('other errors from the same steps', () => {
     vi.mocked(openf1Fetch).mockImplementation(((endpoint: string) =>
       endpoint === 'laps'
         ? Promise.reject(new Error('OpenF1 responded 429'))
-        : Promise.resolve(ROWS[endpoint])) as typeof openf1Fetch);
+        : Promise.resolve(RACE_ROWS[endpoint])) as typeof openf1Fetch);
 
-    const response = await get();
+    const response = await getReplayResponse();
     expect(response.status).toBe(503);
     expect(cacheLife).not.toHaveBeenCalled();
   });

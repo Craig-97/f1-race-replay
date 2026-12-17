@@ -26,7 +26,8 @@ const MESSAGES = {
   failed: "Couldn't build this replay right now. Try again in a minute."
 };
 
-// A real key, as OpenF1 writes it: padded or oversized forms would be the same race stored again
+// A real key, as OpenF1 writes it. A padded key would store a race again under a new URL, and no
+// race has 8 or more digits: both are 404s without asking for a timeline
 const SESSION_KEY = /^[1-9]\d{0,6}$/;
 
 const STATUS = { 'not-found': 404, 'not-finished': 409, unavailable: 409, failed: 503 };

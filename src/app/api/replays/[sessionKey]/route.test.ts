@@ -56,25 +56,16 @@ describe('GET /api/replays/[sessionKey]', () => {
     expect(connection).toHaveBeenCalledOnce();
   });
 
-  it.each(['abc', '0', '0009165', '-1', '1.5', '12345678', ' 9165', '9165 '])(
-    'is 404 for the key "%s", without asking for a timeline',
-    async key => {
-      const response = await get(key);
+  it.each([
+    ...['abc', '', '0', '00', '-1', '+9165', '1.5', '9165.0', '1e4', '0x10', '٩١٦٥'],
+    // Padded, oversized or with whitespace
+    ...['0009165', '12345678', '10000000', ' 9165', '9165 ', '9165\n']
+  ])('is 404 for the key %j, without asking for a timeline', async key => {
+    const response = await get(key);
 
-      expect(response.status).toBe(404);
-      expect(getReplayTimeline).not.toHaveBeenCalled();
-    }
-  );
-
-  it.each(['00', '+9165', '9165.0', '1e4', '0x10', '9165\n', '٩١٦٥', '10000000', ''])(
-    'is 404 for the odd key %j too',
-    async key => {
-      const response = await get(key);
-
-      expect(response.status).toBe(404);
-      expect(getReplayTimeline).not.toHaveBeenCalled();
-    }
-  );
+    expect(response.status).toBe(404);
+    expect(getReplayTimeline).not.toHaveBeenCalled();
+  });
 
   it('answers a padded key just as an unknown race, with a message', async () => {
     const response = await get('0009165');
