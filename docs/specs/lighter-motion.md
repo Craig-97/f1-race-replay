@@ -1,6 +1,6 @@
 # Lighter Motion (CL-02)
 
-Status: Approved
+Status: Built
 Branch: `fix/lighter-motion`
 
 ## Why
