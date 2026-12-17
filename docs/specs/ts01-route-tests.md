@@ -62,8 +62,9 @@ No visible change.
   shifted to its start. Plus standings rows for both meetings and a fourth driver in the standings
   who didn't race (so the absent-driver lookup runs, as in most real races).
 - `fetch` serves those rows by endpoint. `'use cache'` is inert under Vitest, so the test
-  emulates a cold cache the way Next fills it: every measured fill (`OpenF1 usage` line) counts
-  once per `scope` + `key`, as one cache entry would. It also asserts every request falls inside
+  emulates a cold cache: the data modules other modules import are memoized on their arguments
+  (`src/test/memoize.ts`), and the two module-internal cached fills (season, timeline) count once
+  per `scope` + `key` from their `OpenF1 usage` lines. It also asserts every request falls inside
   a measured fill, so an unmeasured request can't slip past the count.
 - Clock frozen at 2026-12-16, when every season is committed: no season requests.
 
@@ -96,9 +97,9 @@ None changes. Routes checked (from the build): `/races/<y>/<slug>`, `/championsh
 - **AC1** A cold race page (layout + classification) sends exactly 2 OpenF1 requests; opening
   Fastest laps then adds 2 and Championship 3.
 - **AC2** A cold 2023 replay (page + API) sends exactly 10 requests for the 3-car fixture (9 + one
-  location batch) and 0 season requests.
+  location batch) and 0 season requests, also while a new (uncommitted) season is running.
 - **AC3** A build's worth of fills (every `generateStaticParams`, `/`, each season page, the latest
-  race page, its tabs, its replay page and replay API) sends exactly 15 requests, every one inside
+  race page, its tabs, its replay page and replay API) sends exactly 13 requests, every one inside
   a measured fill.
 - **AC4** The fixture race's timeline passes the invariant check; each invariant has a test that
   fails on a timeline breaking it.
@@ -129,7 +130,8 @@ None left.
 - 2026-12-17: only the race page and replay page fail the build when final; the tabs and replay API
   warn, since missing OpenF1 data keeps them hourly by design and shouldn't block a deploy. A
   regression in the shared layout or not-found (SV-02, SV-03) still fails through the race page.
-- 2026-12-17: `'use cache'` is emulated by counting each measured fill once per scope and key,
-  not by transforming the directive: it needs no change to the Vitest config, and the fills are
-  exactly the cache entries that talk to OpenF1.
+- 2026-12-17: `'use cache'` is emulated by memoizing the cached modules' exports on their
+  arguments, plus counting the two module-internal fills once per scope and key, not by
+  transforming the directive: it needs no change to the Vitest config. Scope and key alone missed
+  a regression where two entries differ only in `final`.
 - 2026-12-17: DC-04 is not covered: no red-flagged race in the fixtures, and none is fetched.
