@@ -1,6 +1,6 @@
-# Review leftovers, CQ-01 and CQ-02
+﻿# Review leftovers, CQ-01 and CQ-02
 
-Status: Approved
+Status: Built
 Branch: `chore/review-cleanup-cq01-cq02`
 
 ## Why
