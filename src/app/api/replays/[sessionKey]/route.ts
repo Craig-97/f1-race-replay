@@ -26,6 +26,9 @@ const MESSAGES = {
   failed: "Couldn't build this replay right now. Try again in a minute."
 };
 
+// A real key, as OpenF1 writes it: padded or oversized forms would be the same race stored again
+const SESSION_KEY = /^[1-9]\d{0,6}$/;
+
 const STATUS = { 'not-found': 404, 'not-finished': 409, unavailable: 409, failed: 503 };
 
 /*
@@ -39,7 +42,7 @@ export const GET = async (
   { params }: RouteContext<'/api/replays/[sessionKey]'>
 ) => {
   const { sessionKey } = await params;
-  const result = /^\d+$/.test(sessionKey)
+  const result = SESSION_KEY.test(sessionKey)
     ? await getReplayTimeline(Number(sessionKey))
     : ({ ok: false, reason: 'not-found' } as const);
   if (result.ok) return Response.json(result.timeline);
