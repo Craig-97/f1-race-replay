@@ -40,8 +40,9 @@ describe('DriverPanel', () => {
     expect(panel()).toHaveAccessibleName('Driver 2');
     expect(panel()).toHaveAttribute('id', 'driver-panel');
     expect(screen.getByRole('heading', { level: 2, name: 'Driver 2' })).toBeInTheDocument();
-    // A mouse click leaves focus in the tower
-    expect(row(/Driver 2/)).toHaveFocus();
+    // A mouse click doesn't move focus into the panel, and lets go of the row so Space pauses
+    expect(panel()).not.toContainElement(document.activeElement as HTMLElement);
+    expect(row(/Driver 2/)).not.toHaveFocus();
 
     await user.click(row(/Driver 3/));
     expect(panel()).toHaveAccessibleName('Driver 3');
