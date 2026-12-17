@@ -1,3 +1,4 @@
+import { MissingDataError } from '~/lib/errors';
 import {
   arcLengths,
   dropDuplicates,
@@ -133,7 +134,7 @@ export const outlinePath = (
  * The track outline from one clean lap of location samples: smoothed, closed, resampled every
  * 5 m from the timing line (the car's position at the lap's start), turned to the circuit's map
  * orientation (`circuitKey`) and scaled into a 1000-unit-wide viewBox. `samples` may extend past the lap; only
- * those within it are used.
+ * those within it are used. Throws MissingDataError when the lap has fewer than 20 distinct samples.
  */
 export const buildOutline = (
   samples: LocationPoint[],
@@ -144,7 +145,7 @@ export const buildOutline = (
     samples.filter(sample => sample.time >= lap.startTime && sample.time <= endTime).map(toMetres)
   );
   if (lapPoints.length < MIN_LAP_SAMPLES) {
-    throw new Error(`Too few location samples for an outline (${lapPoints.length})`);
+    throw new MissingDataError(`too few location samples for an outline (${lapPoints.length})`);
   }
 
   const smoothed = smoothClosed(lapPoints, 3);

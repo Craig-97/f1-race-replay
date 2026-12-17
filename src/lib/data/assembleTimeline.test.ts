@@ -2,7 +2,7 @@
 import { notFound } from 'next/navigation';
 import { Comparison } from '~/lib/openf1';
 import { openf1Fetch } from '~/lib/openf1/client';
-import { REPLAY_VERSION } from '~/lib/replay';
+import { NotReplayableError, REPLAY_VERSION } from '~/lib/replay';
 import { assembleTimeline } from './assembleTimeline';
 import {
   at,
@@ -17,6 +17,7 @@ import {
   stints,
   weather
 } from '~/test/fixtures/replayRace';
+import { THIN_RACES } from '~/test/fixtures/thinRaces';
 
 vi.mock('~/lib/openf1/client', () => ({ openf1Fetch: vi.fn() }));
 
@@ -242,6 +243,32 @@ describe('assembleTimeline', () => {
 
         await expect(build()).rejects.toBe(thrown);
       }
+    });
+  });
+
+  describe('when the data is too thin to build from', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each(THIN_RACES)('is not replayable with $name', async ({ rows, problem }) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(openf1Fetch).mockImplementation(((
+        endpoint: string,
+        params?: Record<string, unknown>
+      ) =>
+        endpoint in rows
+          ? Promise.resolve(rows[endpoint as keyof typeof rows])
+          : answer(endpoint, params)) as typeof openf1Fetch);
+
+      const error = await assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        settling: false
+      }).catch((thrown: unknown) => thrown);
+
+      expect(error).toBeInstanceOf(NotReplayableError);
+      expect((error as NotReplayableError).problems).toEqual([expect.stringMatching(problem)]);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Replay 1 not built: /));
     });
   });
 });

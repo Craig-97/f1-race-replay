@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { MissingDataError } from '~/lib/errors';
 import { buildOutline, fastestLap, outlinePath, toView } from './outline';
 import { Outline } from './types';
 import abuDhabiLap from '~/test/fixtures/abu-dhabi-lap.json';
@@ -141,8 +142,11 @@ describe('buildOutline', () => {
     expect(vegasY).toBeCloseTo(0, 5);
   });
 
-  it('refuses a lap with too few samples', () => {
-    expect(() => buildOutline(samples, { startTime: 0, duration: 1 })).toThrow(/Too few/);
+  it('refuses a lap with too few samples as missing data', () => {
+    const build = () => buildOutline(samples, { startTime: 0, duration: 1 });
+
+    expect(build).toThrow(MissingDataError);
+    expect(build).toThrow('too few location samples for an outline (5)');
   });
 });
 

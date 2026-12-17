@@ -1,5 +1,6 @@
 import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
+import { MissingDataError } from '~/lib/errors';
 import {
   getDrivers,
   getIntervals,
@@ -62,10 +63,26 @@ const optional = async <T>(
 };
 
 /*
- * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its replay timeline. Throws
- * NotReplayableError when the data is incomplete. Weather and pit stops are optional: when their
- * request fails the timeline is built without them and `missing` names what was left out, so the
- * caller keeps it only briefly. Uncached: `getReplayTimeline` caches it.
+ * Runs a step that throws MissingDataError (no timed laps, too few samples) and rethrows that as
+ * NotReplayableError: it's the data, not OpenF1 failing, so the answer is kept like any other
+ * race that can't be replayed. Anything else passes through.
+ */
+const fromData = <T>(step: () => T, sessionKey: number): T => {
+  try {
+    return step();
+  } catch (error) {
+    if (!(error instanceof MissingDataError)) throw error;
+    console.warn(`Replay ${sessionKey} not built: ${error.message}`);
+    throw new NotReplayableError(sessionKey, [error.message]);
+  }
+};
+
+/*
+ * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its
+ * replay timeline. Throws NotReplayableError when the data is incomplete or too thin to build
+ * from. Weather and pit stops are optional: when their request fails the timeline is built
+ * without them and `missing` names what was left out, so the caller keeps it only briefly.
+ * Uncached: `getReplayTimeline` caches it.
  */
 export const assembleTimeline = async ({
   sessionKey,
@@ -101,7 +118,7 @@ export const assembleTimeline = async ({
     pitStops ? null : ('pit stops' as const),
     weatherRows ? null : ('weather' as const)
   ].filter(name => name !== null);
-  const window = replayWindow({ laps, positions, sessionStart });
+  const window = fromData(() => replayWindow({ laps, positions, sessionStart }), sessionKey);
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
   const resultsByDriver = new Map(results.map(result => [result.driverNumber, result]));
@@ -122,10 +139,11 @@ export const assembleTimeline = async ({
     lap => lapPositionRate(samplesByDriver.get(lap.driverNumber) ?? [], lap) >= MIN_POSITION_RATE
   );
   if (!outlineLap) throw new NotReplayableError(sessionKey, ['no lap with fresh location data']);
-  const outline = buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, {
-    ...outlineLap,
-    circuitKey
-  });
+  const outline = fromData(
+    () =>
+      buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, { ...outlineLap, circuitKey }),
+    sessionKey
+  );
 
   // Each car's raw samples are reduced to ~6,000 numbers, then let go
   const perDriver = numbers.map(driverNumber => {
