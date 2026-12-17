@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /*
@@ -11,6 +12,7 @@ import { defineConfig, devices } from '@playwright/test';
  * Local only: the build and the pages call OpenF1, which CI must not spend. Port 3002, so it
  * doesn't take `npm run dev`'s 3000
  */
+
 /*
  * Without the testing API, instant() can't hold request-time content back reliably (it streams in
  * under the lock), so a test could pass just by asserting before the content lands. Refuse to run
@@ -18,7 +20,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const assertTestingApiBuild = () => {
   // The config `next build` used, saved for `next start`
-  const file = '.next/required-server-files.json';
+  const file = path.join(__dirname, '.next/required-server-files.json');
   const built = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   if (built?.config?.experimental?.exposeTestingApiInProductionBuild !== true) {
     throw new Error(

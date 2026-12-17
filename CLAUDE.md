@@ -120,6 +120,8 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   reliably there. Local only: the build and pages call OpenF1, so CI doesn't run it. Run it when
   a change touches prefetching, `Suspense` boundaries or the race pages' layouts. Rebuild without
   the variable afterwards if you'll use that build for anything else.
+- `@playwright/test` requires the exact `playwright` version (`shots` uses `playwright`), and
+  `@next/playwright` matches `next`: bump each pair together.
 - `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
   `scripts/qa/shots.mts`).
 

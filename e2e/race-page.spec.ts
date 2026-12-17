@@ -21,8 +21,7 @@ test('a calendar card opens a race page that was not built ahead at once', async
     await expect(
       page.locator('section[aria-busy="true"]', { hasText: 'Classification' })
     ).toBeVisible();
-    // Held back by instant(). If these show, the build lacks the testing API and proves nothing
-    await expect(heroHeading).toHaveCount(0);
+    // Request-time (below `navigation()`): held back until instant() releases the navigation
     await expect(classification).toHaveCount(0);
   });
 
