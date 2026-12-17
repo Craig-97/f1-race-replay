@@ -114,7 +114,6 @@ export const drivers: Driver[] = [
   code: d.code,
   fullName: d.name,
   lastName: d.last,
-  broadcastName: d.code,
   teamName: d.team,
   teamColour: d.colour
 }));

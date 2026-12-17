@@ -2,8 +2,9 @@ import { z } from 'zod';
 
 /*
  * Zod schemas for the OpenF1 endpoints we use. Each one checks and keeps only the fields we read
- * (Zod drops the rest, so a field nobody reads can't fail a page) and maps them to our own camelCase types: timestamps become epoch milliseconds, team colours get a `#`,
- * lapped gaps ("+1 LAP") become `{ laps: 1 }`.
+ * (Zod drops the rest, so a field nobody reads can't fail a page) and maps them to our own
+ * camelCase types: timestamps become epoch milliseconds, team colours get a `#`, lapped gaps
+ * ("+1 LAP") become `{ laps: 1 }`.
  */
 
 // OpenF1 timestamps look like "2025-12-07T13:03:27.584000+00:00" (fraction optional)

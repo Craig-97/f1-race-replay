@@ -24,17 +24,17 @@ type TimelineLife = keyof typeof TIMELINE_REVALIDATE_S;
 const STALE_MARGIN_MS = 1000;
 
 /*
- * A race's timeline, kept for the longest lifetime (`max`) once its result is final
- * (`resultMayChange`: 3 days after the race): read 30 days after it was built, it is served and
- * rebuilt in the background. Until then its result may still change and OpenF1 may still fill
- * in positions and weather: every car must have location and tyres before it is built, and a
- * built timeline is kept for hours, so a later visit rebuilds it. After that, whatever there is is kept: gaps
- * follow the lap timing. A timeline built without weather or pit stops because their request
- * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
- * to replay is an answer too, kept for a few minutes while the result may change (OpenF1 may
- * still be filling it in) and for weeks after, so an old race with data missing for good isn't
- * rebuilt on every visit or by the daily cron. Anything else (OpenF1 failing or rate-limiting, a
- * build too slow for the cache) throws and caches nothing.
+ * A race's timeline. Until its result is final (`resultMayChange`: 3 days after the race), the
+ * result may still change and OpenF1 may still fill in positions and weather: every car must
+ * have location and tyres before it is built, and a built timeline is kept for hours, so a later
+ * visit rebuilds it. After that, whatever there is is kept for the longest lifetime (`max`; gaps
+ * follow the lap timing): read 30 days after it was built, it is served and rebuilt in the
+ * background. A timeline built without weather or pit stops because their request failed is
+ * kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete to replay
+ * is an answer too, kept for a few minutes while the result may change (OpenF1 may still be
+ * filling it in) and for weeks after, so an old race with data missing for good isn't rebuilt on
+ * every visit or by the daily cron. Anything else (OpenF1 failing or rate-limiting, a build too
+ * slow for the cache) throws and caches nothing.
  * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
  * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
  * the Runtime Cache's 2 MB item limit.

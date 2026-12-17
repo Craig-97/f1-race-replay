@@ -81,6 +81,13 @@ describe('OpenF1 schemas', () => {
     expect(driver).not.toHaveProperty('broadcastName');
   });
 
+  it('parses a driver whose broadcast name is null', () => {
+    const [driver] = parse('drivers', [{ ...drivers[0], broadcast_name: null }]);
+
+    expect(driver.code).toBe('VER');
+    expect(driver).not.toHaveProperty('broadcastName');
+  });
+
   it('parses laps, including a lap with no start time or duration', () => {
     const rows = parse('laps', laps);
 

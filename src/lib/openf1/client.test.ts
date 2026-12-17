@@ -207,6 +207,40 @@ describe('openf1Fetch', () => {
     );
   });
 
+  it('keeps location rows with a missing or null height, without a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    onTestFinished(() => warn.mockRestore());
+    const { z: _, ...noHeight } = location[0];
+    const { openf1Fetch } = setup(json([noHeight, { ...location[0], z: null }, location[0]]));
+
+    const rows = await openf1Fetch('location', { session_key: 9839 });
+
+    expect(rows).toHaveLength(3);
+    rows.forEach(row => expect(row).not.toHaveProperty('z'));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('still counts a location row with a bad position as bad once the height is gone', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    onTestFinished(() => warn.mockRestore());
+    const { z: _, ...noHeight } = location[0];
+    const { openf1Fetch } = setup(json([noHeight, noHeight, { ...noHeight, y: 'far' }]));
+
+    await expect(openf1Fetch('location', { session_key: 9839 })).resolves.toHaveLength(2);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0][0]).toMatch(/^Skipped 1 of 3 OpenF1 location rows .+ \(2: /);
+  });
+
+  it('parses laps whose speed fields are missing or malformed (a strict feed)', async () => {
+    const { i1_speed: _, ...noI1 } = laps[0];
+    const { openf1Fetch } = setup(json([noI1, { ...laps[1], i2_speed: 'fast', st_speed: null }]));
+
+    const rows = await openf1Fetch('laps', { session_key: 9839 });
+
+    expect(rows).toHaveLength(2);
+    rows.forEach(row => expect(row).not.toHaveProperty('speeds'));
+  });
+
   it('still throws when a tolerant feed is not a list', async () => {
     const { openf1Fetch } = setup(json({ samples: location }));
 
