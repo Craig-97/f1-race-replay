@@ -2,9 +2,13 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { getDrivers, getMeetings, getSessionResults, getSessions, Session } from '~/lib/openf1';
 import { recordOpenF1Attempt } from '~/lib/openf1/usage';
+import { Race } from '~/lib/season';
+import { getFinishedSeason } from './finishedSeasons';
 import { getLatestRace, getRace, getRaceBySessionKey, getSeason, getSeasonYears } from './season';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+// No committed seasons unless a test adds one, so OpenF1's mocked seasons are read
+vi.mock('./finishedSeasons', () => ({ getFinishedSeason: vi.fn() }));
 vi.mock('~/lib/openf1', async importOriginal => ({
   ...(await importOriginal<object>()),
   getSessions: vi.fn(),
@@ -88,13 +92,55 @@ beforeEach(() => {
       }))
   );
   vi.mocked(getDrivers).mockResolvedValue([]);
+  vi.mocked(getFinishedSeason).mockReturnValue(undefined);
 });
+
+/* A committed 2024 season with one finished race */
+const committed2024: Race[] = [
+  {
+    year: 2024,
+    round: 1,
+    slug: 'bahrain',
+    sessionKey: 9472,
+    meetingKey: 1229,
+    circuitKey: 63,
+    name: 'Bahrain Grand Prix',
+    circuit: 'Sakhir',
+    country: 'Bahrain',
+    countryCode: 'BRN',
+    startsAt: '2024-03-02T15:00:00.000Z',
+    endsAt: '2024-03-02T17:00:00.000Z',
+    gmtOffset: '03:00:00',
+    localDate: '2024-03-02',
+    status: 'finished',
+    winner: { code: 'VER', name: 'Max Verstappen', teamColour: '#3671C6' }
+  }
+];
+const commit2024 = () =>
+  vi
+    .mocked(getFinishedSeason)
+    .mockImplementation(year => (year === 2024 ? committed2024 : undefined));
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe('getSeason', () => {
+  it('reads a committed season without asking OpenF1 or caching it', async () => {
+    commit2024();
+
+    await expect(getSeason(2024)).resolves.toBe(committed2024);
+    expect(getSessions).not.toHaveBeenCalled();
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  it('still asks OpenF1 for a year the committed data doesn’t have', async () => {
+    commit2024();
+
+    await getSeason(2026);
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+  });
+
   it('asks for P1 results and drivers of ended races only', async () => {
     await getSeason(2026);
 
@@ -280,6 +326,22 @@ describe('getRaceBySessionKey', () => {
   it('rechecks a race that isn’t finished after a minute', async () => {
     await expect(getRaceBySessionKey(11430)).resolves.toMatchObject({ status: 'pending' });
     expect(cacheLife).toHaveBeenLastCalledWith('minutes');
+  });
+
+  it('finds a committed race without asking OpenF1 for any season', async () => {
+    commit2024();
+
+    await expect(getRaceBySessionKey(9472)).resolves.toMatchObject({ year: 2024, slug: 'bahrain' });
+    expect(getSessions).not.toHaveBeenCalled();
+    expect(cacheLife).toHaveBeenLastCalledWith('max');
+  });
+
+  it('searches committed seasons first, then the rest newest first', async () => {
+    commit2024();
+
+    await expect(getRaceBySessionKey(99)).resolves.toBeNull();
+    expect(getFinishedSeason).toHaveBeenCalledWith(2024);
+    expect(vi.mocked(getSessions).mock.calls.map(([{ year }]) => year)).toEqual([2026, 2025, 2023]);
   });
 
   it('is null for an unknown key, searching only 2023 to now', async () => {

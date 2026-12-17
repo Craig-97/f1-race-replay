@@ -17,6 +17,8 @@ import { makeRace, makeRow } from '~/test/races';
  * only `fetch` replaced. The season and the classification are already cached by then (the hero
  * and podium load them), so they're mocked.
  */
+// The shared getters' own lifetimes are tested in raceData.test.ts
+vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('./season', () => ({ getSeason: vi.fn() }));
 vi.mock('./raceResult', () => ({ getRaceResult: vi.fn() }));
@@ -217,7 +219,7 @@ describe('the OpenF1 requests of each results tab', () => {
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
   });
 
-  it('logs the OpenF1 usage of each tab as its own line', async () => {
+  it('logs the OpenF1 usage of each fill as its own line', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       await getFastestLaps(abuDhabi2025);
@@ -226,10 +228,15 @@ describe('the OpenF1 requests of each results tab', () => {
       const lines = (log.mock.calls as unknown[][])
         .filter(([label]) => label === 'OpenF1 usage')
         .map(([, line]) => JSON.parse(line as string));
-      expect(lines).toEqual([
-        expect.objectContaining({ scope: 'fastest-laps', key: 9839, outcome: 'ok', requests: 2 }),
-        expect.objectContaining({ scope: 'standings', key: 9636, outcome: 'ok', requests: 3 })
-      ]);
+      // Fastest laps' laps and stints come through the shared getters, a line each
+      expect(lines).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ scope: 'race-laps', key: 9839, outcome: 'ok', requests: 1 }),
+          expect.objectContaining({ scope: 'race-stints', key: 9839, outcome: 'ok', requests: 1 }),
+          expect.objectContaining({ scope: 'standings', key: 9636, outcome: 'ok', requests: 3 })
+        ])
+      );
+      expect(lines).toHaveLength(3);
     } finally {
       log.mockRestore();
     }

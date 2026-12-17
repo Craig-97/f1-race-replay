@@ -26,6 +26,8 @@ import {
 } from '~/test/fixtures/replayRace';
 import { THIN_RACES } from '~/test/fixtures/thinRaces';
 
+// The shared getters' own lifetimes are tested in raceData.test.ts
+vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('next/server', () => ({ connection: vi.fn() }));
 vi.mock('~/lib/openf1/client', () => ({ openf1Fetch: vi.fn() }));
@@ -88,9 +90,9 @@ afterEach(() => vi.restoreAllMocks());
 describe.each(THIN_RACES)('a race with $name', ({ rows }) => {
   beforeEach(() => openf1(rows));
 
-  it('is unavailable, kept for a few minutes', async () => {
+  it('is unavailable, kept for weeks (an old race)', async () => {
     expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('minutes');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(console.error).not.toHaveBeenCalled();
   });
 
