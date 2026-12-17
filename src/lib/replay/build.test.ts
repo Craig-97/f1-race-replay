@@ -397,6 +397,24 @@ describe('buildReplayTimeline', () => {
 
       expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
       expect(race.sectors[1].slice(15, 18)).toEqual(blank);
+      // It ends where the slow lap starts, so it completes and nothing is left live after the flag
+      expect(race.lapTimes[1]).toEqual([[6, 20_000]]);
+      const decoded = decodeTimeline(race);
+      const after = driverLapsAt(decoded, {
+        driver: 1,
+        shown: decoded.sectorEvents.length,
+        status: 'running',
+        started: true
+      });
+      expect(after.live).toBeNull();
+      expect(after.laps[0]).toMatchObject({ lap: 6, time: { time: 20 } });
+      expect(after.stints.at(-1)?.lastLap).toBe(6);
+    });
+
+    it('lists no lap time for a missing lap in the middle: it ends at the next lap’s start', () => {
+      const race = raceOf(without(4));
+
+      expect(race.lapTimes[1]).toEqual([]);
     });
 
     it('shows the missing lap as a blank row in the lap table, with its pit stop and the new tyre', () => {

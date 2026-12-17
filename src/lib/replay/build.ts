@@ -128,17 +128,19 @@ const sectorSum = (sectors: (number | null)[]) =>
 
 /*
  * Each lap's sectors (flat, whole ms) and the lap times the browser can't work out from them,
- * for the first `count` laps (as many as `lapStarts` found; a lap OpenF1 doesn't list is blank)
+ * for the laps `lapStarts` found. A lap OpenF1 doesn't list has blank times, except a finisher's
+ * last lap: it ends where the listed slow lap after the flag starts, or it would never end.
  */
-const lapTiming = (laps: Lap[], count: number) => {
+const lapTiming = (laps: Lap[], starts: number[]) => {
   const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
   const sectors: (number | null)[] = [];
   const lapTimes: [number, number | null][] = [];
-  for (let number = 1; number <= count; number++) {
-    // A lap OpenF1 doesn't list has no times
+  for (let number = 1; number <= starts.length; number++) {
     const lap = byNumber.get(number);
     const own = lap ? lap.sectors.map(toMs) : [null, null, null];
-    const time = toMs(lap?.duration ?? null);
+    const nextStart = number === starts.length ? byNumber.get(number + 1)?.startTime : null;
+    const untilNext = nextStart != null ? Math.round(nextStart - starts[number - 1]) : null;
+    const time = lap ? toMs(lap.duration) : untilNext;
     sectors.push(...own);
     if (time !== sectorSum(own)) lapTimes.push([number, time]);
   }
@@ -278,10 +280,7 @@ export const buildReplayTimeline = ({
     ])
   );
   const timing = new Map(
-    numbers.map(driver => [
-      driver,
-      lapTiming(lapsByDriver.get(driver) ?? [], starts.get(driver)!.length)
-    ])
+    numbers.map(driver => [driver, lapTiming(lapsByDriver.get(driver) ?? [], starts.get(driver)!)])
   );
   // The last second each car has a position for
   const seriesEnd = (driver: number) => t0 + ((progress[driver]?.length ?? 0) - 1) * 1000;

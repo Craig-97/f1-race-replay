@@ -16,7 +16,8 @@ const VSC_DEPLOYED = /\b(VIRTUAL SAFETY CAR|VSC) DEPLOYED\b/;
 const VSC_ENDING = /\b(VIRTUAL SAFETY CAR|VSC) ENDING\b/;
 // A Safety Car start (2025 Belgium): announced before lights out, ended by the start itself
 const SAFETY_CAR_START = 'RACE WILL START BEHIND THE SAFETY CAR';
-const START_AFTER_SAFETY_CAR = /\b(ROLLING|STANDING) START\b/;
+// The whole message: "RACE WILL RESUME AT 14:06 - ROLLING START PROCEDURE" only announces it
+const START_AFTER_SAFETY_CAR = /^(ROLLING|STANDING) START$/;
 
 /*
  * Safety Car, Virtual Safety Car and red-flag periods from race control, between lights out
@@ -73,7 +74,7 @@ export const trackStatusPeriods = (
       start(message.time, 'sc');
     } else if (message.category === 'Other' && text.includes(SAFETY_CAR_START)) {
       start(message.time, 'sc');
-    } else if (message.category === 'Other' && START_AFTER_SAFETY_CAR.test(text)) {
+    } else if (message.category === 'Other' && START_AFTER_SAFETY_CAR.test(text.trim())) {
       if (open?.kind === 'sc') close(message.time);
     } else if (isTrackFlag(message, ['GREEN', 'CLEAR'])) {
       // Before the start, "GREEN LIGHT - PIT EXIT OPEN" sends the cars out behind the Safety Car

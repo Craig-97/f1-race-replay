@@ -235,6 +235,21 @@ describe('trackStatusPeriods', () => {
     expect(periods).toEqual([{ from: s(4800.065), to: s(5375), kind: 'sc' }]);
   });
 
+  it('keeps a Safety Car start through an announced rolling start, until the start itself', () => {
+    const other = (time: number, text: string) =>
+      message(time, { category: 'Other', message: text });
+    const { periods } = trackStatusPeriods(
+      [
+        other(500, 'RACE WILL START BEHIND THE SAFETY CAR'),
+        other(600, 'RACE WILL RESUME AT 14:06 - ROLLING START PROCEDURE'),
+        other(4000, 'ROLLING START')
+      ],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 1000, to: 4000, kind: 'sc' }]);
+  });
+
   it('ends a Safety Car start on a green flag after lights out without a rolling start message', () => {
     const { periods } = trackStatusPeriods(
       [

@@ -30,6 +30,8 @@ Out (not this time):
   spaced evenly between the nearest known starts either side. After the last known start nothing
   is invented (a retired car's laps still end there).
 - A lap with no row has null sectors and no lap time; `decode` already shows these as blank.
+  Exception: a finisher's missing last lap takes its time from the listed slow lap's start (both
+  real line crossings), so it completes instead of staying live after the flag.
 - Track status: every race-control message is read in order, so a Safety Car or VSC
   open at lights out is carried from lights out; periods that end before it are dropped. A red
   flag still open at lights out is dropped (the race can't start under one, so its end was
@@ -37,7 +39,7 @@ Out (not this time):
 - The real Safety Car start on record (2025 Belgium, session 9939) has no SafetyCar message:
   race control sends Other "RACE WILL START BEHIND THE SAFETY CAR" before the start and
   "ROLLING START" when it ends (lap 4), with "GREEN LIGHT - PIT EXIT OPEN" just before lights
-  out. So that announcement opens a Safety Car, "ROLLING START" / "STANDING START" closes it,
+  out. So that announcement opens a Safety Car, "ROLLING START" / "STANDING START" (the whole message, not an announcement) closes it,
   and a pre-start pit-exit green no longer closes a Safety Car. The chequered flag only counts once the race has started.
 
 ## Motion
