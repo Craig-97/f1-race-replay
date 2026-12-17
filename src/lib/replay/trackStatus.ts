@@ -17,7 +17,8 @@ const VSC_ENDING = /\b(VIRTUAL SAFETY CAR|VSC) ENDING\b/;
 
 /*
  * Safety Car, Virtual Safety Car and red-flag periods from race control, between lights out
- * and the chequered flag (which closes anything still open).
+ * and the chequered flag (which closes anything still open). A Safety Car or VSC already
+ * open at lights out (deployed before a wet start) carries into the race from lights out.
  * - VSC: "VIRTUAL SAFETY CAR DEPLOYED" or "VSC DEPLOYED" until "… ENDING".
  * - SC: "SAFETY CAR DEPLOYED" until the next green or "TRACK CLEAR" flag for the whole track.
  * - Red: a red track flag until the next green / clear flag or "SESSION STARTED".
@@ -33,7 +34,13 @@ export const trackStatusPeriods = (
   let chequered: number | undefined;
 
   const close = (time: number) => {
-    if (open && time > open.from) periods.push({ ...open, to: time });
+    // A Safety Car or VSC from before lights out counts from lights out. A red flag can't be:
+    // the race doesn't start under one, so its end was missed
+    const carried = open !== undefined && open.from < lightsOut;
+    const from = Math.max(open?.from ?? Infinity, lightsOut);
+    if (open && time > from && !(carried && open.kind === 'red')) {
+      periods.push({ ...open, from, to: time });
+    }
     open = undefined;
   };
   const start = (time: number, kind: TrackStatusKind) => {
@@ -42,10 +49,12 @@ export const trackStatusPeriods = (
   };
 
   for (const message of messages.toSorted((a, b) => a.time - b.time)) {
-    if (message.time < lightsOut || chequered !== undefined) continue;
+    if (chequered !== undefined) continue;
     const text = message.message.toUpperCase();
 
     if (isTrackFlag(message, ['CHEQUERED'])) {
+      // A flag before lights out (a warm-up lap) isn't the race's end
+      if (message.time < lightsOut) continue;
       close(message.time);
       chequered = message.time;
     } else if (isTrackFlag(message, ['RED'])) {
