@@ -12,9 +12,10 @@ import { getRaceBySessionKey } from './season';
  * race). Until then its result may still change and OpenF1 may still fill in positions and
  * weather: every car must have location and tyres before it is built, and a built timeline is
  * kept for hours, so a later visit rebuilds it. After that, whatever there is is kept: gaps
- * follow the lap timing. Data too incomplete to replay is an answer too, kept for a few minutes
- * (it may still be filling in); anything else (OpenF1 failing or rate-limiting, a build too slow
- * for the cache) throws and caches nothing.
+ * follow the lap timing. A timeline built without weather or pit stops because their request
+ * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
+ * to replay is an answer too, kept for a few minutes (it may still be filling in); anything else
+ * (OpenF1 failing or rate-limiting, a build too slow for the cache) throws and caches nothing.
  */
 const buildTimeline = async ({
   sessionKey,
@@ -32,13 +33,15 @@ const buildTimeline = async ({
   cacheTag(`replay-${sessionKey}`);
 
   const settling = resultMayChange(endsAt, Date.now());
+  let partial = false;
   return measureOpenF1Usage(
     async (): Promise<ReplayResult> => {
       try {
-        const timeline = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
-        if (settling) cacheLife('hours');
+        const built = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
+        partial = built.missing.length > 0;
+        if (settling || partial) cacheLife('hours');
         else cacheLife('max');
-        return { ok: true, timeline };
+        return { ok: true, timeline: built.timeline, partial };
       } catch (error) {
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
@@ -49,9 +52,11 @@ const buildTimeline = async ({
     {
       scope: 'timeline',
       key: sessionKey,
-      // built-settling: kept for hours, so it will be rebuilt while the result may change
+      // built-settling / built-partial: kept for hours, so rebuilt while the result may change or
+      // once weather and pit stops are back
       outcome: result => {
         if (!result.ok) return result.reason;
+        if (partial) return 'built-partial';
         return settling ? 'built-settling' : 'built';
       }
     }
@@ -59,7 +64,8 @@ const buildTimeline = async ({
 };
 
 export type ReplayResult =
-  | { ok: true; timeline: ReplayTimeline }
+  /* partial: built without weather or pit stops because their request failed (kept for hours) */
+  | { ok: true; timeline: ReplayTimeline; partial: boolean }
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
    * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes).
@@ -70,8 +76,8 @@ export type ReplayResult =
 /*
  * A race's replay timeline, or why there isn't one. Not cached itself, so the route's lifetime
  * is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
- * settling), `minutes` (rechecked after a minute) for a key we don't know, a race that isn't
- * finished or data that's incomplete.
+ * settling or when it was built without weather or pit stops), `minutes` (rechecked after a
+ * minute) for a key we don't know, a race that isn't finished or data that's incomplete.
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
   try {

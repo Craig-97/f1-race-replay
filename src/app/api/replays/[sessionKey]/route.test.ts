@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('GET /api/replays/[sessionKey]', () => {
   it('sends the timeline as built, surnames included', async () => {
-    answer({ ok: true, timeline: sampleTimeline });
+    answer({ ok: true, timeline: sampleTimeline, partial: false });
     const response = await get('11428');
     const body: ReplayTimeline = await response.json();
 
@@ -97,7 +97,7 @@ describe('GET /api/replays/[sessionKey]', () => {
 describe('generateStaticParams', () => {
   it('prerenders the latest race once its timeline has built', async () => {
     vi.mocked(getLatestRace).mockResolvedValueOnce({ sessionKey: 11428 } as Race);
-    answer({ ok: true, timeline: {} as ReplayTimeline });
+    answer({ ok: true, timeline: {} as ReplayTimeline, partial: false });
 
     expect(await generateStaticParams()).toEqual([{ sessionKey: '11428' }]);
     expect(getReplayTimeline).toHaveBeenCalledWith(11428);
