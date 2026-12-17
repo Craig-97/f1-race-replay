@@ -17,13 +17,22 @@ describe('LayoutMotion', () => {
     await waitFor(() => expect(projection(early)?.instance).toBe(early));
   });
 
-  it('tracks the layout of elements that mount once the features have loaded', async () => {
+  it('tracks the layout of elements that mount once the features have loaded, at once', async () => {
+    // Load them first, as an earlier page would have
+    render(
+      <LayoutMotion>
+        <m.div layout="position">Earlier page</m.div>
+      </LayoutMotion>
+    );
+    const earlier = screen.getByText('Earlier page');
+    await waitFor(() => expect(projection(earlier)?.instance).toBe(earlier));
+
     render(
       <LayoutMotion>
         <m.div layout="position">After the chunk</m.div>
       </LayoutMotion>
     );
     const late = screen.getByText('After the chunk');
-    await waitFor(() => expect(projection(late)?.instance).toBe(late));
+    expect(projection(late)?.instance).toBe(late);
   });
 });
