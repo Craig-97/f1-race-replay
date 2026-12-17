@@ -2,6 +2,11 @@ import { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   // 'use cache' + cacheLife instead of route-level revalidate; App Shells for unlisted params
+  // `'use cache: remote'` entries (src/lib/data) go to Vercel's Runtime Cache. Their keys hash the
+  // function's code and the Next version (`durableUseCacheEntries`, on by default), plus a
+  // function ID salted with the Server Actions encryption key. So they outlive a deploy only while
+  // that key stays the same: set NEXT_SERVER_ACTIONS_ENCRYPTION_KEY in Vercel. Without it, the
+  // key lives in the build cache (.next/cache/.rscinfo) and is replaced every 14 days
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

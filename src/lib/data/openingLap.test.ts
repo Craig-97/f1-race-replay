@@ -3,13 +3,26 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { openingLapExcerpt } from '~/lib/replay';
 import { getOpeningLap } from './openingLap';
 import { getReplayTimeline } from './replay';
+import { getRaceBySessionKey } from './season';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
+import { makeRace } from '~/test/races';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('./replay', () => ({ getReplayTimeline: vi.fn() }));
+vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn() }));
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = Date.parse('2026-12-17T12:00:00Z');
+const endedDaysAgo = (days: number) => new Date(NOW - days * DAY_MS).toISOString();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+  vi.mocked(getRaceBySessionKey).mockResolvedValue(makeRace({ endsAt: endedDaysAgo(30) }));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('getOpeningLap', () => {
@@ -36,6 +49,40 @@ describe('getOpeningLap', () => {
     expect(await getOpeningLap(42)).toEqual(openingLapExcerpt(sampleTimeline));
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
     expect(vi.mocked(cacheLife)).not.toHaveBeenCalledWith('max');
+  });
+
+  // The timeline is rebuilt for hours while the result may change; a day-old copy of a settling
+  // build may still be served a day after that
+  it.each([
+    { days: 1, lifetime: 'hours' },
+    { days: 3.5, lifetime: 'hours' },
+    { days: 4.5, lifetime: 'max' }
+  ])(
+    'keeps the excerpt of a race that ended $days days ago for $lifetime',
+    async ({ days, lifetime }) => {
+      vi.mocked(getRaceBySessionKey).mockResolvedValue(makeRace({ endsAt: endedDaysAgo(days) }));
+      vi.mocked(getReplayTimeline).mockResolvedValue({
+        ok: true,
+        timeline: sampleTimeline,
+        partial: false
+      });
+
+      expect(await getOpeningLap(42)).toEqual(openingLapExcerpt(sampleTimeline));
+      expect(vi.mocked(getRaceBySessionKey)).toHaveBeenCalledWith(42);
+      expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith(lifetime);
+    }
+  );
+
+  it('keeps the excerpt for hours when the race lookup finds nothing', async () => {
+    vi.mocked(getRaceBySessionKey).mockResolvedValue(null);
+    vi.mocked(getReplayTimeline).mockResolvedValue({
+      ok: true,
+      timeline: sampleTimeline,
+      partial: false
+    });
+
+    await getOpeningLap(42);
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith('hours');
   });
 
   it.each(['not-found', 'not-finished', 'unavailable', 'failed'] as const)(

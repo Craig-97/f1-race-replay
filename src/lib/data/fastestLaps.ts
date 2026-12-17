@@ -19,7 +19,7 @@ export const getFastestLaps = async ({
   /* The race's end (ISO) */
   endsAt: string;
 }): Promise<FastestLapRow[]> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
   const [laps, stints, classification] = await measureOpenF1Usage(

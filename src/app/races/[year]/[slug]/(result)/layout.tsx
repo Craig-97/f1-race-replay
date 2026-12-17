@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { cacheLife, navigation } from 'next/cache';
+import { navigation } from 'next/cache';
 import { notFound } from 'next/navigation';
 import {
   Podium,
@@ -11,22 +11,10 @@ import {
   ResultsErrorBoundary,
   TopLanding
 } from '~/components/race';
-import { getLatestRace, raceFrom, resultFrom } from '~/lib/data';
+import { getBuiltRace, raceFrom, resultFrom } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
 
 type Params = LayoutProps<'/races/[year]/[slug]'>['params'];
-
-/*
- * The race whose pages the build renders ahead: the latest race when this entry was filled, which
- * at build is the one `generateStaticParams` lists. Its own lifetime outlasts the hourly latest
- * race inside (an explicit outer `cacheLife` wins), so the race pages that read it aren't hourly.
- * A new server instance refills it with the then latest race.
- */
-const getBuiltRace = async () => {
-  'use cache';
-  cacheLife('max');
-  return getLatestRace();
-};
 
 /*
  * Only the latest race is built ahead, with its tabs; every other race page gets the App Shell at

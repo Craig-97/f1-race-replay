@@ -1,17 +1,22 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { openingLapExcerpt, ReplayTimeline } from '~/lib/replay';
+import { cachedResultMayChange } from '~/lib/season';
 import { getReplayTimeline } from './replay';
+import { getRaceBySessionKey } from './season';
 
 /*
  * The race's opening lap for the landing page's preview (`openingLapExcerpt`), or null when the
- * race has no replay. An excerpt is kept for good, unless its timeline was built without pit stops
- * or weather (`partial`): then for hours, like the timeline, so a lap-1 pit stop isn't lost for
- * good. A missing or failed timeline is kept for an hour, not the inner lookups' minutes, so `/` doesn't retry a full build on every regeneration
- * while OpenF1 is busy (it refreshes hourly anyway).
+ * race has no replay. Kept in the shared remote cache, so a new instance or a deploy doesn't build
+ * the whole timeline again for `/`. An excerpt is kept for good once the timeline it was cut from
+ * can't change any more: for hours while the race's result may still change
+ * (`cachedResultMayChange`: that timeline may be a day-old copy of a settling build) or when it
+ * was built without pit stops or weather (`partial`), so a lap-1 pit stop isn't lost for good. A
+ * missing or failed timeline is kept for an hour, not the inner lookups' minutes, so `/` doesn't
+ * retry a full build on every regeneration while OpenF1 is busy (it refreshes hourly anyway).
  */
 export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`replay-${sessionKey}`);
 
   const result = await getReplayTimeline(sessionKey);
@@ -19,7 +24,10 @@ export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline 
     cacheLife('hours');
     return null;
   }
-  if (result.partial) cacheLife('hours');
+  // Cached, and already read by `getReplayTimeline`
+  const race = await getRaceBySessionKey(sessionKey);
+  const settling = !race || cachedResultMayChange(race.endsAt, Date.now());
+  if (result.partial || settling) cacheLife('hours');
   else cacheLife('max');
   return openingLapExcerpt(result.timeline);
 };

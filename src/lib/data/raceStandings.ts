@@ -46,7 +46,7 @@ export const getRaceStandings = async ({
   year: number;
   sessionKey: number;
 }): Promise<RaceStandings> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
   const season = await getSeason(year);
