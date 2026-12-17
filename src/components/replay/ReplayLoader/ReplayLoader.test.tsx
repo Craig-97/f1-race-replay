@@ -53,4 +53,19 @@ describe('ReplayLoader', () => {
 
     expect(onRetry).toHaveBeenCalledOnce();
   });
+  // Bold italic, like every italic display heading: semi-bold italic is not a loaded face
+  it.each([
+    { phase: 'loading', errorKind: undefined, title: 'Loading replay…' },
+    { phase: 'retrying', errorKind: 'network', title: 'Can’t reach the server. Retrying…' },
+    { phase: 'error', errorKind: 'building', title: 'Couldn’t load this replay.' }
+  ] as const)(
+    'sets the $phase title in bold italic display type',
+    ({ phase, errorKind, title }) => {
+      render(<ReplayLoader phase={phase} errorKind={errorKind} onRetry={vi.fn()} />);
+
+      const heading = screen.getByText(title);
+      expect(heading).toHaveClass('font-display', 'font-bold', 'italic');
+      expect(heading).not.toHaveClass('font-semibold');
+    }
+  );
 });

@@ -6,10 +6,21 @@ import { MotionProvider, QueryProvider } from '~/components/providers';
 import { cn } from '~/lib/cn';
 import '~/styles/index.css';
 
-// Headings, the timing tower and driver codes (italic)
+/*
+ * The display face in the three cuts the app uses: semi-bold and bold upright (buttons, tabs,
+ * card titles), and bold italic (headings, the timing tower and driver codes). next/font loads
+ * every weight × style pair of one call, so the italic is its own call; both declare the same
+ * family, which the browser joins into one, and set the same `--font-barlow`, which covers all
+ * three.
+ */
 const barlow = Barlow_Semi_Condensed({
   weight: ['600', '700'],
-  style: ['normal', 'italic'],
+  subsets: ['latin'],
+  variable: '--font-barlow'
+});
+const barlowItalic = Barlow_Semi_Condensed({
+  weight: '700',
+  style: 'italic',
   subsets: ['latin'],
   variable: '--font-barlow'
 });
@@ -31,7 +42,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={cn(barlow.variable, geistSans.variable, geistMono.variable, 'h-full antialiased')}>
+      className={cn(
+        barlow.variable,
+        barlowItalic.variable,
+        geistSans.variable,
+        geistMono.variable,
+        'h-full antialiased'
+      )}>
       <body className="flex min-h-full flex-col">
         {/* Its pathname isn't known while a page's shell is prerendered */}
         <Suspense>

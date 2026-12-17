@@ -1,5 +1,6 @@
 import { RaceMeta, TeamGlow, WinnerTag } from '~/components/calendar';
-import { IntroLights, PrefetchReplayLink, ReplayPreview } from '~/components/replay';
+import { PrefetchReplayLink } from '~/components/links';
+import { IntroLights, ReplayPreview } from '~/components/replay';
 import { buttonVariants, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { ReplayTimeline } from '~/lib/replay';

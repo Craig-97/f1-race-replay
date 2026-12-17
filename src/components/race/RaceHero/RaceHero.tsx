@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PrefetchReplayLink } from '~/components/replay';
+import { PrefetchReplayLink } from '~/components/links';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { circuitTransitionName, ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
