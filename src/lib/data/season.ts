@@ -30,8 +30,9 @@ const isFinal = (race: Race, now: number) =>
  * meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
  * it is frozen into the entry: `max` once every race is settled and no winner can change
  * (`resultMayChange`), `minutes` while a race is running or waiting to count as finished (see
- * `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race lookup reads it, so a
- * new instance or a deploy doesn't ask OpenF1 for each season again.
+ * `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race lookup reads it,
+ * so a new instance (and a deploy, if the cache keeps entries across deployments) doesn't ask
+ * OpenF1 for each season again.
  */
 export const getSeason = async (year: number): Promise<Race[]> => {
   'use cache: remote';

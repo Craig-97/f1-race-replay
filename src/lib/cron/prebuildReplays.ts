@@ -1,7 +1,7 @@
 /*
  * Pre-builds replays by requesting our own `/api/replays/<key>` URLs one at a time, so each lands
- * in that route's response cache (and the CDN's) and its timeline in the shared remote cache, which
- * outlives a deploy.
+ * in that route's response cache (and the CDN's) and its timeline in the shared remote cache,
+ * which a new instance reads too (and a deploy, if the cache keeps entries across deployments).
  */
 
 // A cold build makes ~14-18 OpenF1 requests (14 for the race, plus the season lookup in the

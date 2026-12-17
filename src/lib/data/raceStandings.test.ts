@@ -173,4 +173,31 @@ describe('getRaceStandings', () => {
 
     await expect(saoPaulo()).rejects.toThrow('OpenF1 is down');
   });
+
+  // The 429 inside the race result read by the standings: no lifetime of ours is set, so a shared
+  // remote entry can't hold the failure for good
+  it('throws when the classification it reads fails, setting no lifetime', async () => {
+    vi.mocked(getRaceResult).mockRejectedValue(new Error('OpenF1 rate limit (429)'));
+
+    await expect(saoPaulo()).rejects.toThrow('429');
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  // The race result it reads may be a day-old copy from before the result was final
+  it('rechecks hourly until a day after the result can no longer change', async () => {
+    const endsAt = Date.parse('2024-11-03T17:30:00Z');
+    const day = 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ now: endsAt + 4 * day - 1, toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    await saoPaulo();
+    expect(lifetime()).toEqual(['hours']);
+
+    vi.mocked(cacheLife).mockClear();
+    vi.setSystemTime(endsAt + 4 * day);
+    await saoPaulo();
+    expect(lifetime()).toEqual(['max']);
+  });
 });

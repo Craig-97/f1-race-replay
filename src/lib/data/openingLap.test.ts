@@ -85,13 +85,46 @@ describe('getOpeningLap', () => {
     expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith('hours');
   });
 
+  // A day past the three days a result may change: the oldest timeline copy is then final too
+  it.each([
+    { endsAt: NOW - 4 * DAY_MS + 1, lifetime: 'hours' },
+    { endsAt: NOW - 4 * DAY_MS, lifetime: 'max' }
+  ])('switches to good at the settling edge ($lifetime)', async ({ endsAt, lifetime }) => {
+    vi.mocked(getRaceBySessionKey).mockResolvedValue(
+      makeRace({ endsAt: new Date(endsAt).toISOString() })
+    );
+    vi.mocked(getReplayTimeline).mockResolvedValue({
+      ok: true,
+      timeline: sampleTimeline,
+      partial: false
+    });
+
+    await getOpeningLap(42);
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith(lifetime);
+  });
+
+  it('keeps a partial excerpt of a settling race for hours, set once', async () => {
+    vi.mocked(getRaceBySessionKey).mockResolvedValue(makeRace({ endsAt: endedDaysAgo(1) }));
+    vi.mocked(getReplayTimeline).mockResolvedValue({
+      ok: true,
+      timeline: sampleTimeline,
+      partial: true
+    });
+
+    expect(await getOpeningLap(42)).toEqual(openingLapExcerpt(sampleTimeline));
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith('hours');
+  });
+
   it.each(['not-found', 'not-finished', 'unavailable', 'failed'] as const)(
     'is null for an hour when the timeline is %s',
     async reason => {
       vi.mocked(getReplayTimeline).mockResolvedValue({ ok: false, reason });
 
       expect(await getOpeningLap(42)).toBeNull();
-      expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+      expect(vi.mocked(cacheLife)).toHaveBeenCalledExactlyOnceWith('hours');
+      expect(vi.mocked(cacheTag)).toHaveBeenCalledWith('replay-42');
+      // No race lookup is needed to cache a missing timeline
+      expect(vi.mocked(getRaceBySessionKey)).not.toHaveBeenCalled();
     }
   );
 });
