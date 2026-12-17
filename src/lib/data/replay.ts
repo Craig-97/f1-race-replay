@@ -89,7 +89,8 @@ export type ReplayResult =
  * is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
  * settling or when it was built without weather or pit stops), `minutes` (rechecked after a
  * minute) for a key we don't know or a race that isn't finished. Incomplete data is kept for
- * `minutes` while the race is settling and `weeks` after.
+ * `minutes` while the race is settling and `weeks` after, though the race lookup keeps the whole
+ * answer to `hours` until 4 days after the race (`cachedResultMayChange`).
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
   try {

@@ -95,7 +95,7 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
   });
 
-  // QA: the switch from minutes to days is the instant `resultMayChange` turns false
+  // QA: the switch from minutes to weeks is the instant `resultMayChange` turns false
   it.each([
     { endedAgo: days(3) - 1, life: 'minutes' },
     { endedAgo: days(3), life: 'weeks' }

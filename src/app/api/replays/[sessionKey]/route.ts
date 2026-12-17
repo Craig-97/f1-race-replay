@@ -36,7 +36,9 @@ const STATUS = { 'not-found': 404, 'not-finished': 409, unavailable: 409, failed
  * 503 when OpenF1 failed or was too slow this time (never stored). The lookups set the
  * response's lifetime: `hours` for a timeline while its result may change (3 days after the
  * race) or, at any age, one built without weather or pit stops; `max` after; `minutes` for a 404
- * or 409, except a 409 unavailable for a race past that, kept for `weeks`.
+ * or 409. A 409 unavailable is kept for `hours` from 3 days after the race and for `weeks` from 4:
+ * the race lookup it shares the lifetime with stays `hours` for a day longer
+ * (`cachedResultMayChange`).
  */
 export const GET = async (
   _request: Request,
