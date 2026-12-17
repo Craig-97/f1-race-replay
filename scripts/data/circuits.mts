@@ -10,10 +10,10 @@
  * Only data that exists but can't be drawn (laps with none timed, sparse samples, an implausible
  * length) skips a season. An empty answer for data a finished race must have (no laps, no
  * location, no race sessions for a past season, no results for races that ended over a day ago)
- * is OpenF1 failing, like an error. A circuit
- * that fails keeps the layouts it had, and so does one whose new layouts would leave out a `from`
- * the file already has (to merge layouts on purpose, edit the file). Either way the run exits
- * non-zero; a season with no data at all stops it before anything is written.
+ * is OpenF1 failing, like an error. A circuit that fails keeps the layouts it had, and so does one
+ * whose new layouts would leave out a `from` the file already has (to merge layouts on purpose,
+ * edit the file). Either way the run exits non-zero; a season with no data at all stops it before
+ * anything is written.
  *
  *   npm run data:circuits
  *
@@ -48,15 +48,16 @@ type SeasonRace = Session & { year: number };
  * ago: leaving a season out would drop it from every circuit.
  */
 const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
+  const currentYear = new Date(now).getUTCFullYear();
   const years = Array.from(
-    { length: new Date(now).getUTCFullYear() - FIRST_SEASON + 1 },
+    { length: currentYear - FIRST_SEASON + 1 },
     (_, index) => FIRST_SEASON + index
   );
   const seasons = await Promise.all(
     years.map(async year => {
       const sessions = await getSessions({ year, sessionName: 'Race' });
-      // The current season may not be published yet (early January): only a past one must have races
-      if (sessions.length === 0 && year < new Date(now).getUTCFullYear()) {
+      // The current season may not be published yet (early January): a past one must have races
+      if (sessions.length === 0 && year < currentYear) {
         throw new Error(`OpenF1 has no race sessions for ${year}`);
       }
       const ended = sessions.filter(session => !session.isCancelled && session.endTime <= now);

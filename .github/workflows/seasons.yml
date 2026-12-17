@@ -1,8 +1,9 @@
 # Commits a season to src/data/seasons.json once it is over (`npm run data:seasons`), so the app
 # stops asking OpenF1 for it. Runs daily through December and January, when the last race's result
-# becomes final, and on demand. When the file differs from master's (and from an open pull
-# request's) it opens or updates a pull request; otherwise it does nothing. Needs "Allow GitHub
-# Actions to create and approve pull requests" in the repository's Actions settings.
+# becomes final, and on demand. When the file differs from master's and from the one already on
+# its branch, it opens or updates a pull request; otherwise it does nothing, so a pull request
+# closed without merging stays closed until the file changes again. Needs "Allow GitHub Actions to
+# create and approve pull requests" in the repository's Actions settings.
 name: Commit finished seasons
 
 on:
@@ -51,11 +52,18 @@ jobs:
             exit 0
           fi
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
-          # An open pull request that already holds this file needs nothing
-          if [ -n "$open" ] && git fetch --quiet "$remote" "$BRANCH" \
+          # This repository's own branch only: a fork's pull request may use the same name
+          open="$(gh pr list --head "$BRANCH" --state open --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')"
+          # The branch already holds this file: its pull request is open, or was closed without
+          # merging, which isn't reopened (delete the branch to have it opened again)
+          if git fetch --quiet "$remote" "$BRANCH" 2>/dev/null \
             && git diff --quiet FETCH_HEAD -- src/data/seasons.json; then
-            echo "Pull request #$open already has this file"
+            if [ -n "$open" ]; then
+              echo "Pull request #$open already has this file"
+            else
+              echo "$BRANCH already has this file and its pull request was closed: not reopening"
+            fi
             exit 0
           fi
           stat="$(git diff --stat -- src/data/seasons.json)"

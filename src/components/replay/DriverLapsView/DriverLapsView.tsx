@@ -20,9 +20,9 @@ interface DriverLapsViewProps {
  * replay's moment and nothing from later. It re-renders only when a sector or lap completes
  * somewhere in the field, or the driver's tower row changes (4 times a second at most).
  *
- * In a wide panel (`@xl`): header, strip and stint list on the left (220px), the lap table scrolling on
- * the right. In a narrow one (phones): header and strip on top, then one scrolling area with the
- * stint list above the table, so the table keeps its room in a 280px panel.
+ * In a wide panel (`@xl`): header, strip and stint list on the left (220px), the lap table
+ * scrolling on the right. In a narrow one (phones): header and strip on top, then one scrolling
+ * area with the stint list above the table, so the table keeps its room in a 280px panel.
  */
 export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) => {
   const { timeline, shown, started, jumped } = useReplayStore(

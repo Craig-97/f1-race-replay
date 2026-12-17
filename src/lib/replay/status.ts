@@ -17,7 +17,9 @@ export const lapAt = (timeline: DecodedTimeline, time: number) => {
 export const isGreenFlash = ({ from, to }: { from: TrackStatus; to: TrackStatus }) =>
   to === 'green' && (from === 'sc' || from === 'vsc' || from === 'red');
 
-/* The track status chip at `time`: the chequered flag once it falls, else any SC, VSC or red flag */
+/*
+ * The track status chip at `time`: the chequered flag once it falls, else any SC, VSC or red flag
+ */
 export const trackStatusAt = (timeline: DecodedTimeline, time: number): TrackStatus => {
   if (time >= timeline.chequered) return 'chequered';
   const period = timeline.trackStatus.findLast(({ from, to }) => from <= time && time < to);

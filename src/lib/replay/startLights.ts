@@ -29,7 +29,9 @@ export interface StartLightsState {
 
 export type StartCue = 'beep' | 'launch';
 
-/* Fixed per race (render can't use Math.random, and a seek must show the same sequence): 0.2–3.0 s */
+/*
+ * Fixed per race (render can't use Math.random, and a seek must show the same sequence): 0.2–3.0 s
+ */
 export function startLightsTiming(
   timeline: Pick<ReplayTimeline, 'sessionKey' | 'lightsOut'>
 ): StartLightsTiming {

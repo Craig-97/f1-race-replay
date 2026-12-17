@@ -20,7 +20,13 @@ const serverHtml = () => {
 };
 
 describe('LiveRaceHero', () => {
+  // Focusing "Watch full replay" prefetches the race's timeline
+  const fetchMock = vi.fn<typeof fetch>();
+
   beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockImplementation(async () => Response.json(sampleTimeline));
+    vi.stubGlobal('fetch', fetchMock);
     useIntroStore.setState(useIntroStore.getInitialState());
     // jsdom runs no CSS: an intro whose animations are still going
     document.getAnimations = () =>
@@ -31,6 +37,7 @@ describe('LiveRaceHero', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     Reflect.deleteProperty(document, 'getAnimations');
   });
 
@@ -43,6 +50,7 @@ describe('LiveRaceHero', () => {
     expect(screen.getByRole('button', { name: 'Skip intro' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: 'Watch full replay' })).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/replays/9839');
     await user.tab();
     expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
     await user.tab();

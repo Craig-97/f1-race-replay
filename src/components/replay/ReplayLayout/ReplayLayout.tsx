@@ -16,13 +16,13 @@ interface ReplayLayoutProps {
 }
 
 /*
- * The replay screen, shared by the skeleton, the loader and the player so nothing shifts as
- * they swap. Desktop: one screen under the site header, two grid rows. The left column is the
- * one-line page header (with the keyboard shortcuts at its end), then the map, the driver panel
- * while it's open (the map gives it the room) and the controls. The 340px timing tower spans both rows, ending level with the controls' bottom
- * edge; its rows shrink from 36px to 28px to fit, and it only scrolls below that. Phones: one
- * column (back link, race status bar, map, driver panel, controls, shortcuts, tower), with the controls
- * sticking to the top while the tower scrolls under them.
+ * The replay screen, shared by the skeleton, the loader and the player so nothing shifts as they
+ * swap. Desktop: one screen under the site header, two grid rows. The left column is the one-line
+ * page header (with the keyboard shortcuts at its end), then the map, the driver panel while it's
+ * open (the map gives it the room) and the controls. The 340px timing tower spans both rows, ending
+ * level with the controls' bottom edge; its rows shrink from 36px to 28px to fit, and it only
+ * scrolls below that. Phones: one column (back link, race status bar, map, driver panel, controls,
+ * shortcuts, tower), with the controls sticking to the top while the tower scrolls under them.
  */
 export const ReplayLayout = ({
   header,

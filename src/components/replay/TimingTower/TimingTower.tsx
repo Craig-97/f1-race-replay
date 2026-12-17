@@ -13,9 +13,10 @@ const GAP_MODES: SegmentedOption<GapMode>[] = [
 ];
 
 /*
- * The running order at the replay's current moment, refreshed with the store's tower view
- * (4 times a second at most, only on change), under the race status header. Interval shows the gap to the car ahead, Leader
- * the gap to the leader. A row opens its driver's panel (`DriverPanel`, which also handles Escape).
+ * The running order at the replay's current moment, refreshed with the store's tower view (4 times
+ * a second at most, only on change), under the race status header. Interval shows the gap to the
+ * car ahead, Leader the gap to the leader. A row opens its driver's panel (`DriverPanel`, which
+ * also handles Escape).
  */
 export const TimingTower = () => {
   const { rows, lap, gapMode, setGapMode, highlighted, pinned, jumped, drivers } = useReplayStore(

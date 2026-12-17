@@ -10,8 +10,8 @@ import { TrackMap } from '../TrackMap';
 import { WeatherChip } from '../WeatherChip';
 
 /*
- * What fills the map panel once the replay has loaded: the track map, the rain, the weather chip (desktop),
- * the note on a race with limited tracking data, and the large Play button
+ * What fills the map panel once the replay has loaded: the track map, the rain, the weather chip
+ * (desktop), the note on a race with limited tracking data, and the large Play button
  */
 export const ReplayMap = ({ raceName }: { raceName: string }) => {
   const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
