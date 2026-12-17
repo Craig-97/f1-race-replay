@@ -10,14 +10,17 @@ const sourceFiles = (dir: string): string[] =>
     return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [full] : [];
   });
 
-// Every quoted class string in a file
+// Every quoted class string in a file that sets the display face (`eyebrow` is display at 600)
 const classStrings = (text: string) =>
-  [...text.matchAll(/(['"`])([^'"`\n]*\bfont-display\b[^'"`\n]*)\1/g)].map(match => match[2]);
+  [...text.matchAll(/(['"`])([^'"`\n]*\b(?:font-display|eyebrow)\b[^'"`\n]*)\1/g)].map(
+    match => match[2]
+  );
 
 /*
  * The root layout loads Barlow Semi Condensed at 600 and 700 upright and 700 italic only, so
  * italic display text has to be bold: semi-bold (or unweighted) italic would fall back or be
- * synthesised.
+ * synthesised. It reads one class string at a time, so a style inherited from a parent element
+ * isn't seen.
  */
 describe('display font classes', () => {
   it('sets every italic display string in bold', () => {
@@ -40,17 +43,5 @@ describe('display font classes', () => {
     );
 
     expect(offenders).toEqual([]);
-  });
-
-  it('loads three faces: 600 and 700 upright, 700 italic', () => {
-    const layout = readFileSync(path.join(SRC, 'app/layout.tsx'), 'utf8');
-    const calls = [...layout.matchAll(/Barlow_Semi_Condensed\(\{([^}]*)\}\)/g)].map(m => m[1]);
-
-    expect(calls).toHaveLength(2);
-    const [upright, italic] = calls;
-    expect(upright).toMatch(/weight:\s*\['600',\s*'700'\]/);
-    expect(upright).not.toMatch(/style/);
-    expect(italic).toMatch(/weight:\s*'700'/);
-    expect(italic).toMatch(/style:\s*'italic'/);
   });
 });

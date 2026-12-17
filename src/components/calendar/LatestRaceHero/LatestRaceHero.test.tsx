@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { replayTimelineQuery } from '~/lib/replay/query';
 import { LatestRaceHero } from './LatestRaceHero';
@@ -43,6 +43,7 @@ describe('LatestRaceHero', () => {
       return { cached, link: screen.getByRole('link', { name: 'Watch replay' }) };
     };
 
+    // Touch and keyboard focus are PrefetchReplayLink's own tests; this checks the hero wires it up
     it('prefetches the race’s timeline once on hover', async () => {
       const { cached, link } = renderLatest();
       expect(fetchMock).not.toHaveBeenCalled();
@@ -54,24 +55,6 @@ describe('LatestRaceHero', () => {
 
       expect(fetchMock).toHaveBeenCalledOnce();
       expect(fetchMock).toHaveBeenCalledWith('/api/replays/9839');
-    });
-
-    it('prefetches on a touch', async () => {
-      const { cached, link } = renderLatest();
-
-      fireEvent.pointerDown(link, { pointerType: 'touch' });
-
-      await waitFor(() => expect(cached()).toBeDefined());
-      expect(fetchMock).toHaveBeenCalledOnce();
-    });
-
-    it('prefetches on keyboard focus', async () => {
-      const { cached, link } = renderLatest();
-
-      link.focus();
-
-      await waitFor(() => expect(cached()).toBeDefined());
-      expect(fetchMock).toHaveBeenCalledOnce();
     });
   });
 });

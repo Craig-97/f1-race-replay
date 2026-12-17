@@ -20,6 +20,23 @@ const OPENF1_URL = [
   { selector: 'Literal[value=/api\\.openf1\\.org/]', message: OPENF1_MESSAGE },
   { selector: 'TemplateElement[value.raw=/api\\.openf1\\.org/]', message: OPENF1_MESSAGE }
 ];
+// no-restricted-imports replaces rather than merges too, so each block lists every path it wants
+const MOTION_IMPORTS = [
+  {
+    name: 'framer-motion',
+    message: "Use Motion: 'motion/react' (or 'motion/react-client' in a server component)."
+  },
+  {
+    name: 'motion',
+    message: "Import from 'motion/react' (or 'motion/react-client' in a server component)."
+  }
+];
+// The replay barrel registers the whole player (tower, scrubber, driver panel, audio)
+const REPLAY_BARREL = {
+  name: '~/components/replay',
+  message:
+    "Race and calendar pages don't show the player; its barrel adds ~100 KB to them. The replay link is in '~/components/links'."
+};
 const USE_CLIENT = {
   selector: "Program > ExpressionStatement[directive='use client']",
   message:
@@ -57,23 +74,7 @@ export default defineConfig([
       'max-params': 'off',
       '@typescript-eslint/max-params': ['error', { max: 2 }],
       'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL],
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'framer-motion',
-              message:
-                "Use Motion: 'motion/react' (or 'motion/react-client' in a server component)."
-            },
-            {
-              name: 'motion',
-              message:
-                "Import from 'motion/react' (or 'motion/react-client' in a server component)."
-            }
-          ]
-        }
-      ],
+      'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }],
       // eslint-config-next brings eslint-plugin-import; import-x owns ordering here
       'import/order': 'off',
       'import-x/order': [
@@ -119,6 +120,10 @@ export default defineConfig([
   {
     files: ['src/app/**/{page,layout}.tsx'],
     rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL, USE_CLIENT] }
+  },
+  {
+    files: ['src/components/{race,calendar}/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [...MOTION_IMPORTS, REPLAY_BARREL] }] }
   },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts'])
 ]);
