@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
 import { cacheLife, navigation } from 'next/cache';
@@ -157,9 +157,12 @@ describe('the race page and its tabs', () => {
       slug: 'qatar',
       shells: ['/races/2025/abu-dhabi/fastest-laps', '/races/2025/abu-dhabi/championship']
     },
-    { race: 'the built race', slug: 'abu-dhabi', shells: [] }
-  ])('asks the built race for the skeletons of $race', async ({ slug, shells }) => {
-    vi.mocked(getLatestRace).mockResolvedValue(makeRace({ year: 2025, slug: 'abu-dhabi' }));
+    { race: 'the built race', slug: 'abu-dhabi', shells: [] },
+    { race: 'a race when none was built', slug: 'qatar', shells: [], built: null }
+  ])('asks the built race for the skeletons of $race', async ({ slug, shells, built }) => {
+    vi.mocked(getLatestRace).mockResolvedValue(
+      built === null ? null : makeRace({ year: 2025, slug: 'abu-dhabi' })
+    );
     givenRace({ slug });
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
     router.prefetch.mockClear();
@@ -168,6 +171,24 @@ describe('the race page and its tabs', () => {
     );
     render(await resolve(tree), { wrapper: withQueryClient() });
     expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual(shells);
+  });
+
+  // No tabs, so no built race to read
+  it('looks up no built race for an unfinished race', async () => {
+    givenRace({ status: 'upcoming', winner: undefined });
+    await renderTab('classification');
+    expect(getLatestRace).not.toHaveBeenCalled();
+  });
+
+  // The hourly latest race may only be read inside the long-lived built race cache
+  it('reads the latest race only through the built race', () => {
+    const source = readFileSync(path.join(import.meta.dirname, 'layout.tsx'), 'utf8');
+    const calls = source.match(/getLatestRace\(\)/g) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(source).toMatch(
+      /const getBuiltRace = async \(\) => \{\s*'use cache';\s*cacheLife\('max'\);\s*return getLatestRace\(\);\s*\};/
+    );
+    expect(source.match(/getBuiltRace\(\)/g)).toHaveLength(2);
   });
 
   it('shows an unfinished race with its hero only', async () => {

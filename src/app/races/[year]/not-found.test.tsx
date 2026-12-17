@@ -3,15 +3,46 @@ import path from 'node:path';
 import { render, screen } from '@testing-library/react';
 import SeasonNotFound from './not-found';
 
-vi.mock('next/navigation', () => ({ useParams: () => ({ year: '2024', slug: 'not-a-race' }) }));
+const params = vi.hoisted((): { year?: string; slug?: string } => ({}));
+vi.mock('next/navigation', () => ({ useParams: () => params }));
+
+const given = (next: typeof params) => {
+  delete params.year;
+  delete params.slug;
+  Object.assign(params, next);
+};
 
 describe('SeasonNotFound', () => {
   it('says the page is missing and links back to the season', () => {
+    given({ year: '2024', slug: 'not-a-race' });
     render(<SeasonNotFound />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Off the racing line');
     expect(screen.getByRole('link', { name: 'All 2024 races' })).toHaveAttribute(
       'href',
       '/races/2024'
+    );
+  });
+
+  // The season page itself is the one that's missing: never link back to it
+  it.each(['2022', 'abc', '2025'])('goes to the calendar from the season page /races/%s', year => {
+    given({ year });
+    render(<SeasonNotFound />);
+    expect(screen.getByRole('link', { name: 'Go to the calendar' })).toHaveAttribute('href', '/');
+  });
+
+  it.each(['2022', 'abc', '02025'])('goes to the calendar below the year "%s"', year => {
+    given({ year, slug: 'abu-dhabi' });
+    render(<SeasonNotFound />);
+    expect(screen.getByRole('link', { name: 'Go to the calendar' })).toHaveAttribute('href', '/');
+  });
+
+  // A race URL in a year we don't show yet still gets its season link
+  it('links to a future season from one of its race URLs', () => {
+    given({ year: '2099', slug: 'x' });
+    render(<SeasonNotFound />);
+    expect(screen.getByRole('link', { name: 'All 2099 races' })).toHaveAttribute(
+      'href',
+      '/races/2099'
     );
   });
 
@@ -21,5 +52,6 @@ describe('SeasonNotFound', () => {
     expect(SeasonNotFound.constructor.name).toBe('Function');
     const source = readFileSync(path.join(import.meta.dirname, 'not-found.tsx'), 'utf8');
     expect(source).not.toMatch(/~\/lib\/data/);
+    expect(source).not.toMatch(/\basync\b|\bawait\b|'use cache'/);
   });
 });
