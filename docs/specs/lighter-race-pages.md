@@ -1,6 +1,6 @@
 # Lighter race pages (CL-01 + CL-03)
 
-Status: Approved
+Status: Built
 Branch: `fix/lighter-race-pages`
 
 ## Why
