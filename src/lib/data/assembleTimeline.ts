@@ -1,5 +1,6 @@
 import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
+import { MissingDataError } from '~/lib/errors';
 import {
   getDrivers,
   getIntervals,
@@ -10,7 +11,8 @@ import {
   getSessionResults,
   getStints,
   getWeather,
-  Lap
+  Lap,
+  LocationSample
 } from '~/lib/openf1';
 import {
   buildReplayTimeline,
@@ -62,10 +64,52 @@ const optional = async <T>(
 };
 
 /*
- * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its replay timeline. Throws
- * NotReplayableError when the data is incomplete. Weather and pit stops are optional: when their
- * request fails the timeline is built without them and `missing` names what was left out, so the
- * caller keeps it only briefly. Uncached: `getReplayTimeline` caches it.
+ * The outline from the quickest lap with fresh location data that it can be drawn from: a lap
+ * OpenF1 timed implausibly short (too few samples) is skipped for the next. Throws
+ * MissingDataError when no lap will do.
+ */
+const outlineFrom = (
+  candidates: TimedLap[],
+  {
+    samplesByDriver,
+    circuitKey
+  }: { samplesByDriver: Map<number, LocationSample[]>; circuitKey: number }
+) => {
+  let problem = new MissingDataError('no lap with fresh location data');
+  for (const lap of candidates) {
+    const samples = samplesByDriver.get(lap.driverNumber) ?? [];
+    if (lapPositionRate(samples, lap) < MIN_POSITION_RATE) continue;
+    try {
+      return buildOutline(samples, { ...lap, circuitKey });
+    } catch (error) {
+      if (!(error instanceof MissingDataError)) throw error;
+      problem = error;
+    }
+  }
+  throw problem;
+};
+
+/*
+ * Runs a step that throws MissingDataError (no timed laps, too few samples) and rethrows that as
+ * NotReplayableError: it's the data, not OpenF1 failing, so the answer is kept like any other
+ * race that can't be replayed. Anything else passes through.
+ */
+const fromData = <T>(step: () => T, sessionKey: number): T => {
+  try {
+    return step();
+  } catch (error) {
+    if (!(error instanceof MissingDataError)) throw error;
+    console.warn(`Replay ${sessionKey} not built: ${error.message}`);
+    throw new NotReplayableError(sessionKey, [error.message]);
+  }
+};
+
+/*
+ * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its
+ * replay timeline. Throws NotReplayableError when the data is incomplete or too thin to build
+ * from. Weather and pit stops are optional: when their request fails the timeline is built
+ * without them and `missing` names what was left out, so the caller keeps it only briefly.
+ * Uncached: `getReplayTimeline` caches it.
  */
 export const assembleTimeline = async ({
   sessionKey,
@@ -101,7 +145,7 @@ export const assembleTimeline = async ({
     pitStops ? null : ('pit stops' as const),
     weatherRows ? null : ('weather' as const)
   ].filter(name => name !== null);
-  const window = replayWindow({ laps, positions, sessionStart });
+  const window = fromData(() => replayWindow({ laps, positions, sessionStart }), sessionKey);
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
   const resultsByDriver = new Map(results.map(result => [result.driverNumber, result]));
@@ -118,14 +162,10 @@ export const assembleTimeline = async ({
   });
   const samplesByDriver = Map.groupBy(location, sample => sample.driverNumber);
 
-  const outlineLap = bestLaps(laps).find(
-    lap => lapPositionRate(samplesByDriver.get(lap.driverNumber) ?? [], lap) >= MIN_POSITION_RATE
+  const outline = fromData(
+    () => outlineFrom(bestLaps(laps), { samplesByDriver, circuitKey }),
+    sessionKey
   );
-  if (!outlineLap) throw new NotReplayableError(sessionKey, ['no lap with fresh location data']);
-  const outline = buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, {
-    ...outlineLap,
-    circuitKey
-  });
 
   // Each car's raw samples are reduced to ~6,000 numbers, then let go
   const perDriver = numbers.map(driverNumber => {
