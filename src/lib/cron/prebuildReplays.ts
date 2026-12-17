@@ -26,7 +26,7 @@ const MAX_FAILURES_IN_A_ROW = 3;
 export interface PrebuildSummary {
   /* Built by this run, or stale and rebuilding in the background */
   built: number[];
-  /* Already cached and fresh: no OpenF1 request */
+  /* Already cached and fresh (an earlier race's background rebuild may have sent requests) */
   cached: number[];
   /* Unknown, not finished, or not replayable (yet) */
   skipped: number[];
@@ -56,10 +56,10 @@ export interface PrebuildOptions {
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /*
- * The replay through the data layer. Requests sent while it ran mean it was built (or found
- * unbuildable, or failed) rather than read from the cache. A visitor's build in this instance at
- * the same moment counts too, which only adds a wait. A stale entry sends none before it answers
- * (it rebuilds in the background): `staleAt` on the result tells those apart.
+ * The replay through the data layer, and the OpenF1 requests the process sent while it ran: a
+ * build's, a visitor's build in this instance, or an earlier race's background rebuild. They set
+ * the wait before the next race; whether this race was built comes from `builtAt` and `staleAt`
+ * on the result (a stale entry sends none before it answers, and rebuilds in the background).
  */
 const replayCounted = async (sessionKey: number): Promise<ReplayAttempt> => {
   const before = openF1RequestCount();

@@ -48,20 +48,18 @@ const get = async (endpoint: string, query: string): Promise<Row[]> => {
 };
 
 const byDriver = DRIVERS.map(driver => `&driver_number=${driver}`).join('');
-const ms = (row: Row, field = 'date') => Date.parse(String(row[field]));
+const ms = (row: Row) => Date.parse(String(row.date));
+const lapStart = (lap: Row) => Date.parse(String(lap.date_start));
 const ours = (row: Row) => DRIVERS.includes(row.driver_number as number);
 
 const main = async () => {
   const laps = (await get('laps', `${byDriver}&lap_number<=${LAST_LAP + 1}`)).filter(ours);
   const leaderLaps = laps.filter(lap => lap.driver_number === DRIVERS[0]);
   const lightsOut = Math.min(
-    ...laps.filter(lap => lap.lap_number === 1 && lap.date_start).map(lap => ms(lap, 'date_start'))
+    ...laps.filter(lap => lap.lap_number === 1 && lap.date_start).map(lapStart)
   );
   // The leader's lap after the last one starts: everything from then on is dropped
-  const cut = ms(
-    leaderLaps.find(lap => lap.lap_number === LAST_LAP + 1)!,
-    'date_start'
-  );
+  const cut = lapStart(leaderLaps.find(lap => lap.lap_number === LAST_LAP + 1)!);
   const until = new Date(cut).toISOString();
   const before = (row: Row) => ms(row) < cut;
 
