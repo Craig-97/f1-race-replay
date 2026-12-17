@@ -184,4 +184,64 @@ describe('DriverPanel', () => {
     matchMedia.mockRestore();
     scroll.mockRestore();
   });
+
+  it('plays and pauses with Space while a mouse-opened panel stays open, then Escape closes it', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(panel()).toHaveAccessibleName('Driver 2');
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(false);
+    expect(panel()).toHaveAccessibleName('Driver 2');
+
+    await user.keyboard('{Escape}');
+    expect(panel()).not.toBeInTheDocument();
+    // Focus wasn't in the panel, so it isn't handed to the row
+    expect(row(/Driver 2/)).not.toHaveFocus();
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+  });
+
+  it('lets go of the row after a touch tap too, so Space plays', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+
+    await user.pointer({ keys: '[TouchA]', target: row(/Driver 3/) });
+    expect(panel()).toHaveAccessibleName('Driver 3');
+    expect(row(/Driver 3/)).not.toHaveFocus();
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBe(3);
+  });
+
+  it('lets go of the row after a mouse click that closes the panel, so Space plays', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+
+    await user.click(row(/Driver 2/));
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).not.toHaveFocus();
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('keeps the row focused after a keyboard press that closes the panel', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+    row(/Driver 2/).focus();
+
+    await user.keyboard(' ');
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).toHaveFocus();
+    expect(store.getState().playing).toBe(false);
+  });
 });
