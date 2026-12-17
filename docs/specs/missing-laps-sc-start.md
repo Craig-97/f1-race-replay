@@ -1,6 +1,6 @@
 # Missing laps and Safety Car starts (audit DC-02, DC-03)
 
-Status: Approved
+Status: Built
 Branch: `fix/missing-laps-sc-start`
 
 ## Why
