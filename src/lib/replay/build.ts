@@ -75,23 +75,43 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
 };
 
 /*
- * Each lap's start (epoch ms), lap 1 first; a missing start is the previous start plus its time.
- * Stops at the race's last lap: OpenF1 also lists the slow lap after the flag.
+ * Each lap's start (epoch ms), lap 1 first, up to the last lap the car reached that has a start
+ * (at most the race's last lap: OpenF1 also lists the slow lap after the flag). A missing start is
+ * the previous start plus its time; a lap that can't be worked out either way is spaced evenly
+ * between the known starts either side, so one missing lap doesn't hide the later ones.
  */
 const lapStarts = (
   laps: Lap[],
   { lightsOut, totalLaps }: { lightsOut: number; totalLaps: number }
 ) => {
   const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
-  const starts: number[] = [];
-  for (let number = 1; number <= totalLaps && byNumber.has(number); number++) {
+  const known: (number | undefined)[] = [];
+  for (let number = 1; number <= totalLaps; number++) {
     const previous = byNumber.get(number - 1);
-    const start =
-      byNumber.get(number)!.startTime ??
-      (number === 1 ? lightsOut : undefined) ??
-      (previous?.duration != null ? starts[number - 2] + previous.duration * 1000 : undefined);
-    if (start === undefined) break;
-    starts.push(start);
+    const previousStart = known[number - 2];
+    const previousEnd =
+      previous?.duration != null && previousStart !== undefined
+        ? previousStart + previous.duration * 1000
+        : undefined;
+    known.push(
+      byNumber.get(number)?.startTime ?? (number === 1 ? lightsOut : undefined) ?? previousEnd
+    );
+  }
+  // Up to the last lap with a start that the car reached (OpenF1 lists it or a later lap, such as
+  // the slow lap after the flag): nothing is invented after a car retires
+  const lastListed = Math.max(0, ...byNumber.keys());
+  const count =
+    known.findLastIndex((start, index) => start !== undefined && index < lastListed) + 1;
+  const starts: number[] = [];
+  for (let index = 0; index < count; index++) {
+    if (known[index] !== undefined) {
+      starts.push(known[index]!);
+      continue;
+    }
+    const next = known.findIndex((start, i) => i > index && start !== undefined);
+    const gap = next - index + 1;
+    const before = starts[index - 1];
+    starts.push(before + (known[next]! - before) / gap);
   }
   return starts;
 };
@@ -108,16 +128,19 @@ const sectorSum = (sectors: (number | null)[]) =>
 
 /*
  * Each lap's sectors (flat, whole ms) and the lap times the browser can't work out from them,
- * for the first `count` laps (as many as `lapStarts` found)
+ * for the laps `lapStarts` found. A lap OpenF1 doesn't list has blank times, except a finisher's
+ * last lap: it ends where the listed slow lap after the flag starts, or it would never end.
  */
-const lapTiming = (laps: Lap[], count: number) => {
+const lapTiming = (laps: Lap[], starts: number[]) => {
   const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
   const sectors: (number | null)[] = [];
   const lapTimes: [number, number | null][] = [];
-  for (let number = 1; number <= count; number++) {
-    const lap = byNumber.get(number)!;
-    const own = lap.sectors.map(toMs);
-    const time = toMs(lap.duration);
+  for (let number = 1; number <= starts.length; number++) {
+    const lap = byNumber.get(number);
+    const own = lap ? lap.sectors.map(toMs) : [null, null, null];
+    const nextStart = number === starts.length ? byNumber.get(number + 1)?.startTime : null;
+    const untilNext = nextStart != null ? Math.round(nextStart - starts[number - 1]) : null;
+    const time = lap ? toMs(lap.duration) : untilNext;
     sectors.push(...own);
     if (time !== sectorSum(own)) lapTimes.push([number, time]);
   }
@@ -257,10 +280,7 @@ export const buildReplayTimeline = ({
     ])
   );
   const timing = new Map(
-    numbers.map(driver => [
-      driver,
-      lapTiming(lapsByDriver.get(driver) ?? [], starts.get(driver)!.length)
-    ])
+    numbers.map(driver => [driver, lapTiming(lapsByDriver.get(driver) ?? [], starts.get(driver)!)])
   );
   // The last second each car has a position for
   const seriesEnd = (driver: number) => t0 + ((progress[driver]?.length ?? 0) - 1) * 1000;

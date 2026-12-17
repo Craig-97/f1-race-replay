@@ -23,7 +23,7 @@ describe('trackStatusPeriods', () => {
   it('reads a wet race like 2024 São Paulo: VSC, SC, red flag, restart, SC', () => {
     const { periods, chequered } = trackStatusPeriods(
       [
-        // Before lights out: ignored
+        // A red flag still open at lights out: its end was missed, so it's dropped
         trackFlag(500, 'RED'),
         safetyCar(1500, 'VIRTUAL SAFETY CAR DEPLOYED'),
         safetyCar(1800, 'VIRTUAL SAFETY CAR ENDING'),
@@ -93,6 +93,173 @@ describe('trackStatusPeriods', () => {
       { from: 2000, to: 2325, kind: 'vsc' },
       { from: 2325, to: 3239, kind: 'sc' }
     ]);
+  });
+
+  it('carries a Safety Car deployed before a wet start into the race from lights out', () => {
+    const ended = trackStatusPeriods(
+      [
+        safetyCar(400, 'SAFETY CAR DEPLOYED'),
+        safetyCar(2500, 'SAFETY CAR IN THIS LAP'),
+        trackFlag(3000, 'GREEN')
+      ],
+      window
+    );
+    const neverEnded = trackStatusPeriods(
+      [safetyCar(400, 'SAFETY CAR DEPLOYED'), trackFlag(9000, 'CHEQUERED')],
+      window
+    );
+
+    expect(ended.periods).toEqual([{ from: 1000, to: 3000, kind: 'sc' }]);
+    expect(neverEnded).toEqual({
+      periods: [{ from: 1000, to: 9000, kind: 'sc' }],
+      chequered: 9000
+    });
+  });
+
+  it('carries a VSC open at lights out, and drops a period that ended before it', () => {
+    const { periods } = trackStatusPeriods(
+      [
+        trackFlag(100, 'RED'),
+        trackFlag(300, 'GREEN'),
+        safetyCar(600, 'VIRTUAL SAFETY CAR DEPLOYED'),
+        safetyCar(1200, 'VIRTUAL SAFETY CAR ENDING')
+      ],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 1000, to: 1200, kind: 'vsc' }]);
+  });
+
+  it('ignores a chequered flag before lights out, and a period closed exactly at lights out', () => {
+    const result = trackStatusPeriods(
+      [
+        trackFlag(200, 'CHEQUERED'),
+        safetyCar(300, 'SAFETY CAR DEPLOYED'),
+        trackFlag(1000, 'GREEN'),
+        safetyCar(2000, 'SAFETY CAR DEPLOYED'),
+        trackFlag(2500, 'GREEN')
+      ],
+      window
+    );
+
+    expect(result).toEqual({
+      periods: [{ from: 2000, to: 2500, kind: 'sc' }],
+      chequered: undefined
+    });
+  });
+
+  it('drops a Safety Car that ends before lights out', () => {
+    const { periods } = trackStatusPeriods(
+      [safetyCar(200, 'SAFETY CAR DEPLOYED'), trackFlag(800, 'GREEN')],
+      window
+    );
+
+    expect(periods).toEqual([]);
+  });
+
+  it('carries a VSC open at lights out that never ends to the end without a flag', () => {
+    const { periods } = trackStatusPeriods([safetyCar(900, 'VSC DEPLOYED')], window);
+
+    expect(periods).toEqual([{ from: 1000, to: 10_000, kind: 'vsc' }]);
+  });
+
+  it('drops a red flag open at lights out when a Safety Car follows it, keeping the Safety Car', () => {
+    const { periods } = trackStatusPeriods(
+      [trackFlag(500, 'RED'), safetyCar(1500, 'SAFETY CAR DEPLOYED'), trackFlag(2000, 'GREEN')],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 1500, to: 2000, kind: 'sc' }]);
+  });
+
+  it('splits a Safety Car carried over lights out where a red flag follows it', () => {
+    const { periods } = trackStatusPeriods(
+      [
+        safetyCar(700, 'SAFETY CAR DEPLOYED'),
+        trackFlag(1800, 'RED'),
+        message(2600, { category: 'SessionStatus', message: 'SESSION STARTED' })
+      ],
+      window
+    );
+
+    expect(periods).toEqual([
+      { from: 1000, to: 1800, kind: 'sc' },
+      { from: 1800, to: 2600, kind: 'red' }
+    ]);
+  });
+
+  it('keeps a Safety Car deployed before lights out going past a chequered flag before it', () => {
+    const result = trackStatusPeriods(
+      [
+        safetyCar(300, 'SAFETY CAR DEPLOYED'),
+        trackFlag(600, 'CHEQUERED'),
+        trackFlag(1400, 'GREEN'),
+        trackFlag(9000, 'CHEQUERED')
+      ],
+      window
+    );
+
+    expect(result).toEqual({ periods: [{ from: 1000, to: 1400, kind: 'sc' }], chequered: 9000 });
+  });
+
+  it('reads 2025 Belgium’s Safety Car start, ended by the rolling start on lap 4', () => {
+    // Seconds from 13:00 UTC; lights out ("SESSION STARTED", lap 1's start) at 14:20:00.065
+    const s = (seconds: number) => seconds * 1000;
+    const other = (time: number, text: string) =>
+      message(time, { category: 'Other', message: text });
+    const spa = { lightsOut: s(4800.065), end: s(10_000) };
+
+    const { periods } = trackStatusPeriods(
+      [
+        other(s(301), 'FORMATION LAP WILL BE STARTED BEHIND THE SAFETY CAR'),
+        trackFlag(s(718), 'RED'),
+        message(s(3290), {
+          category: 'Flag',
+          flag: 'CLEAR',
+          scope: 'Track',
+          message: 'TRACK CLEAR'
+        }),
+        other(s(4501), 'RACE WILL START BEHIND THE SAFETY CAR'),
+        message(s(4800), {
+          category: 'Flag',
+          flag: 'GREEN',
+          scope: 'Track',
+          message: 'GREEN LIGHT - PIT EXIT OPEN'
+        }),
+        message(s(4800.065), { category: 'SessionStatus', message: 'SESSION STARTED' }),
+        other(s(5375), 'ROLLING START')
+      ],
+      spa
+    );
+
+    expect(periods).toEqual([{ from: s(4800.065), to: s(5375), kind: 'sc' }]);
+  });
+
+  it('keeps a Safety Car start through an announced rolling start, until the start itself', () => {
+    const other = (time: number, text: string) =>
+      message(time, { category: 'Other', message: text });
+    const { periods } = trackStatusPeriods(
+      [
+        other(500, 'RACE WILL START BEHIND THE SAFETY CAR'),
+        other(600, 'RACE WILL RESUME AT 14:06 - ROLLING START PROCEDURE'),
+        other(4000, 'ROLLING START')
+      ],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 1000, to: 4000, kind: 'sc' }]);
+  });
+
+  it('ends a Safety Car start on a green flag after lights out without a rolling start message', () => {
+    const { periods } = trackStatusPeriods(
+      [
+        message(500, { category: 'Other', message: 'RACE WILL START BEHIND THE SAFETY CAR' }),
+        trackFlag(3000, 'GREEN')
+      ],
+      window
+    );
+
+    expect(periods).toEqual([{ from: 1000, to: 3000, kind: 'sc' }]);
   });
 
   it('closes a period still open at the chequered flag, or at the end without one', () => {
