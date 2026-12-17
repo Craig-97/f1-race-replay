@@ -55,7 +55,7 @@ No visible change.
 - `"postbuild": "tsx scripts/checks/lifetimes.mts"`: npm runs it after every `npm run build`,
   locally and on Vercel (which runs the `build` script), so a regression fails the preview build.
   `SKIP_LIFETIME_CHECK=1` skips it in an emergency. CI doesn't build, so CI runs only the check's
-  logic tests (`scripts/checks/lifetimes.test.ts`, synthetic manifests).
+  logic tests (`scripts/checks/lifetimeRules.test.ts`, `scripts/checks/lifetimes.test.ts` (the CLI), synthetic manifests).
 
 ### 2. Request counts: `src/lib/data/coldRequests.test.ts`
 
@@ -72,7 +72,7 @@ No visible change.
 
 ### 3. Real-race check: `src/test/raceInvariants.ts` + `src/lib/data/fixtureRace.test.ts`
 
-- A helper that decodes a timeline and checks every second: each running car's place is unique,
+- A helper that decodes a timeline and checks every second: no two running cars report one place for over 10 s,
   distance never goes backwards (beyond rounding), and each lap starts within a few metres of the
   line.
 - Run over the timeline `getReplayTimeline` builds from the fixture race through the real client.
@@ -91,8 +91,8 @@ None changes. Routes checked (from the build): `/races/<y>/<slug>`, `/championsh
 1. **Fixture race and invariant check** (server): `src/test/fixtures/openf1Race.ts`,
    `src/test/raceInvariants.ts`, `src/lib/data/fixtureRace.test.ts`.
 2. **Request counts** (server): `src/lib/data/coldRequests.test.ts`.
-3. **Lifetime check** (server): `scripts/checks/lifetimes.mts`, `scripts/checks/lifetimes.ts`
-   (pure logic), `scripts/checks/lifetimes.test.ts`, `package.json` `postbuild`.
+3. **Lifetime check** (server): `scripts/checks/lifetimes.mts`, `scripts/checks/lifetimeRules.ts`
+   (pure logic), `scripts/checks/lifetimeRules.test.ts`, `scripts/checks/lifetimes.test.ts` (the CLI), `package.json` `postbuild`.
 
 ## Acceptance criteria
 

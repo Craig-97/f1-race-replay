@@ -182,4 +182,19 @@ describe('the build lifetime check', () => {
 
     expect(check(manifest).errors).toEqual([expect.stringContaining('replay is not prerendered')]);
   });
+
+  it('only warns when the latest race changed during the build', () => {
+    // The race page lists the race before; the replay pages already list the new one
+    const manifest = manifestWith({ [RACE]: HOUR });
+    const next = '/races/2027/australian';
+    manifest.routes[`${next}/replay`] = manifest.routes[`${RACE}/replay`];
+    delete manifest.routes[`${RACE}/replay`];
+
+    const { errors, warnings } = check(manifest);
+
+    expect(errors).toEqual([]);
+    expect(warnings[0]).toBe(
+      `The latest race changed during the build: race pages ${RACE}, replay pages ${next}/replay`
+    );
+  });
 });

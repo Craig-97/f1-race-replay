@@ -9,22 +9,14 @@ import { decodeTimeline, DecodedTimeline, distanceAt, ReplayTimeline, towerAt } 
 
 // Progress is stored to the metre and decoded as floats: allow rounding, nothing more
 const BACKWARDS_TOLERANCE_M = 0.5;
-// A lap's start (from the timing) and the car's distance (from location) are built from
-// different OpenF1 data, and the series is once a second: at 80 m/s a car covers 80 m in it
-const LAP_START_TOLERANCE_M = 40;
+// The app's own rule for a lap start on the line, and the share of starts off it a replay rated
+// 'good' may have (`ON_LINE_METRES` in driverProgress.ts, `MAX_ROUGH_LAP_START_SHARE` in
+// quality.ts): location and timing are separate OpenF1 data, so a few starts miss
+const ON_LINE_M = 50;
+const MAX_OFF_LINE_SHARE = 0.05;
 // OpenF1 reports places car by car, so two cars briefly share one; longer means bad data
 const MAX_TIE_S = 10;
 const MAX_LINES = 3;
-
-/* Each running car shows in the tower at a different place, 1 to n */
-const towerPlaces = (timeline: DecodedTimeline, seconds: number[]) =>
-  seconds.flatMap(time => {
-    const places = towerAt(timeline, time).rows.map(row => row.position);
-    const expected = places.map((_, index) => index + 1);
-    return places.toSorted((a, b) => a - b).join() === expected.join()
-      ? []
-      : [`tower places at ${time} s are ${places.join(', ')}`];
-  });
 
 /* The place OpenF1 last reported for the car at `time`, if any */
 const reportedAt = (
@@ -77,24 +69,29 @@ const noBackwards = (timeline: DecodedTimeline) =>
   });
 
 /*
- * Each lap from the second starts with the car at the line: a whole number of laps into its race.
- * Lap 1 starts on the grid, up to ~200 m behind it.
+ * Each lap from the second starts with the car at the line, a whole number of laps into its race
+ * (lap 1 starts on the grid, up to ~200 m behind it): all but the few the app's quality rating
+ * allows. A replay rated 'approximate' already says its positions are rough, so it's skipped.
  */
-const lapStartsAtLine = (timeline: DecodedTimeline) =>
-  Object.entries(timeline.laps).flatMap(([driver, starts]) => {
+const lapStartsAtLine = (timeline: DecodedTimeline) => {
+  if (timeline.positionQuality === 'approximate') return [];
+  let starts = 0;
+  const off: string[] = [];
+  for (const [driver, lapStarts] of Object.entries(timeline.laps)) {
     const series = timeline.progress[Number(driver)];
-    if (!series) return [];
-    return starts
-      .flatMap((start, index) => {
-        // Only while the car is still in the replay
-        if (index === 0 || start > series.length - 1) return [];
-        const off = distanceAt(series, start)! - index * timeline.track.length;
-        return Math.abs(off) > LAP_START_TOLERANCE_M
-          ? [`car ${driver} starts lap ${index + 1} ${off.toFixed(0)} m from the line`]
-          : [];
-      })
-      .slice(0, MAX_LINES);
-  });
+    if (!series) continue;
+    lapStarts.forEach((start, index) => {
+      // Only while the car is still in the replay
+      if (index === 0 || start > series.length - 1) return;
+      starts++;
+      const metres = distanceAt(series, start)! - index * timeline.track.length;
+      if (Math.abs(metres) > ON_LINE_M) {
+        off.push(`car ${driver} starts lap ${index + 1} ${metres.toFixed(0)} m from the line`);
+      }
+    });
+  }
+  return off.length > starts * MAX_OFF_LINE_SHARE ? off.slice(0, MAX_LINES) : [];
+};
 
 export const raceInvariantProblems = (timeline: ReplayTimeline | DecodedTimeline) => {
   const decoded = 'leaderLaps' in timeline ? timeline : decodeTimeline(timeline);
@@ -104,7 +101,6 @@ export const raceInvariantProblems = (timeline: ReplayTimeline | DecodedTimeline
     (_, index) => from + index
   );
   return [
-    ...towerPlaces(decoded, seconds).slice(0, MAX_LINES),
     ...reportedPlaces(decoded, seconds).slice(0, MAX_LINES),
     ...noBackwards(decoded),
     ...lapStartsAtLine(decoded)

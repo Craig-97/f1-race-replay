@@ -1,4 +1,6 @@
 // @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
 import { FIRST_SEASON } from '~/lib/season';
 import { getBuiltRace } from './builtRace';
 import { getFastestLaps } from './fastestLaps';
@@ -19,9 +21,10 @@ import { committedRace, stubOpenF1 } from '~/test/openf1Stub';
  * entry once however many components read it:
  * - the cached functions other modules import are memoized on their arguments (`memoizeExports`),
  *   so each distinct entry (`final` included) fills once;
- * - the two cached functions only their own module calls (the season fill and the timeline build)
- *   can't be wrapped: their fills (`OpenF1 usage` lines) count once per scope and key, which is
- *   what their entries are keyed on.
+ * - the timeline build is cached inside its module, so the build it runs (`assembleTimeline`) is
+ *   memoized on the same race fields its entry is keyed on;
+ * - the season fill only its own module calls can't be wrapped: its fills (`OpenF1 usage`
+ *   lines) count once per year, which is what its entry is keyed on.
  * Every request must fall inside a measured fill, so none escapes the count.
  *
  * The clock is mid-December 2026: every season we show is committed (src/data/seasons.json), so
@@ -39,6 +42,9 @@ vi.mock('./fastestLaps', importOriginal => memoized(importOriginal));
 vi.mock('./raceStandings', importOriginal => memoized(importOriginal));
 vi.mock('./openingLap', importOriginal => memoized(importOriginal));
 vi.mock('./builtRace', importOriginal => memoized(importOriginal));
+// The timeline's cache entry is keyed on the race the build reads, as `assembleTimeline` is
+// called: a second build of the same race costs nothing, a split entry a whole build
+vi.mock('./assembleTimeline', importOriginal => memoized(importOriginal));
 // The app's 30-a-minute throttle would make the counts wait out real minutes
 vi.mock('~/lib/openf1/throttle', () => ({
   createThrottle:
@@ -61,8 +67,8 @@ const fills = () =>
     .filter(([label]) => label === 'OpenF1 usage')
     .map(([, line]) => JSON.parse(line as string) as Fill);
 
-// The fills of cached functions that only their own module calls, so they can't be memoized
-const UNWRAPPED_FILLS = new Set(['season', 'timeline']);
+// The fill of the cached season, which only its own module calls, so it can't be memoized
+const UNWRAPPED_FILLS = new Set(['season']);
 
 /* The requests a cold cache would send: each fill of an unwrapped function once per scope and key */
 const coldRequests = () => {
@@ -98,6 +104,29 @@ const racePage = async (year: number, slug: string) => {
   ]);
   return race;
 };
+
+// What the memoizing stands in for: each of these functions is cached in the app
+const CACHED = {
+  'raceData.ts': ['getRaceDrivers', 'getRaceLaps', 'getRaceStints', 'getRaceResultRows'],
+  'raceResult.ts': ['getRaceResult'],
+  'fastestLaps.ts': ['getFastestLaps'],
+  'raceStandings.ts': ['getRaceStandings'],
+  'openingLap.ts': ['getOpeningLap'],
+  'builtRace.ts': ['getBuiltRace'],
+  // `assembleTimeline` isn't cached itself: `buildTimeline`, which calls it, is
+  'replay.ts': ['buildTimeline']
+};
+
+describe('the cache the counts assume', () => {
+  // Memoizing a function that lost its `'use cache'` would hide the requests it now repeats
+  it.each(Object.entries(CACHED))('is in place in %s', (file, names) => {
+    const source = fs.readFileSync(path.join(import.meta.dirname, file), 'utf8');
+    for (const name of names) {
+      const body = source.slice(source.indexOf(`const ${name} = async`));
+      expect(body.slice(0, body.indexOf('\n};')), name).toMatch(/^\s*'use cache[:']/m);
+    }
+  });
+});
 
 describe('the OpenF1 requests of a cold route', () => {
   beforeEach(() => {

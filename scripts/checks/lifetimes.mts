@@ -41,10 +41,12 @@ const findRaceEnd = (racePath: string): RaceEnd => {
   for (const replay of replays) {
     const body = path.join(NEXT, 'server/app', `${replay}.body`);
     if (!fs.existsSync(body)) continue;
-    const timeline = JSON.parse(fs.readFileSync(body, 'utf8')) as {
-      t0?: string;
-      duration?: number;
-    };
+    let timeline: { t0?: string; duration?: number };
+    try {
+      timeline = JSON.parse(fs.readFileSync(body, 'utf8')) as typeof timeline;
+    } catch {
+      continue;
+    }
     if (timeline.t0 && timeline.duration) {
       return { at: Date.parse(timeline.t0) + timeline.duration * 1000, estimate: true };
     }

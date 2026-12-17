@@ -113,16 +113,34 @@ export const checkLifetimes = ({ manifest, end, now }: Options) => {
     warnings.push("The latest race's replay wasn't built: /api/replays/0 is listed instead");
   }
 
+  // The race layout lists the built race and the replay pages the latest race: a build that
+  // runs across a new race counting as finished lists two different races (rare, and fixed by
+  // the next build), so neither is checked strictly
+  const replayPages = Object.keys(routes).filter(
+    path => routes[path].srcRoute === '/races/[year]/[slug]/replay'
+  );
+  const switched =
+    races.some(race => !replayPages.includes(`${race}/replay`)) && replayPages.length > 0;
+  if (switched) {
+    warnings.push(
+      `The latest race changed during the build: race pages ${races.join(', ')}, replay pages ${replayPages.join(', ')}`
+    );
+  }
+
   for (const race of races) {
-    const raceEnd = end(race);
+    // A replay body may belong to the other race
+    const raceEnd = switched ? null : end(race);
     const phase = phaseOf(raceEnd, now);
-    if (!raceEnd) warnings.push(`${race}: its end time is unknown, so either lifetime passes`);
+    if (!raceEnd && !switched) {
+      warnings.push(`${race}: its end time is unknown, so either lifetime passes`);
+    }
+    const settling = phase === 'settling' && !switched;
     const checks = [
-      { path: race, strict: true },
-      { path: `${race}/replay`, strict: true },
-      { path: `${race}/fastest-laps`, strict: phase === 'settling' },
-      { path: `${race}/championship`, strict: phase === 'settling' },
-      ...builtReplays.map(path => ({ path, strict: phase === 'settling' }))
+      { path: race, strict: !switched },
+      { path: `${race}/replay`, strict: !switched },
+      { path: `${race}/fastest-laps`, strict: settling },
+      { path: `${race}/championship`, strict: settling },
+      ...builtReplays.map(path => ({ path, strict: settling }))
     ];
     for (const { path, strict } of checks) {
       const seconds = lifetime(path);

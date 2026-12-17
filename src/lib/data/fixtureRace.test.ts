@@ -72,6 +72,14 @@ describe('the real-race check over the fixture race', () => {
     );
   });
 
+  it("skips lap starts on a replay the app already rates 'approximate'", async () => {
+    const timeline = await decodedCopy();
+    timeline.laps[1][1] += 5;
+    timeline.positionQuality = 'approximate';
+
+    expect(raceInvariantProblems(timeline)).toEqual([]);
+  });
+
   it('catches two running cars reporting the same place for long', async () => {
     const timeline = await decodedCopy();
     // Car 3 claims P1 alongside car 1 from 12 s after lights out, and never gives it back
