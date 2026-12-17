@@ -37,7 +37,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(now);
   vi.clearAllMocks();
-  vi.mocked(assembleTimeline).mockResolvedValue(timeline);
+  vi.mocked(assembleTimeline).mockResolvedValue({ timeline, missing: [] });
 });
 
 afterEach(() => {
@@ -141,10 +141,31 @@ describe('getReplayTimeline', () => {
     ];
 
     for (const built of incomplete) {
-      vi.mocked(assembleTimeline).mockResolvedValueOnce(built);
+      vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline: built, missing: [] });
       expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: built });
       expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
     }
+  });
+});
+
+describe('a timeline built without weather or pit stops', () => {
+  const partial = { timeline: { ...timeline, weather: [] }, missing: ['weather'] };
+
+  it('is kept for hours even once the result is final', async () => {
+    season([race(11428)]);
+    vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
+
+    expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: partial.timeline });
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+  });
+
+  it('does not make the next clean build short-lived', async () => {
+    season([race(11428)]);
+    vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
+    await getReplayTimeline(11428);
+
+    await getReplayTimeline(11428);
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
   });
 });
 
@@ -152,7 +173,7 @@ describe('OpenF1 usage of a build', () => {
   let log: ReturnType<typeof vi.spyOn>;
 
   /* A build that sends two requests to OpenF1, then gives `result` */
-  const build = (result: () => Promise<ReplayTimeline>) =>
+  const build = (result: () => Promise<{ timeline: ReplayTimeline; missing: string[] }>) =>
     vi.mocked(assembleTimeline).mockImplementationOnce(async () => {
       recordOpenF1Attempt({ endpoint: 'laps', attempt: 0, status: 200, bytes: 100 });
       recordOpenF1Attempt({ endpoint: 'laps', attempt: 1, status: 200, bytes: 100 });
@@ -172,7 +193,7 @@ describe('OpenF1 usage of a build', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('logs one line for a built timeline, with its requests and retries', async () => {
-    build(async () => timeline);
+    build(async () => ({ timeline, missing: [] }));
 
     await getReplayTimeline(11428);
 
@@ -189,11 +210,19 @@ describe('OpenF1 usage of a build', () => {
 
   it('logs built-settling for a race whose result may still change, kept for hours', async () => {
     // Complete data: the 3 days after the race alone keep it for hours
-    build(async () => timeline);
+    build(async () => ({ timeline, missing: [] }));
 
     await getReplayTimeline(11430);
 
     expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-settling' })]);
+  });
+
+  it('logs built-partial for a build without weather or pit stops', async () => {
+    build(async () => ({ timeline, missing: ['pit stops'] }));
+
+    await getReplayTimeline(11428);
+
+    expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-partial' })]);
   });
 
   it('logs unavailable when the data is incomplete', async () => {

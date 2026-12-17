@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_rethrow } from 'next/navigation';
 import {
   getDrivers,
   getIntervals,
@@ -40,8 +41,23 @@ const bestLaps = (laps: Lap[]) => {
 };
 
 /*
+ * An optional request: null when it fails (OpenF1 503, rate limit), so the replay can be built
+ * without it. An empty list is a real answer, not a failure.
+ */
+const optional = async <T>(request: Promise<T>): Promise<T | null> => {
+  try {
+    return await request;
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+};
+
+/*
  * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its replay timeline. Throws
- * NotReplayableError when the data is incomplete. Uncached: `getReplayTimeline` caches it.
+ * NotReplayableError when the data is incomplete. Weather and pit stops are optional: when their
+ * request fails the timeline is built without them and `missing` names what was left out, so the
+ * caller keeps it only briefly. Uncached: `getReplayTimeline` caches it.
  */
 export const assembleTimeline = async ({
   sessionKey,
@@ -58,19 +74,25 @@ export const assembleTimeline = async ({
    * missing location data, or a tyre not known yet
    */
   settling: boolean;
-}): Promise<ReplayTimeline> => {
-  const [drivers, laps, positions, intervals, stints, pits, raceControl, results, weather] =
+}): Promise<{ timeline: ReplayTimeline; missing: string[] }> => {
+  const [drivers, laps, positions, intervals, stints, pitStops, raceControl, results, weatherRows] =
     await Promise.all([
       getDrivers({ sessionKey }),
       getLaps({ sessionKey }),
       getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
       getStints({ sessionKey }),
-      getPitStops({ sessionKey }),
+      optional(getPitStops({ sessionKey })),
       getRaceControl({ sessionKey }),
       getSessionResults({ sessionKey }),
-      getWeather({ sessionKey })
+      optional(getWeather({ sessionKey }))
     ]);
+  const pits = pitStops ?? [];
+  const weather = weatherRows ?? [];
+  const missing = [pitStops ? null : 'pit stops', weatherRows ? null : 'weather'].filter(
+    name => name !== null
+  );
+  if (missing.length > 0) console.warn(`Replay ${sessionKey} built without ${missing.join(', ')}`);
   const window = replayWindow({ laps, positions, sessionStart });
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
@@ -127,7 +149,7 @@ export const assembleTimeline = async ({
   }
 
   const { frame: _frame, ...track } = outline;
-  return buildReplayTimeline({
+  const timeline = buildReplayTimeline({
     sessionKey,
     window,
     track,
@@ -146,4 +168,5 @@ export const assembleTimeline = async ({
       .filter(([, { positionRate }]) => positionRate < MIN_POSITION_RATE)
       .map(([n]) => n)
   });
+  return { timeline, missing };
 };

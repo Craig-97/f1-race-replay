@@ -40,7 +40,8 @@ export class NotReplayableError extends Error {
  * without fresh location data, or any car's stint without a tyre yet. Older races replay
  * with whatever data there is: gaps follow the lap timing, and a tyre OpenF1 never named shows
  * as unknown. Missing pit data never counts, and nor does missing weather (`getReplayTimeline`
- * rebuilds a settling race without it hourly instead).
+ * rebuilds a settling race without it hourly instead, and `assembleTimeline` builds without
+ * either when its request fails, kept for hours).
  */
 export const findDataProblems = ({
   results,

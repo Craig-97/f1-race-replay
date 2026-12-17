@@ -63,7 +63,7 @@ describe('assembleTimeline', () => {
   });
 
   it('makes 14 OpenF1 requests for a 22-car race, weather included', async () => {
-    const timeline = await assembleTimeline({
+    const { timeline, missing } = await assembleTimeline({
       sessionKey: 1,
       sessionStart: at(-3600),
       circuitKey: 9999,
@@ -77,13 +77,14 @@ describe('assembleTimeline', () => {
       new Set(Object.keys(ROWS))
     );
     expect(vi.mocked(openf1Fetch)).toHaveBeenCalledWith('weather', { session_key: 1 });
+    expect(missing).toEqual([]);
     expect(timeline.version).toBe(REPLAY_VERSION);
     expect(timeline.weather).toHaveLength(2);
     expect(timeline.sectors[1]).toHaveLength(9);
   });
 
   it('makes the same 14 requests while the race is settling, weather included', async () => {
-    const timeline = await assembleTimeline({
+    const { timeline, missing } = await assembleTimeline({
       sessionKey: 1,
       sessionStart: at(-3600),
       circuitKey: 9999,
@@ -95,6 +96,7 @@ describe('assembleTimeline', () => {
     expect(endpoints.filter(endpoint => endpoint === 'location')).toHaveLength(5);
     expect(vi.mocked(openf1Fetch)).toHaveBeenCalledWith('weather', { session_key: 1 });
     expect(timeline.weather).toHaveLength(2);
+    expect(missing).toEqual([]);
   });
 
   it('builds a race with no weather, settling or not', async () => {
@@ -104,7 +106,62 @@ describe('assembleTimeline', () => {
     const build = (settling: boolean) =>
       assembleTimeline({ sessionKey: 1, sessionStart: at(-3600), circuitKey: 9999, settling });
 
-    expect((await build(true)).weather).toEqual([]);
-    expect((await build(false)).weather).toEqual([]);
+    for (const settling of [true, false]) {
+      const { timeline, missing } = await build(settling);
+      expect(timeline.weather).toEqual([]);
+      expect(missing).toEqual([]);
+    }
+  });
+
+  describe('when an optional request fails', () => {
+    const failing = (...endpoints: string[]) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      vi.mocked(openf1Fetch).mockImplementation(((
+        endpoint: string,
+        params?: Record<string, unknown>
+      ) =>
+        endpoints.includes(endpoint)
+          ? Promise.reject(new Error('OpenF1 responded 503'))
+          : answer(endpoint, params)) as typeof openf1Fetch);
+    };
+    const build = () =>
+      assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        settling: false
+      });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('builds without weather and says so', async () => {
+      failing('weather');
+      const { timeline, missing } = await build();
+
+      expect(timeline.weather).toEqual([]);
+      expect(timeline.sectors[1]).toHaveLength(9);
+      expect(missing).toEqual(['weather']);
+    });
+
+    it('builds without pit stops and says so', async () => {
+      failing('pit');
+      const { timeline, missing } = await build();
+
+      expect(timeline.weather).toHaveLength(2);
+      expect(timeline.sectors[1]).toHaveLength(9);
+      expect(missing).toEqual(['pit stops']);
+    });
+
+    it('builds without both', async () => {
+      failing('pit', 'weather');
+
+      expect((await build()).missing).toEqual(['pit stops', 'weather']);
+    });
+
+    it('still fails when a required request fails', async () => {
+      failing('laps');
+
+      await expect(build()).rejects.toThrow('503');
+    });
   });
 });
