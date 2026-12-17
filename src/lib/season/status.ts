@@ -44,6 +44,19 @@ export const isSettling = (race: Race, now: number) =>
 export const resultMayChange = (endsAt: string, now: number) =>
   now < Date.parse(endsAt) + RESULT_FINAL_AFTER_MS;
 
+/*
+ * Whether no race of a season can change any more at `now`: it has races, and each is cancelled
+ * or finished with a result past `resultMayChange`. Such a season is kept for good, and the
+ * seasons script commits it as data.
+ */
+export const seasonIsFinal = (races: Race[], now: number) =>
+  races.length > 0 &&
+  races.every(
+    race =>
+      race.status === 'cancelled' ||
+      (race.status === 'finished' && !resultMayChange(race.endsAt, now))
+  );
+
 // The `hours` cache profile's expiry: the oldest a cached copy of a result can be when it's
 // served. Keep in step with the `hours` cacheLife profile if next.config.ts ever overrides it.
 const HOURS_PROFILE_EXPIRE_MS = 24 * 60 * 60 * 1000;

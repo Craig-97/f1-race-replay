@@ -6,6 +6,7 @@ import {
   raceStatus,
   RESULT_FINAL_AFTER_MS,
   resultMayChange,
+  seasonIsFinal,
   SETTLING_MS
 } from './status';
 import { Race } from './types';
@@ -87,5 +88,29 @@ describe('cachedResultMayChange', () => {
     expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS)).toBe(true);
     expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS + day - 1)).toBe(true);
     expect(cachedResultMayChange(endsAt, end + RESULT_FINAL_AFTER_MS + day)).toBe(false);
+  });
+});
+
+describe('seasonIsFinal', () => {
+  const race = (status: Race['status'], endsAt: string) => ({ status, endsAt }) as Race;
+  const lastEnd = '2025-12-07T15:00:00Z';
+  const afterFinal = Date.parse(lastEnd) + RESULT_FINAL_AFTER_MS;
+  const season = [race('finished', '2025-11-30T18:00:00Z'), race('finished', lastEnd)];
+
+  it('is final once every race is finished with a final result or cancelled', () => {
+    expect(seasonIsFinal(season, afterFinal)).toBe(true);
+    expect(seasonIsFinal([...season, race('cancelled', '2025-04-20T15:00:00Z')], afterFinal)).toBe(
+      true
+    );
+  });
+
+  it('is not final while the last result may still change', () => {
+    expect(seasonIsFinal(season, afterFinal - 1)).toBe(false);
+  });
+
+  it('is not final with a race pending or upcoming, or with no races', () => {
+    expect(seasonIsFinal([...season, race('pending', lastEnd)], afterFinal)).toBe(false);
+    expect(seasonIsFinal([...season, race('upcoming', lastEnd)], afterFinal)).toBe(false);
+    expect(seasonIsFinal([], afterFinal)).toBe(false);
   });
 });

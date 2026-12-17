@@ -13,28 +13,23 @@ import {
   isSettling,
   pickLatestRace,
   Race,
-  resultMayChange
+  seasonIsFinal
 } from '~/lib/season';
 import { buildSeason } from './buildSeason';
+import { getFinishedSeason } from './finishedSeasons';
 
 const currentYear = () => new Date().getUTCFullYear();
 
-const isSettled = (race: Race) => race.status === 'finished' || race.status === 'cancelled';
-
-/* A race whose winner can't change any more: a cancelled one, or one past `resultMayChange` */
-const isFinal = (race: Race, now: number) =>
-  race.status === 'cancelled' || !resultMayChange(race.endsAt, now);
-
 /*
- * A season's races in calendar order with status and winner. Four OpenF1 requests: sessions and
- * meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
+ * A season's races from OpenF1, in calendar order with status and winner. Four requests: sessions
+ * and meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
  * it is frozen into the entry: `max` once every race is settled and no winner can change
- * (`resultMayChange`), `minutes` while a race is running or waiting to count as finished (see
+ * (`seasonIsFinal`), `minutes` while a race is running or waiting to count as finished (see
  * `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race lookup reads it,
  * so a new instance (and a deploy, if the cache keeps entries across deployments) doesn't ask
  * OpenF1 for each season again.
  */
-export const getSeason = async (year: number): Promise<Race[]> => {
+const fetchSeason = async (year: number): Promise<Race[]> => {
   'use cache: remote';
   cacheTag(`season-${year}`);
 
@@ -62,12 +57,19 @@ export const getSeason = async (year: number): Promise<Race[]> => {
     },
     { scope: 'season', key: year }
   );
-  if (races.length > 0 && races.every(race => isSettled(race) && isFinal(race, now))) {
-    cacheLife('max');
-  } else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
+  if (seasonIsFinal(races, now)) cacheLife('max');
+  else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return races;
 };
+
+/*
+ * A season's races in calendar order with status and winner: a finished season from the committed
+ * data (src/data/seasons.json, no request), any other from OpenF1 through the cached
+ * `fetchSeason`. Not cached itself: committed seasons are already in the bundle.
+ */
+export const getSeason = async (year: number): Promise<Race[]> =>
+  getFinishedSeason(year) ?? fetchSeason(year);
 
 /* Seasons from 2023 to the current UTC year that have at least one race session */
 export const getSeasonYears = async (): Promise<number[]> => {
@@ -118,9 +120,10 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
 };
 
 /*
- * The race with this session key in any season we show, or null. Searches the cached seasons
- * newest first, so an unknown key costs OpenF1 nothing once they're cached. Its own lifetime
- * (not the seasons'): `max` for a finished race whose winner can't change any more in the cached
+ * The race with this session key in any season we show, or null. Searches the committed finished
+ * seasons first (no request), then the others newest first, so an older race costs no season
+ * requests and an unknown key costs OpenF1 nothing once the current season is cached. Its own
+ * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in the cached
  * season it read (`cachedResultMayChange`), so a finished replay is kept for good; `hours` until
  * then; anything else is rechecked after a minute (the season itself refreshes hourly).
  */
@@ -128,9 +131,15 @@ export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | nu
   'use cache';
   cacheTag(`replay-${sessionKey}`);
 
+  const latest = currentYear();
+  const years = Array.from({ length: latest - FIRST_SEASON + 1 }, (_, index) => latest - index);
+  const committed = (year: number) => getFinishedSeason(year) !== undefined;
+  // Committed seasons first (no request), then the rest newest first
+  const order = [...years.filter(committed), ...years.filter(year => !committed(year))];
   let race: Race | null = null;
-  for (let year = currentYear(); year >= FIRST_SEASON && !race; year--) {
+  for (const year of order) {
     race = (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey) ?? null;
+    if (race) break;
   }
   if (race) cacheTag(`season-${race.year}`);
   if (race?.status !== 'finished') cacheLife('minutes');
