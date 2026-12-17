@@ -57,9 +57,10 @@ None. No route's rendering, caching or Suspense boundaries change.
 - **AC1** No file outside `src/components/replay` imports `PrefetchReplayLink` from the replay
   barrel, and the replay barrel no longer exports it.
 - **AC2** In `.next/diagnostics/route-bundle-stats.json`, the three result tabs
-  (`/races/[year]/[slug]`, `…/championship`, `…/fastest-laps`) and the calendar
-  (`/races/[year]`) load less first-load JavaScript than before; the PR shows a before/after
-  table in KB, raw and gzipped.
+  (`/races/[year]/[slug]`, `…/championship`, `…/fastest-laps`) load less first-load JavaScript
+  than before, and no route loads more; the PR shows a before/after table in KB, raw and
+  gzipped. (`LatestRaceHero` renders on the home page, which also shows `ReplayPreview` and so
+  keeps the player code; the season calendar never imported the link.)
 - **AC3** The race hero's and the calendar latest-race hero's "Watch replay" links still prefetch
   the timeline on hover, touch and focus (the existing `PrefetchReplayLink` tests pass from their
   new home).

@@ -31,7 +31,7 @@ export const ReplayLoader = ({ phase, errorKind, onRetry, outline }: ReplayLoade
   const failed = phase === 'error';
   const message = (
     <>
-      <p className="font-display text-xl font-semibold text-pretty uppercase italic">{title}</p>
+      <p className="font-display text-xl font-bold text-pretty uppercase italic">{title}</p>
       {detail ? <p className="text-pretty text-muted">{detail}</p> : null}
       {step ? <p className="text-sm text-pretty text-faint">{step}</p> : null}
     </>
