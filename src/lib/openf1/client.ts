@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { buildQuery, QueryParams } from './query';
 import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, MAX_BAD_ROW_SHARE } from './schemas';
 import { createThrottle } from './throttle';
-import { recordOpenF1Attempt } from './usage';
+import { currentOpenF1Fill, recordOpenF1Attempt } from './usage';
 
 const BASE_URL = 'https://api.openf1.org/v1';
 const MAX_RETRIES = 3;
@@ -42,6 +42,17 @@ interface ClientOptions {
 type Schedule = ReturnType<typeof createThrottle>;
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/* Settles with `promise`, or rejects with the signal's reason as soon as it aborts */
+const untilAborted = <T>(promise: Promise<T>, signal?: AbortSignal) => {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason as unknown);
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason as unknown);
+    signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+};
 
 // OpenF1 also answers 422 to large requests while it's busy (the same request succeeds later)
 const isRetryable = (status: number) => status === 429 || status === 422 || status >= 500;
@@ -154,30 +165,62 @@ export const createOpenF1Fetch = ({
   perMinute = 30,
   schedule = createThrottle({ concurrency, minGap, perMinute })
 }: ClientOptions = {}) => {
-  // The body is read inside the throttled task, so a large download still counts as running
-  const request = (url: string) =>
-    schedule<RawResponse>(async () => {
-      const response = await fetchImpl(url, {
-        headers: { accept: 'application/json' },
-        signal: AbortSignal.timeout(TIMEOUT_MS)
-      });
-      return {
-        status: response.status,
-        retryAfter: response.headers.get('retry-after'),
-        body: await response.text()
-      };
-    });
+  /*
+   * One attempt. The body is read inside the throttled task, so a large download still counts as
+   * running. `sent` says whether it reached the network: a task dropped from the queue didn't.
+   */
+  const request = async (url: string, signal?: AbortSignal) => {
+    let sent = false;
+    try {
+      const response = await schedule<RawResponse>(
+        async () => {
+          sent = true;
+          const response = await fetchImpl(url, {
+            headers: { accept: 'application/json' },
+            signal: signal
+              ? AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
+              : AbortSignal.timeout(TIMEOUT_MS)
+          });
+          return {
+            status: response.status,
+            retryAfter: response.headers.get('retry-after'),
+            body: await response.text()
+          };
+        },
+        { signal }
+      );
+      return { sent, response };
+    } catch (error) {
+      return { sent, error };
+    }
+  };
 
+  const cancelled = (url: string, signal: AbortSignal) =>
+    new OpenF1Error(`OpenF1 request cancelled: ${url}`, { cause: signal.reason });
+
+  /*
+   * Sends `url`, retrying 429, 422, 5xx and network failures up to 3 times. Inside a fill (see
+   * `measureOpenF1Usage`) each retry also spends one of the fill's, and the request is cancelled
+   * (queued, in flight or waiting to retry) when the fill ends.
+   */
   const fetchWithRetry = async (url: string, endpoint: Endpoint) => {
+    const fill = currentOpenF1Fill();
+    const signal = fill?.signal;
+    const mayRetry = (attempt: number) => attempt < MAX_RETRIES && (fill ? fill.takeRetry() : true);
+
     for (let attempt = 0; ; attempt++) {
-      const canRetry = attempt < MAX_RETRIES;
-      let response: RawResponse;
-      try {
-        response = await request(url);
-      } catch (error) {
+      if (signal?.aborted) throw cancelled(url, signal);
+      const { sent, response, error } = await request(url, signal);
+      if (signal?.aborted) {
+        if (sent) recordOpenF1Attempt({ endpoint, attempt });
+        throw cancelled(url, signal);
+      }
+      if (!response) {
         recordOpenF1Attempt({ endpoint, attempt });
-        if (!canRetry) throw new OpenF1Error(`OpenF1 request failed: ${url}`, { cause: error });
-        await sleep(retryDelay(null, attempt));
+        if (!mayRetry(attempt)) {
+          throw new OpenF1Error(`OpenF1 request failed: ${url}`, { cause: error });
+        }
+        await untilAborted(sleep(retryDelay(null, attempt)), signal).catch(() => undefined);
         continue;
       }
       recordOpenF1Attempt({
@@ -187,8 +230,10 @@ export const createOpenF1Fetch = ({
         retryAfter: response.retryAfter,
         bytes: response.body.length
       });
-      if (!isRetryable(response.status) || !canRetry) return response;
-      await sleep(retryDelay(response.retryAfter, attempt));
+      if (!isRetryable(response.status) || !mayRetry(attempt)) return response;
+      await untilAborted(sleep(retryDelay(response.retryAfter, attempt)), signal).catch(
+        () => undefined
+      );
     }
   };
 

@@ -48,8 +48,9 @@ None.
 ## Data and rendering
 
 No route, cache lifetime or payload changes. `src/lib/openf1/usage.ts` holds the fill scope,
-`client.ts` reads it, `throttle.ts` gains cancellation. The usage log line is unchanged and still
-counts every request sent (an aborted in-flight one counts; a dropped queued one doesn't).
+`client.ts` reads it, `throttle.ts` gains cancellation. The usage log line is unchanged. It is written as
+the fill ends, so it counts every request that answered (or failed) within the fill; a queued one
+dropped at the end was never sent, and one in flight when the fill ends settles after the line.
 
 ## Stages
 

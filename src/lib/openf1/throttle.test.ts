@@ -79,4 +79,65 @@ describe('createThrottle', () => {
     await expect(failed).rejects.toThrow('boom');
     await expect(passed).resolves.toBe('ok');
   });
+
+  it('drops a cancelled task from the queue without using its slot', async () => {
+    const schedule = createThrottle({ concurrency: 1, minGap: 0 });
+    const first = deferred();
+    const ran: string[] = [];
+    const controller = new AbortController();
+
+    const running = schedule(async () => {
+      ran.push('running');
+      await first.promise;
+    });
+    const cancelled = schedule(async () => ran.push('cancelled'), { signal: controller.signal });
+    const after = schedule(async () => ran.push('after'));
+    controller.abort(new Error('fill ended'));
+
+    await expect(cancelled).rejects.toThrow('fill ended');
+    first.resolve();
+    await Promise.all([running, after]);
+    expect(ran).toEqual(['running', 'after']);
+  });
+
+  it('rejects at once when the signal has already aborted', async () => {
+    const schedule = createThrottle({ concurrency: 1, minGap: 0 });
+    const task = vi.fn(async () => 'ok');
+
+    await expect(schedule(task, { signal: AbortSignal.abort(new Error('gone')) })).rejects.toThrow(
+      'gone'
+    );
+    expect(task).not.toHaveBeenCalled();
+  });
+
+  it('cancels a task waiting for the per-minute window', async () => {
+    const schedule = createThrottle({ concurrency: 10, minGap: 0, perMinute: 1 });
+    const controller = new AbortController();
+    const task = vi.fn(async () => 'late');
+
+    await schedule(async () => 'first');
+    const waiting = schedule(task, { signal: controller.signal });
+    const outcome = waiting.catch((error: Error) => error.message);
+    await vi.advanceTimersByTimeAsync(30_000);
+    controller.abort(new Error('fill ended'));
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    await expect(outcome).resolves.toBe('fill ended');
+    expect(task).not.toHaveBeenCalled();
+  });
+
+  it('leaves a running task alone when its signal aborts', async () => {
+    const schedule = createThrottle({ concurrency: 1, minGap: 0 });
+    const controller = new AbortController();
+
+    const running = schedule(
+      async () => {
+        controller.abort(new Error('fill ended'));
+        return 'finished';
+      },
+      { signal: controller.signal }
+    );
+
+    await expect(running).resolves.toBe('finished');
+  });
 });

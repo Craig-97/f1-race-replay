@@ -43,9 +43,24 @@ export const createThrottle = ({ concurrency, minGap, perMinute = Infinity }: Th
     pump();
   };
 
-  return <T>(task: () => Promise<T>) =>
+  /*
+   * Queues `task`. Once `signal` aborts, a task that hasn't started leaves the queue without
+   * using a slot and rejects with the signal's reason; a running task isn't touched.
+   */
+  return <T>(task: () => Promise<T>, { signal }: { signal?: AbortSignal } = {}) =>
     new Promise<T>((resolve, reject) => {
-      queue.push(() => {
+      if (signal?.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      const cancel = () => {
+        const index = queue.indexOf(start);
+        if (index === -1) return;
+        queue.splice(index, 1);
+        reject(signal!.reason);
+      };
+      const start = () => {
+        signal?.removeEventListener('abort', cancel);
         Promise.resolve()
           .then(task)
           .then(resolve, reject)
@@ -53,7 +68,9 @@ export const createThrottle = ({ concurrency, minGap, perMinute = Infinity }: Th
             running--;
             pump();
           });
-      });
+      };
+      signal?.addEventListener('abort', cancel, { once: true });
+      queue.push(start);
       pump();
     });
 };
