@@ -11,9 +11,9 @@ import { DRIVER_PANEL_ID, towerRowId } from './constants';
 
 /*
  * The pinned driver's panel, between the map and the controls: open while a car is pinned in the
- * tower (one state). Close, Escape or the driver's row again closes it; closing from inside the
- * panel hands focus back to that row. A fixed height (the map gives up the space), so only its
- * body scrolls.
+ * tower (one state). Close, Escape or the driver's row again closes it. Closed from the keyboard
+ * inside the panel, focus goes back to that row; closed by a click, focus is let go so Space plays.
+ * A fixed height (the map gives up the space), so only its body scrolls.
  */
 export const DriverPanel = () => {
   const pinned = useReplayStore(s => s.pinned);
@@ -33,12 +33,16 @@ const OpenPanel = ({ driver }: { driver: number }) => {
   const { panelRef, closeRef } = useDriverPanelArrival({ driver, keyboard });
   const headingId = useId();
 
-  const close = () => {
+  // From the keyboard, focus in the panel goes back to the row. A click lets go of it instead, so
+  // Space plays and pauses rather than pressing the row
+  const close = ({ keyboard }: { keyboard: boolean }) => {
     const inPanel = panelRef.current?.contains(document.activeElement) ?? false;
     unpin();
-    if (inPanel) document.getElementById(towerRowId(driver))?.focus();
+    if (!inPanel) return;
+    if (keyboard) document.getElementById(towerRowId(driver))?.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
-  useEscapeKey(close, { enabled: true });
+  useEscapeKey(() => close({ keyboard: true }), { enabled: true });
 
   return (
     <m.section
@@ -56,7 +60,8 @@ const OpenPanel = ({ driver }: { driver: number }) => {
         ref={closeRef}
         type="button"
         aria-label="Close"
-        onClick={close}
+        // A click with no pointer behind it (detail 0) came from Enter or Space
+        onClick={event => close({ keyboard: event.detail === 0 })}
         className="absolute top-1 right-1 z-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-muted transition-colors duration-150 ease-snap hover:text-text focus-visible:focus-ring-inset">
         <span aria-hidden="true">×</span>
       </button>

@@ -28,6 +28,10 @@ const rows = () =>
     .map(button => button.textContent);
 
 describe('TimingTower', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('lists every car in grid order, with the leader marked', () => {
     renderTower();
 
@@ -88,6 +92,14 @@ describe('TimingTower', () => {
     await user.unhover(car3);
     expect(store.getState().highlighted).toBeNull();
 
+    // jsdom never matches :hover; the pointer resting on the row after the click does
+    const { matches: original } = Element.prototype;
+    vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string
+    ) {
+      return selector === ':hover' || original.call(this, selector);
+    });
     await user.click(car3);
     expect(store.getState().pinned).toBe(3);
     expect(car3).toHaveAttribute('aria-expanded', 'true');

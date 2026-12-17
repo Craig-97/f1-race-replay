@@ -40,8 +40,9 @@ describe('DriverPanel', () => {
     expect(panel()).toHaveAccessibleName('Driver 2');
     expect(panel()).toHaveAttribute('id', 'driver-panel');
     expect(screen.getByRole('heading', { level: 2, name: 'Driver 2' })).toBeInTheDocument();
-    // A mouse click leaves focus in the tower
-    expect(row(/Driver 2/)).toHaveFocus();
+    // A mouse click doesn't move focus into the panel, and lets go of the row so Space pauses
+    expect(panel()).not.toContainElement(document.activeElement as HTMLElement);
+    expect(row(/Driver 2/)).not.toHaveFocus();
 
     await user.click(row(/Driver 3/));
     expect(panel()).toHaveAccessibleName('Driver 3');
@@ -78,6 +79,25 @@ describe('DriverPanel', () => {
 
     expect(panel()).not.toBeInTheDocument();
     expect(store.getState().pinned).toBeNull();
+    // A click lets go of focus rather than handing it to the row, so Space plays
+    expect(row(/Driver 2/)).not.toHaveFocus();
+    expect(store.getState().playing).toBe(false);
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('gives focus back to the row when its Close button is pressed with Enter', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).toHaveFocus();
   });
 
   it('takes focus when opened from the keyboard and gives it back to the row on Escape', async () => {
@@ -163,5 +183,65 @@ describe('DriverPanel', () => {
 
     matchMedia.mockRestore();
     scroll.mockRestore();
+  });
+
+  it('plays and pauses with Space while a mouse-opened panel stays open, then Escape closes it', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(panel()).toHaveAccessibleName('Driver 2');
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(false);
+    expect(panel()).toHaveAccessibleName('Driver 2');
+
+    await user.keyboard('{Escape}');
+    expect(panel()).not.toBeInTheDocument();
+    // Focus wasn't in the panel, so it isn't handed to the row
+    expect(row(/Driver 2/)).not.toHaveFocus();
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+  });
+
+  it('lets go of the row after a touch tap too, so Space plays', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+
+    await user.pointer({ keys: '[TouchA]', target: row(/Driver 3/) });
+    expect(panel()).toHaveAccessibleName('Driver 3');
+    expect(row(/Driver 3/)).not.toHaveFocus();
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBe(3);
+  });
+
+  it('lets go of the row after a mouse click that closes the panel, so Space plays', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    await user.click(row(/Driver 2/));
+
+    await user.click(row(/Driver 2/));
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).not.toHaveFocus();
+
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('keeps the row focused after a keyboard press that closes the panel', async () => {
+    const store = renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+    row(/Driver 2/).focus();
+
+    await user.keyboard(' ');
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).toHaveFocus();
+    expect(store.getState().playing).toBe(false);
   });
 });

@@ -46,8 +46,9 @@ const timingClass = ({
 /*
  * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
  * map, clicking pins that and opens the driver's panel (click again, or Escape, to close it).
- * Opened from the keyboard, the panel takes focus. Slides to its new place when the
- * order changes, with a green or red flash on the position for a place gained or lost.
+ * Opened from the keyboard, the panel takes focus; clicked, the row lets go of focus so Space
+ * still plays and pauses. Slides to its new place when the order changes, with a green or red
+ * flash on the position for a place gained or lost.
  */
 export const TowerRow = ({
   row,
@@ -87,12 +88,22 @@ export const TowerRow = ({
         onFocus={event => {
           if (event.currentTarget.matches(':focus-visible')) highlight(driver.number);
         }}
-        onBlur={() => highlight(null)}
-        // A click with no pointer behind it (detail 0) came from Enter or Space
-        onClick={event => togglePin(driver.number, { keyboard: event.detail === 0 })}
+        // The pointer still over the row keeps it lit (a click lets go of focus below)
+        onBlur={event => {
+          if (!event.currentTarget.matches(':hover')) highlight(null);
+        }}
+        // A click with no pointer behind it (detail 0) came from Enter or Space. A pointer click
+        // lets go of focus, so Space plays and pauses rather than pressing the row again
+        onClick={event => {
+          const keyboard = event.detail === 0;
+          togglePin(driver.number, { keyboard });
+          if (!keyboard) event.currentTarget.blur();
+        }}
         className={cn(
           // On phones, focus scrolls a row clear of the controls stuck to the top
-          'grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap focus-visible:focus-ring-inset max-lg:scroll-mt-40 lg:h-auto',
+          'relative grid h-9 w-full cursor-pointer grid-cols-[2rem_0.625rem_minmax(0,1fr)_4.75rem_1.5rem] items-center gap-2.5 rounded-md pr-2 pl-0 text-left transition-colors duration-150 ease-snap max-lg:scroll-mt-40 lg:h-auto',
+          // The ring is drawn above the position box, which would cover the row's own outline
+          'focus-visible:outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-1 focus-visible:after:rounded-md focus-visible:after:focus-ring-inset',
           highlighted ? 'bg-white/8' : 'hover:bg-white/6',
           pinned && 'bg-white/12',
           // Faint text is readable on the plain row only, not on a hovered, lit or pinned one
@@ -120,7 +131,8 @@ export const TowerRow = ({
       {pinned ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-1 left-0 w-0.5 rounded-full"
+          // Above the focus ring
+          className="pointer-events-none absolute inset-y-1 left-0 z-2 w-0.5 rounded-full"
           style={{ backgroundColor: driver.colour }}
         />
       ) : null}

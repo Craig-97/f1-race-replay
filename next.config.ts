@@ -1,4 +1,33 @@
+import { createRequire } from 'node:module';
+import path from 'node:path';
 import { NextConfig } from 'next';
+
+/*
+ * The `motion/react` alias below points at the `framer-motion` this project resolves, while
+ * `motion/react-m` and the rest of `motion` use the copy `motion` resolves. Two copies would give
+ * `m` elements a different LazyMotion context, and they would silently never animate, so stop the
+ * build instead
+ */
+const assertOneFramerMotion = () => {
+  const fromProject = createRequire(path.join(import.meta.dirname, 'package.json'));
+  const fromMotion = createRequire(fromProject.resolve('motion/package.json'));
+  const ours = fromProject.resolve('framer-motion/package.json');
+  const motions = fromMotion.resolve('framer-motion/package.json');
+  if (ours !== motions) {
+    throw new Error(
+      `motion uses ${motions}, but the motion/react alias resolves ${ours}. Run \`npm ls framer-motion\` and dedupe to the version motion pins.`
+    );
+  }
+};
+assertOneFramerMotion();
+
+// Cheap hardening; a full script policy isn't worth its upkeep for a site with no login or user data
+const SECURITY_HEADERS = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // No page is meant to be framed (clickjacking); OG images are fetched, not framed
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" }
+];
 
 const nextConfig: NextConfig = {
   // 'use cache' + cacheLife instead of route-level revalidate; App Shells for unlisted params.
@@ -17,6 +46,7 @@ const nextConfig: NextConfig = {
   // for that wait: a page may take 3 minutes, and a 'use cache' fill 90% of it (default 54 s,
   // which a queued request can overrun)
   staticPageGenerationTimeout: 180,
+  headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
   experimental: {
     // Every route segment is prefetched as its own file. By default Next folds a small one into its
     // child's file, deciding by gzipped size, so a race page's App Shell and a generated race page
@@ -34,8 +64,7 @@ const nextConfig: NextConfig = {
     // (`import * as fm`), which stops Turbopack tree-shaking it: every page got all of Motion,
     // layout and drag included, whatever it used. framer-motion's entry is plain re-exports, and
     // motion pins it to its own version, so code keeps importing `motion/react`. The alias finds the
-    // copy npm hoists to node_modules: if another package ever needs a different framer-motion,
-    // check `npm ls framer-motion` shows one version
+    // copy npm hoists to node_modules; assertOneFramerMotion checks it is the one motion uses
     resolveAlias: { 'motion/react': 'framer-motion' },
     rules: {
       '*.css': {
