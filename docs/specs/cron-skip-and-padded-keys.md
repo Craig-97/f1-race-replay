@@ -6,7 +6,7 @@ Audit items RB-01 and SV-09. Runs alongside the other audit PRs.
 
 ## Decisions
 
-- A 5xx or a thrown request ends the run only after 3 failures in a row (an outage). Any
+- A 5xx ends the run only after 3 failures in a row (an outage). Any
   success, cached answer, 404 or 409 resets the streak.
 - A request that throws (out of time, network down) still ends the run at once: the deadline
   or the network is gone, so more requests would fail too.

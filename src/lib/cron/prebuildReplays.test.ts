@@ -148,7 +148,7 @@ describe('prebuildReplays', () => {
   it('counts only failures in a row: a success or a 409 between them starts again', async () => {
     const { now, sleep, advance } = clock();
     const summary = await prebuildReplays({
-      sessionKeys: [1, 2, 3, 4, 5, 6, 7],
+      sessionKeys: [1, 2, 3, 4, 5, 6, 7, 8],
       origin,
       deadline: 1_000_000,
       fetch: server(
@@ -157,7 +157,9 @@ describe('prebuildReplays', () => {
           2: { status: 503 },
           3: { status: 409 },
           4: { status: 503 },
-          5: { status: 503 }
+          5: { status: 503 },
+          7: { status: 503 },
+          8: { status: 503 }
         },
         advance
       ),
@@ -166,11 +168,118 @@ describe('prebuildReplays', () => {
     });
 
     expect(summary).toEqual({
-      built: [6, 7],
+      built: [6],
       cached: [],
       skipped: [3],
-      failed: [1, 2, 4, 5]
+      failed: [1, 2, 4, 5, 7, 8]
     });
+  });
+
+  it('starts the count again after a cached answer or a 404', async () => {
+    const { now, sleep, advance } = clock();
+    const fetchMock = server(
+      {
+        1: { status: 503 },
+        2: { status: 503 },
+        3: { cache: 'HIT' },
+        4: { status: 503 },
+        5: { status: 503 },
+        6: { status: 404 },
+        7: { status: 503 },
+        8: { status: 503 }
+      },
+      advance
+    );
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      origin,
+      deadline: 1_000_000,
+      fetch: fetchMock,
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({
+      built: [9],
+      cached: [3],
+      skipped: [6],
+      failed: [1, 2, 4, 5, 7, 8]
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(9);
+  });
+
+  it('treats any other error status as a failure, and ends without stopping on 2 at the end', async () => {
+    const { now, sleep, advance } = clock();
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3],
+      origin,
+      deadline: 1_000_000,
+      fetch: server({ 2: { status: 429 }, 3: { status: 502 } }, advance),
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({ built: [1], cached: [], skipped: [], failed: [2, 3] });
+  });
+
+  it('still waits the gap after a failed race: it may have spent OpenF1 requests', async () => {
+    const { now, sleep, advance } = clock();
+    await prebuildReplays({
+      sessionKeys: [1, 2],
+      origin,
+      deadline: 1_000_000,
+      fetch: server({ 1: { status: 503, ms: 5_000 } }, advance),
+      now,
+      sleep
+    });
+
+    expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 35_000]);
+  });
+
+  it('keeps the failed races when it runs out of time', async () => {
+    const { now, sleep, advance } = clock();
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3, 4, 5, 6, 7],
+      origin,
+      deadline: 290_000,
+      fetch: server({ 2: { status: 503 }, 4: { status: 503 } }, advance),
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({
+      built: [1, 3, 5],
+      cached: [],
+      skipped: [],
+      failed: [2, 4],
+      stopped: 'time'
+    });
+  });
+
+  it('lists earlier failures too when a request then fails to complete', async () => {
+    const { now, sleep, advance } = clock();
+    const answers = server({ 1: { status: 503 } }, advance);
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input).endsWith('/2')) throw new TypeError('fetch failed');
+      return answers(input, init);
+    });
+    const summary = await prebuildReplays({
+      sessionKeys: [1, 2, 3],
+      origin,
+      deadline: 1_000_000,
+      fetch: fetchMock,
+      now,
+      sleep
+    });
+
+    expect(summary).toEqual({
+      built: [],
+      cached: [],
+      skipped: [],
+      failed: [1, 2],
+      stopped: 'failure'
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('stops at once when a request fails to complete', async () => {

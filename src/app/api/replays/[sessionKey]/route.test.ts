@@ -66,6 +66,26 @@ describe('GET /api/replays/[sessionKey]', () => {
     }
   );
 
+  it.each(['00', '+9165', '9165.0', '1e4', '0x10', '9165\n', '٩١٦٥', '10000000', ''])(
+    'is 404 for the odd key %j too',
+    async key => {
+      const response = await get(key);
+
+      expect(response.status).toBe(404);
+      expect(getReplayTimeline).not.toHaveBeenCalled();
+    }
+  );
+
+  it('answers a padded key just as an unknown race, with a message', async () => {
+    const response = await get('0009165');
+
+    expect(await response.json()).toMatchObject({
+      reason: 'not-found',
+      message: expect.any(String)
+    });
+    expect(connection).not.toHaveBeenCalled();
+  });
+
   it.each(['1', '9165', '9999999'])('accepts the key %s', async key => {
     answer({ ok: false, reason: 'not-found' });
     await get(key);
