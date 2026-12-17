@@ -1,6 +1,6 @@
 # Smaller outlines in the landing excerpt and the calendar (SV-11, SV-12)
 
-Status: Approved
+Status: Built
 Branch: `chore/sv11-sv12-smaller-outlines`
 
 ## Why
@@ -92,18 +92,22 @@ shows.
 - An excerpt where no car has a lap 2 start, and one where a car retires inside the window.
 - Hover and keyboard focus on a card: the tint fades in and the dot laps, with and without
   reduced motion.
-- The card-to-race morph, both ways.
+- The card-to-race morph (cards to the race page; going back never morphs, by design).
 
 ## Screenshots
 
-| Shot             | Route         | Viewport | Motion | Steps                               |
-| ---------------- | ------------- | -------- | ------ | ----------------------------------- |
-| home-hero        | `/`           | desktop  | on     | wait for the preview to play        |
-| home-hero-mobile | `/`           | mobile   | on     | wait for the preview to play        |
-| calendar         | `/races/2026` | desktop  | on     | scroll so the cards have drawn      |
-| calendar-mobile  | `/races/2026` | mobile   | on     | scroll so the cards have drawn      |
-| calendar-hover   | `/races/2026` | desktop  | on     | hover a card mid-lap                |
-| calendar-reduced | `/races/2026` | desktop  | off    | reduced motion, cards drawn at once |
+| Shot                     | Route                   | Viewport | Motion  | Steps                        |
+| ------------------------ | ----------------------- | -------- | ------- | ---------------------------- |
+| home-hero-desktop        | `/`                     | desktop  | on      | wait for the preview to play |
+| home-hero-mobile         | `/`                     | mobile   | on      | wait for the preview to play |
+| calendar-drawn-desktop   | `/races/2026`           | desktop  | on      | wait for the cards to draw   |
+| calendar-drawn-mobile    | `/races/2026`           | mobile   | on      | wait for the cards to draw   |
+| calendar-hover-desktop   | `/races/2026`           | desktop  | on      | hover a card mid-lap         |
+| calendar-focus-desktop   | `/races/2026`           | desktop  | on      | tab to a card                |
+| calendar-reduced-desktop | `/races/2026`           | desktop  | reduced | cards drawn at once          |
+| calendar-reduced-mobile  | `/races/2026`           | mobile   | reduced | cards drawn at once          |
+| race-hero-desktop        | `/races/2026/abu-dhabi` | desktop  | on      | wait for the outline to draw |
+| race-hero-mobile         | `/races/2026/abu-dhabi` | mobile   | on      | wait for the outline to draw |
 
 ## Open questions
 
@@ -129,3 +133,22 @@ None.
 - 2026-12-17: **The dot's `offset-path` is set after hydration.** CSS `offset-path: url(#id)`
   isn't supported widely enough. The dot only moves on hover, which needs hydration anyway, so
   writing `path('…')` from the client costs nothing visible.
+- 2026-12-17: **Tight corners are accepted.** QA found that a synthetic square 90° corner can sit 2 to
+  7 units off with a 20 m step. Real outlines are smoothed before thinning (Abu Dhabi stays under
+  2), and the drawn line is itself a ≤ 300-point simplification. A hairpin on a street circuit
+  might show a car 2 to 3 px off the line in the preview, so we leave the step at 20 m.
+
+## Measurements
+
+Built from the same base (e30a7c5), prerendered `/` and `/races/2026`:
+
+| What                        | Before (raw / gzip) | After (raw / gzip) |
+| --------------------------- | ------------------- | ------------------ |
+| Opening lap excerpt         | 24.3 KB / 9.5 KB    | 13.6 KB / 5.4 KB   |
+| of which `track.points`     | 11.8 KB / 4.8 KB    | 2.0 KB / 0.9 KB    |
+| of which `classification`   | 1.0 KB (22 rows)    | 46 B (1 row)       |
+| `/` HTML                    | 327.5 KB / 62.6 KB  | 226.0 KB / 56.8 KB |
+| `/` RSC                     | 92.5 KB / 34.3 KB   | 81.7 KB / 29.8 KB  |
+| `/races/2026` HTML          | 299.1 KB / 47.2 KB  | 209.0 KB / 45.8 KB |
+| `/races/2026` path `d`s     | 74 (25 unique)      | 25 (+1 icon)       |
+| `/races/2026` `offset-path` | 23                  | 0                  |
