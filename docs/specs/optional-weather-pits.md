@@ -1,6 +1,6 @@
 # Replays survive a weather or pit stop failure (RB-02)
 
-Status: Approved
+Status: Built
 Branch: `claude/weather-failure-replay-8df3b8`
 
 ## Why
