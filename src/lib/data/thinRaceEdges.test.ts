@@ -200,13 +200,13 @@ describe('a race whose laps have none numbered 1 and no position change after th
     );
   });
 
-  it('answers 409 unavailable, kept for days (an old race)', async () => {
+  it('answers 409 unavailable, kept for weeks (an old race)', async () => {
     openf1({ rows });
     const response = await get();
 
     expect(response.status).toBe(409);
     expect((await response.json()).reason).toBe('unavailable');
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(connection).not.toHaveBeenCalled();
   });
 });
@@ -216,7 +216,7 @@ describe('a race whose laps have start times but no durations, with position dat
     openf1({ rows: { laps: laps.map(lap => ({ ...lap, duration: null })) } });
 
     expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint)).not.toContain(
       'location'
     );
@@ -237,7 +237,7 @@ describe('a race with stale location (samples repeated)', () => {
     openf1({ samples: stale });
 
     expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(console.error).not.toHaveBeenCalled();
   });
 });

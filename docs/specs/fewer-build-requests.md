@@ -19,7 +19,7 @@ In:
 - Finished seasons (2023-2025) committed as `src/data/seasons.json`, with a script that
   regenerates them (SV-06). Race lookups by session key search them first, so a cold 2023 replay
   no longer walks the seasons through OpenF1 (SV-05).
-- "Unavailable" kept for minutes while the race is settling, days afterwards (SV-10).
+- "Unavailable" kept for minutes while the race is settling, weeks afterwards (SV-10).
 
 Out (not this time):
 
@@ -37,10 +37,10 @@ None.
 ## Data and rendering
 
 - **Finished seasons.** `scripts/data/seasons.mts` (`npm run data:seasons`) builds each season
-  from `FIRST_SEASON` up to the year before the current UTC year with the same four requests and
-  `buildSeason` as the app, and writes those whose every race is settled and final
-  (`seasonIsFinal`) to `src/data/seasons.json`. A season that isn't final yet is left out (and so
-  read from OpenF1), and a failed one keeps what the file had.
+  from `FIRST_SEASON` up to the year before the current UTC year with `loadSeason` (the same four
+  requests and `buildSeason` the app's fill uses), and writes those whose every race is settled
+  and final (`seasonIsFinal`) to `src/data/seasons.json`. A season that isn't final is left out,
+  even if the file had it (and so read from OpenF1); only a failed one keeps what the file had.
 - `getSeason(year)` is no longer cached itself: it returns the committed season when the file has
   that year, and otherwise the cached OpenF1 fill (`fetchSeason`, `'use cache: remote'`, same
   lifetimes as before: `max` / `minutes` / `hours`). Committed seasons need no cache: they are in
@@ -51,12 +51,13 @@ None.
   `{ sessionKey, final }`. `final` is `!resultMayChange(endsAt, now)` at the caller, and is part
   of the cache key, so an entry read by a caller that thinks the result is final was itself
   fetched after the result became final: no cached copy from before carries over into a `max`
-  entry. `final` entries are kept `max`; others for 5 minutes (`{ stale: 300, revalidate: 300,
+  entry. `final` entries are kept for `days`, not `max`, so an empty or incomplete answer isn't
+  pinned and rechecks see OpenF1's fixes within a day; others for 5 minutes (`{ stale: 300, revalidate: 300,
 expire: 3600 }`), so a settling race rechecked every few minutes sees fresh data.
 - The timeline build, `getRaceResult` and `getFastestLaps` read these instead of OpenF1, each
   nested read wrapped with `rethrowFresh`. Their own lifetimes don't change.
 - **SV-10.** `buildTimeline`'s "unavailable": `minutes` while `resultMayChange` (settling),
-  `days` afterwards.
+  `weeks` afterwards (`days` would revalidate daily, so the daily cron would still rebuild it).
 
 ## Stages
 
@@ -79,7 +80,7 @@ expire: 3600 }`), so a settling race rechecked every few minutes sees fresh data
   through the shared getters, with `final` from `resultMayChange`; lifetimes of their own entries
   are unchanged.
 - **AC6** An "unavailable" timeline is kept for `minutes` while `resultMayChange` holds and for
-  `days` after.
+  `weeks` after.
 - **AC7** typecheck, lint, format, tests and build pass; the route table is unchanged.
 
 ## QA notes
@@ -111,5 +112,8 @@ None left.
   correct without adding another day to `cachedResultMayChange`.
 - 2026-12-17: Getters measure their own `OpenF1 usage` (scopes `race-drivers`, `race-laps`,
   `race-stints`, `race-results`), since counters don't nest.
+- 2026-12-17 (review): shared `final` entries are `days`, not `max` (QA: `max` pinned empty laps
+  or results for good), and "unavailable" after settling is `weeks`, not `days` (review: `days`
+  revalidates daily). The script builds through `loadSeason`, shared with `fetchSeason`.
 - 2026-12-17: No year hint is threaded through routes (SV-05): with finished seasons committed, the
   walk only touches the current season.

@@ -90,9 +90,9 @@ afterEach(() => vi.restoreAllMocks());
 describe.each(THIN_RACES)('a race with $name', ({ rows }) => {
   beforeEach(() => openf1(rows));
 
-  it('is unavailable, kept for days (an old race)', async () => {
+  it('is unavailable, kept for weeks (an old race)', async () => {
     expect(await getReplayTimeline(SESSION_KEY)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('weeks');
     expect(console.error).not.toHaveBeenCalled();
   });
 

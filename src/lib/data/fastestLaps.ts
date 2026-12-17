@@ -8,8 +8,8 @@ import { rethrowFresh } from './rethrowFresh';
 
 /*
  * Every classified driver's quickest lap of a finished race. Two OpenF1 requests (laps and stints,
- * through the shared getters the timeline build reads too) plus the cached classification. Kept for good once there are timed laps and the cached
- * classification it read can't change any more (`cachedResultMayChange`); rechecked hourly until
+ * through the shared getters the timeline build reads too) plus the cached classification. Kept
+ * for good once there are timed laps and the cached classification it read can't change any more (`cachedResultMayChange`); rechecked hourly until
  * then.
  */
 export const getFastestLaps = async ({

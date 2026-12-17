@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { Race, seasonIsFinal } from '~/lib/season';
+import { FIRST_SEASON, Race, seasonIsFinal } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
 import seasons from '~/data/seasons.json';
 
@@ -9,11 +9,11 @@ vi.mock('server-only', () => ({}));
 const entries = Object.entries(seasons as unknown as Record<string, Race[]>);
 
 describe('src/data/seasons.json', () => {
-  it('holds only years from 2023 to before the current one', () => {
+  it('holds only years from the first season to before the current one', () => {
     const years = entries.map(([year]) => Number(year));
     expect(years.length).toBeGreaterThan(0);
     for (const year of years) {
-      expect(year).toBeGreaterThanOrEqual(2023);
+      expect(year).toBeGreaterThanOrEqual(FIRST_SEASON);
       expect(year).toBeLessThan(new Date().getUTCFullYear());
     }
   });
@@ -48,7 +48,7 @@ describe('src/data/seasons.json', () => {
 
 describe('getFinishedSeason', () => {
   it('returns a committed season, and undefined for any other year', () => {
-    expect(getFinishedSeason(2023)?.[0]).toMatchObject({ year: 2023, round: 1 });
+    expect(getFinishedSeason(FIRST_SEASON)?.[0]).toMatchObject({ year: FIRST_SEASON, round: 1 });
     expect(getFinishedSeason(new Date().getUTCFullYear())).toBeUndefined();
     expect(getFinishedSeason(1999)).toBeUndefined();
   });

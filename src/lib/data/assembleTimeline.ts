@@ -105,9 +105,10 @@ const fromData = <T>(step: () => T, sessionKey: number): T => {
 /*
  * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its
  * replay timeline. Drivers, laps, stints and results come through the shared cached getters
- * (`raceData`), so the race result and fastest laps reuse them. Throws NotReplayableError when the data is incomplete or too thin to build
- * from. Weather and pit stops are optional: when their request fails the timeline is built
- * without them and `missing` names what was left out, so the caller keeps it only briefly.
+ * (`raceData`), so the race result and fastest laps reuse them. Throws NotReplayableError when
+ * the data is incomplete or too thin to build from. Weather and pit stops are optional: when
+ * their request fails the timeline is built without them and `missing` names what was left out,
+ * so the caller keeps it only briefly.
  * Uncached: `getReplayTimeline` caches it.
  */
 export const assembleTimeline = async ({

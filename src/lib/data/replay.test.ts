@@ -75,14 +75,14 @@ describe('getReplayTimeline', () => {
     expect(vi.mocked(assembleTimeline)).not.toHaveBeenCalled();
   });
 
-  it('is unavailable when an old race’s data is incomplete, kept for days', async () => {
+  it('is unavailable when an old race’s data is incomplete, kept for weeks', async () => {
     season([race(11428)]);
     vi.mocked(assembleTimeline).mockRejectedValueOnce(
       new NotReplayableError(11428, ['car 1: laps up to 3 of 57'])
     );
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'unavailable' });
-    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('days');
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('weeks');
   });
 
   it('keeps an unavailable replay for minutes while the result may change', async () => {
@@ -94,6 +94,26 @@ describe('getReplayTimeline', () => {
     expect(await getReplayTimeline(11430)).toEqual({ ok: false, reason: 'unavailable' });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
   });
+
+  // QA: the switch from minutes to days is the instant `resultMayChange` turns false
+  it.each([
+    { endedAgo: days(3) - 1, life: 'minutes' },
+    { endedAgo: days(3), life: 'weeks' }
+  ])(
+    'keeps an unavailable replay $endedAgo ms after the race for $life',
+    async ({ endedAgo, life }) => {
+      season([race(11430, { endedAgo })]);
+      vi.mocked(assembleTimeline).mockRejectedValueOnce(
+        new NotReplayableError(11430, ['car 1: laps up to 3 of 57'])
+      );
+
+      expect(await getReplayTimeline(11430)).toEqual({ ok: false, reason: 'unavailable' });
+      expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
+        expect.objectContaining({ settling: life === 'minutes' })
+      );
+      expect(vi.mocked(cacheLife).mock.calls).toEqual([[life]]);
+    }
+  );
 
   it('has failed (nothing kept) when OpenF1 fails or is too slow', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);

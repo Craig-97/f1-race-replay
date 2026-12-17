@@ -89,4 +89,30 @@ describe('getRaceResult', () => {
     );
     expect(lines).toHaveLength(2);
   });
+
+  // QA: a shared getter's failure arrives as a new error, so this entry isn't stored holding it
+  it.each([
+    { name: 'results', get: getRaceResultRows },
+    { name: 'drivers', get: getRaceDrivers }
+  ])('fails with a new error when the shared $name fail', async ({ name, get }) => {
+    const nested = new Error('OpenF1 responded 503');
+    vi.mocked(get).mockRejectedValueOnce(nested);
+
+    const error = await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(96)) }).catch(
+      (thrown: unknown) => thrown
+    );
+
+    expect(error).toMatchObject({ message: `Race result 9839: ${name} failed`, cause: nested });
+  });
+
+  // QA: the settled-or-not boundary is the same instant for the entry and the rows it reads
+  it('reads final rows exactly when it keeps itself for good', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 1) });
+    expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
+    expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['hours']);
+
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
+    expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['max']);
+  });
 });

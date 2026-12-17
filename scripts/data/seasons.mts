@@ -2,7 +2,7 @@
  * Writes src/data/seasons.json: the races of every finished season, so the app and its build
  * don't ask OpenF1 for seasons that can't change. A season is written when its year is before the
  * current UTC year and every race in it is cancelled or finished with a final result
- * (`seasonIsFinal`). It's built with the same four requests and `buildSeason` as `getSeason`.
+ * (`seasonIsFinal`). It's built by `loadSeason`, as `getSeason` builds it.
  *
  *   npm run data:seasons
  *
@@ -12,33 +12,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { buildSeason } from '../../src/lib/data/buildSeason';
-import {
-  getDrivers,
-  getMeetings,
-  getSessionResults,
-  getSessions
-} from '../../src/lib/openf1/getters';
+import { loadSeason } from '../../src/lib/data/loadSeason';
 import { FIRST_SEASON } from '../../src/lib/season/constants';
 import { seasonIsFinal } from '../../src/lib/season/status';
 import { Race } from '../../src/lib/season/types';
 
 const OUT_FILE = path.join(import.meta.dirname, '../../src/data/seasons.json');
-
-const fetchSeason = async (year: number, now: number) => {
-  const [sessions, meetings] = await Promise.all([
-    getSessions({ year, sessionName: 'Race' }),
-    getMeetings({ year })
-  ]);
-  const endedKeys = sessions
-    .filter(session => !session.isCancelled && session.endTime <= now)
-    .map(session => session.sessionKey);
-  const [results, drivers] = await Promise.all([
-    getSessionResults({ sessionKey: endedKeys, position: 1 }),
-    getDrivers({ sessionKey: endedKeys })
-  ]);
-  return buildSeason({ year, sessions, meetings, results, drivers, now });
-};
 
 const started = performance.now();
 const now = Date.now();
@@ -51,9 +30,10 @@ const failures: string[] = [];
 const built = await Promise.all(
   years.map(async year => {
     try {
-      const races = await fetchSeason(year, now);
+      const races = await loadSeason({ year, now });
       if (!seasonIsFinal(races, now)) {
-        console.warn(`  ${year}: not final yet, left out (the app reads it from OpenF1)`);
+        // Dropped even if the file had it, so the app reads it from OpenF1 again
+        console.warn(`  ${year}: not final, left out (the app reads it from OpenF1)`);
         return undefined;
       }
       console.log(`  ${year}: ${races.length} races`);
@@ -66,24 +46,24 @@ const built = await Promise.all(
   })
 );
 
-// A season that fails this time keeps what it had, so a bad run never empties the file
+// Only a season that fails this time keeps what it had, so a bad run never empties the file
 const previous = fs.existsSync(OUT_FILE)
   ? (JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) as Record<string, Race[]>)
   : {};
+const kept = Object.entries(previous).filter(([year]) => failures.includes(year));
 const seasons = Object.fromEntries(
-  Object.entries({
-    ...previous,
-    ...Object.fromEntries(built.filter(entry => entry !== undefined))
-  }).toSorted(([a], [b]) => Number(a) - Number(b))
+  [...kept, ...built.filter(entry => entry !== undefined)].toSorted(
+    ([a], [b]) => Number(a) - Number(b)
+  )
 );
 const json = `${JSON.stringify(seasons, null, 1)}
 `;
 fs.writeFileSync(OUT_FILE, json);
 
 const seconds = ((performance.now() - started) / 1000).toFixed(1);
-console.log(
-  `Wrote ${Object.keys(seasons).join(', ')} (${(json.length / 1024).toFixed(1)} KB) to ${path.relative(process.cwd(), OUT_FILE)} in ${seconds} s`
-);
+const written = Object.keys(seasons).join(', ');
+const where = path.relative(process.cwd(), OUT_FILE);
+console.log(`Wrote ${written} (${(json.length / 1024).toFixed(1)} KB) to ${where} in ${seconds} s`);
 if (failures.length > 0) {
   console.error(`No new data for (kept any previous): ${failures.join(', ')}`);
   process.exitCode = 1;

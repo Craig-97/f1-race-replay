@@ -19,8 +19,10 @@ import {
  * `final` is `!resultMayChange(endsAt, now)` at the caller. It is part of the cache key, so an
  * entry read by a caller that counts the result as final was itself fetched after it became
  * final: a copy from before can't end up in a caller's entry kept for good. Final entries are kept
- * for good; others for 5 minutes (expiring within the hour), so a settling race that is rechecked
- * every few minutes sees fresh data. Kept in the shared remote cache, like the entries that read
+ * for `days`, not for good: an empty or incomplete answer (no laps, a missing tyre) must not be
+ * pinned, so a caller that rechecks it (fastest laps without timed laps, a result without P1, an
+ * unavailable replay) sees OpenF1's fixes within a day. Others are kept for 5 minutes (expiring
+ * within the hour), so a settling race that is rechecked every few minutes sees fresh data. Kept in the shared remote cache, like the entries that read
  * them. Callers inside a cached function wrap failures with `rethrowFresh`.
  */
 interface RaceDataOptions {
@@ -33,7 +35,7 @@ const SETTLING = { stale: 300, revalidate: 300, expire: 3600 };
 
 export const getRaceDrivers = async ({ sessionKey, final }: RaceDataOptions): Promise<Driver[]> => {
   'use cache: remote';
-  if (final) cacheLife('max');
+  if (final) cacheLife('days');
   else cacheLife(SETTLING);
   cacheTag(`race-${sessionKey}`);
   return measureOpenF1Usage(() => getDrivers({ sessionKey }), {
@@ -44,7 +46,7 @@ export const getRaceDrivers = async ({ sessionKey, final }: RaceDataOptions): Pr
 
 export const getRaceLaps = async ({ sessionKey, final }: RaceDataOptions): Promise<Lap[]> => {
   'use cache: remote';
-  if (final) cacheLife('max');
+  if (final) cacheLife('days');
   else cacheLife(SETTLING);
   cacheTag(`race-${sessionKey}`);
   return measureOpenF1Usage(() => getLaps({ sessionKey }), { scope: 'race-laps', key: sessionKey });
@@ -52,7 +54,7 @@ export const getRaceLaps = async ({ sessionKey, final }: RaceDataOptions): Promi
 
 export const getRaceStints = async ({ sessionKey, final }: RaceDataOptions): Promise<Stint[]> => {
   'use cache: remote';
-  if (final) cacheLife('max');
+  if (final) cacheLife('days');
   else cacheLife(SETTLING);
   cacheTag(`race-${sessionKey}`);
   return measureOpenF1Usage(() => getStints({ sessionKey }), {
@@ -67,7 +69,7 @@ export const getRaceResultRows = async ({
   final
 }: RaceDataOptions): Promise<SessionResult[]> => {
   'use cache: remote';
-  if (final) cacheLife('max');
+  if (final) cacheLife('days');
   else cacheLife(SETTLING);
   cacheTag(`race-${sessionKey}`);
   return measureOpenF1Usage(() => getSessionResults({ sessionKey }), {

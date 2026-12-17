@@ -15,8 +15,9 @@ import { getRaceBySessionKey } from './season';
  * follow the lap timing. A timeline built without weather or pit stops because their request
  * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
  * to replay is an answer too, kept for a few minutes while the result may change (OpenF1 may
- * still be filling it in) and for days after, so an old race with data missing for good isn't
- * rebuilt on every visit. Anything else (OpenF1 failing or rate-limiting, a build too slow for the cache) throws and caches nothing.
+ * still be filling it in) and for weeks after, so an old race with data missing for good isn't
+ * rebuilt on every visit or by the daily cron. Anything else (OpenF1 failing or rate-limiting, a
+ * build too slow for the cache) throws and caches nothing.
  * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
  * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
  * the Runtime Cache's 2 MB item limit.
@@ -49,10 +50,11 @@ const buildTimeline = async ({
       } catch (error) {
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
-        // OpenF1 may still fill it in while the result may change; past that it's for good
-        // (`days`, so a fixed upstream gap is noticed within a week)
+        // OpenF1 may still fill it in while the result may change. Past that, rechecked weekly
+        // (`weeks`), not by every daily cron run; the shared race data it reads is at most a day
+        // old (`raceData`), so a gap OpenF1 fills is seen within about a week
         if (settling) cacheLife('minutes');
-        else cacheLife('days');
+        else cacheLife('weeks');
         return { ok: false, reason: 'unavailable' };
       }
     },
@@ -76,7 +78,7 @@ export type ReplayResult =
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
    * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes while the
-   * result may change, after days once it can't).
+   * result may change, weekly once it can't).
    * failed: OpenF1 failed or was too slow this time; nothing was cached, so try again.
    */
   | { ok: false; reason: 'not-found' | 'not-finished' | 'unavailable' | 'failed' };
@@ -86,7 +88,7 @@ export type ReplayResult =
  * is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
  * settling or when it was built without weather or pit stops), `minutes` (rechecked after a
  * minute) for a key we don't know or a race that isn't finished. Incomplete data is kept for
- * `minutes` while the race is settling and `days` after.
+ * `minutes` while the race is settling and `weeks` after.
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
   try {

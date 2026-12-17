@@ -1,12 +1,6 @@
 import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
-import {
-  getDrivers,
-  getMeetings,
-  getSessionResults,
-  getSessions,
-  measureOpenF1Usage
-} from '~/lib/openf1';
+import { measureOpenF1Usage } from '~/lib/openf1';
 import {
   cachedResultMayChange,
   FIRST_SEASON,
@@ -15,14 +9,14 @@ import {
   Race,
   seasonIsFinal
 } from '~/lib/season';
-import { buildSeason } from './buildSeason';
 import { getFinishedSeason } from './finishedSeasons';
+import { loadSeason } from './loadSeason';
 
 const currentYear = () => new Date().getUTCFullYear();
 
 /*
- * A season's races from OpenF1, in calendar order with status and winner. Four requests: sessions
- * and meetings, then P1 results and drivers for the races that have ended. "Now" is read here, so
+ * A season's races from OpenF1, in calendar order with status and winner (`loadSeason`, four
+ * requests). "Now" is read here, so
  * it is frozen into the entry: `max` once every race is settled and no winner can change
  * (`seasonIsFinal`), `minutes` while a race is running or waiting to count as finished (see
  * `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race lookup reads it,
@@ -40,23 +34,10 @@ const fetchSeason = async (year: number): Promise<Race[]> => {
     return [];
   }
 
-  const races = await measureOpenF1Usage(
-    async () => {
-      const [sessions, meetings] = await Promise.all([
-        getSessions({ year, sessionName: 'Race' }),
-        getMeetings({ year })
-      ]);
-      const endedKeys = sessions
-        .filter(session => !session.isCancelled && session.endTime <= now)
-        .map(session => session.sessionKey);
-      const [results, drivers] = await Promise.all([
-        getSessionResults({ sessionKey: endedKeys, position: 1 }),
-        getDrivers({ sessionKey: endedKeys })
-      ]);
-      return buildSeason({ year, sessions, meetings, results, drivers, now });
-    },
-    { scope: 'season', key: year }
-  );
+  const races = await measureOpenF1Usage(() => loadSeason({ year, now }), {
+    scope: 'season',
+    key: year
+  });
   if (seasonIsFinal(races, now)) cacheLife('max');
   else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
@@ -123,9 +104,10 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
  * The race with this session key in any season we show, or null. Searches the committed finished
  * seasons first (no request), then the others newest first, so an older race costs no season
  * requests and an unknown key costs OpenF1 nothing once the current season is cached. Its own
- * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in the cached
- * season it read (`cachedResultMayChange`), so a finished replay is kept for good; `hours` until
- * then; anything else is rechecked after a minute (the season itself refreshes hourly).
+ * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in
+ * the cached season it read (`cachedResultMayChange`), so a finished replay is kept for good;
+ * `hours` until then; anything else is rechecked after a minute (the season itself refreshes
+ * hourly).
  */
 export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
   'use cache';

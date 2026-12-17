@@ -38,10 +38,11 @@ describe.each(getters)('$scope', ({ get, request, scope }) => {
     expect(cacheTag).toHaveBeenCalledWith('race-9839');
   });
 
-  it('is kept for good once the result is final', async () => {
+  // Not for good: an empty or incomplete answer must not be pinned
+  it('is kept for days once the result is final', async () => {
     await get({ sessionKey: 9839, final: true });
 
-    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('max');
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('days');
   });
 
   it('is kept for 5 minutes while the result may change, expiring within the hour', async () => {
