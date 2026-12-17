@@ -115,15 +115,15 @@ share.
 
 | Route                               | Before   | Alias only | After    | Change   |
 | ----------------------------------- | -------- | ---------- | -------- | -------- |
-| `/`                                 | 262.0 KB | 262.1 KB   | 250.7 KB | −11.3 KB |
-| `/races/[year]`                     | 220.2 KB | 220.3 KB   | 208.8 KB | −11.4 KB |
-| `/races/[year]/[slug]`              | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
-| `/races/[year]/[slug]/championship` | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
-| `/races/[year]/[slug]/fastest-laps` | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
-| `/races/[year]/[slug]/replay`       | 259.8 KB | 259.8 KB   | 248.5 KB | −11.3 KB |
-| `/_not-found`                       | 157.0 KB | 157.0 KB   | 189.2 KB | +32.2 KB |
+| `/`                                 | 262.0 KB | 262.1 KB   | 251.2 KB | −10.8 KB |
+| `/races/[year]`                     | 220.2 KB | 220.3 KB   | 209.3 KB | −10.9 KB |
+| `/races/[year]/[slug]`              | 232.1 KB | 232.2 KB   | 221.2 KB | −10.9 KB |
+| `/races/[year]/[slug]/championship` | 232.1 KB | 232.2 KB   | 221.2 KB | −10.9 KB |
+| `/races/[year]/[slug]/fastest-laps` | 232.1 KB | 232.2 KB   | 221.2 KB | −10.9 KB |
+| `/races/[year]/[slug]/replay`       | 259.8 KB | 259.8 KB   | 249.0 KB | −10.8 KB |
+| `/_not-found`                       | 157.0 KB | 157.0 KB   | 189.7 KB | +32.7 KB |
 
-- Motion's code on a Motion route went from one 58.8 KB chunk to about 47 KB; `domMax`'s layout
+- Motion's code on a Motion route went from one 58.8 KB chunk to about 48 KB; `domMax`'s layout
   and drag code (15.9 KB) is now a separate chunk, fetched after hydration only where
   `LayoutMotion` renders (landing, championship, replay).
 - The 404 page renders no Motion, so before it carried only `MotionConfig`. The root
