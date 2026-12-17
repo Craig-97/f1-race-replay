@@ -10,23 +10,17 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 const RETRY_BUDGET = 12;
 /*
  * How long a fill's requests may run, from the `measureOpenF1Usage` call, before they're
- * cancelled. During `next build` it's 150 s: Next stops a cache fill after 90% of
+ * cancelled. During `next build`, Next stops a cache fill after 90% of
  * `staticPageGenerationTimeout` (162 s), and the measured work starts each fill here, so a slow
  * fill fails with our error rather than Next's. That bounds each fill, not a route: the replay
  * route's prerender runs a season fill and then a timeline fill, each with its own 150 s. At
- * request time there's no fill timeout, and a busy but healthy OpenF1 (429 waits, other builds
- * sharing the 30-a-minute queue) can take longer, so it's 240 s: under the 300 s `maxDuration`
- * of the replay route and the pages, with room for a season lookup first.
+ * request time it also keeps a fill under the 300 s `maxDuration` of the replay route and the
+ * pages. A busy but healthy OpenF1 rarely needs longer (a build is ~14 requests at 30 a minute),
+ * and a single deadline keeps the phase out of the cached code: Next keys durable entries on the
+ * env vars that code reads, so reading `NEXT_PHASE` here would split build-time entries from
+ * request-time ones.
  */
-const BUILD_DEADLINE_MS = 150_000;
-const REQUEST_DEADLINE_MS = 240_000;
-
-/*
- * Read on each call, not at module load: `next build` sets it before it starts its static
- * workers, and Next doesn't inline it into bundles
- */
-const defaultDeadline = () =>
-  process.env.NEXT_PHASE === 'phase-production-build' ? BUILD_DEADLINE_MS : REQUEST_DEADLINE_MS;
+const DEADLINE_MS = 150_000;
 
 interface Usage {
   scope: string;
@@ -58,10 +52,7 @@ interface MeasureOptions<T> {
   outcome?: (value: T) => string;
   /* Retries the whole fill may spend; 12 when not given */
   retryBudget?: number;
-  /*
-   * Milliseconds before the fill's requests are cancelled; when not given, 150 s during
-   * `next build` and 240 s at request time
-   */
+  /* Milliseconds before the fill's requests are cancelled; 150 s when not given */
   deadline?: number;
 }
 
@@ -89,7 +80,7 @@ export const measureOpenF1Usage = async <T>(
     key,
     outcome = () => 'ok',
     retryBudget = RETRY_BUDGET,
-    deadline = defaultDeadline()
+    deadline = DEADLINE_MS
   }: MeasureOptions<T>
 ): Promise<T> => {
   const controller = new AbortController();

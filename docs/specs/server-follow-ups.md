@@ -21,7 +21,8 @@ In:
   because its fill had already ended (the build failed or ran out of time).
 - **SV-08 (c)** The standings fill measures from its first line, so the season lookup falls inside
   its deadline.
-- **SV-08 (d)** Different deadlines for builds and for live requests (see Decisions).
+- **SV-08 (d)** Decide whether live requests need a different deadline from builds. They keep
+  150 s (see Decisions).
 - **SV-08 (e)** Tests that replace `globalThis.openf1Schedule` put it back afterwards.
 - **SV-08 (f)** The `usage.ts` deadline comment says what actually holds.
 - **RB-05** The cron catches a failed season lookup, logs a summary and returns 503.
@@ -37,9 +38,8 @@ Out (not this time):
 
 No visible change. Server behaviour:
 
-1. `measureOpenF1Usage` picks its default deadline from the phase. During `next build`
-   (`process.env.NEXT_PHASE === 'phase-production-build'`, read on each call) it is 150 s. At
-   request time it is 240 s. An explicit `deadline` option still wins.
+1. `measureOpenF1Usage` keeps one 150 s default deadline for builds and live requests alike.
+   An explicit `deadline` option still wins.
 2. A new `outsideRetryBudget(work)` in `src/lib/openf1/usage.ts` runs `work` inside the current
    fill, so its requests still count towards the fill's usage line and are still cancelled with
    the fill. Its retries don't spend the fill's budget, and an empty budget doesn't stop them.
@@ -80,8 +80,8 @@ None.
 
 ## Stages
 
-1. **OpenF1 fill bounds** (server): `usage.ts` (phase deadline, `outsideRetryBudget`, request
-   counter, comments), `client.ts` (reads the budget through the fill), `index.ts` exports, and
+1. **OpenF1 fill bounds** (server): `usage.ts` (`outsideRetryBudget`, request counter,
+   comments), `client.ts` (reads the budget through the fill), `index.ts` exports, and
    tests (`usage.test.ts`, `fillBounds.test.ts` with schedule restore,
    `raceLocationOutage.test.ts` restore).
 2. **Data layer** (server): `assembleTimeline.ts` (`optional()` outside the budget and quiet when
@@ -98,11 +98,11 @@ None.
   log "left out of the build". An optional request that fails while the fill is still running
   still logs it.
 - **AC3** `getRaceStandings` calls `getSeason` inside `measureOpenF1Usage`.
-- **AC4** Without an explicit `deadline`, a fill is cancelled at 150 s while `NEXT_PHASE` is
-  `phase-production-build`, and at 240 s otherwise.
+- **AC4** Without an explicit `deadline`, a fill is cancelled at 150 s in every phase. The
+  cached code reads no env var to choose it.
 - **AC5** Every test that replaces `globalThis.openf1Schedule` puts the original back afterwards.
 - **AC6** The `usage.ts` comments no longer claim every fill finishes under 162 s, and they explain
-  both deadlines.
+  why one deadline serves builds and live requests.
 - **AC7** When the season lookup throws, the cron route returns 503 with
   `{ built: [], cached: [], skipped: [], stopped: 'seasons' }`, logs that summary and the error,
   and doesn't call `prebuildReplays`.
@@ -137,14 +137,20 @@ None left: settled below.
 
 2026-12-17, settled by the builder under the user's standing rule to skip checkpoints:
 
-1. **Live deadline (d): 240 s at request time, and 150 s during `next build`.** The 150 s limit
-   exists for Next's build-time fill timeout, which doesn't apply at request time. There a
-   healthy but busy OpenF1 (429 waits and a shared 30-a-minute queue) can take longer. 240 s
-   keeps a live fill under the 300 s `maxDuration` of the replay route and of the pages, with
-   room for a season lookup first. Dropping the deadline altogether would let an outage hold
-   requests until Vercel kills the function, and SV-08 was meant to stop exactly that. The phase
-   is read from `NEXT_PHASE`, which `next build` sets before it starts its static workers, and
-   which Next doesn't inline into bundles. It is read at call time, not at module load.
+1. **Live deadline (d): keep 150 s for live requests too.** At first we chose 240 s at request
+   time, picked by `process.env.NEXT_PHASE`. Building it showed a problem in Next 16.5's
+   `use-cache-wrapper.js` (`computeCacheKeyImplementationPart`): a durable cache entry's handler
+   key includes a hash of the values of the env vars its code reads. `NEXT_PHASE` is
+   `phase-production-build` during the build and unset at runtime, so every entry filled during
+   the build (the latest timeline, standings, seasons) would be missed at request time and built
+   again. Reading the phase from Next internals instead would break on upgrades. There's also
+   little to gain:
+   - A build is ~14 requests at 30 a minute, so even three cold builds sharing the queue finish
+     in about 90 s.
+   - A cut-short build answers 503 and caches nothing, and the browser retries it at 30 s and
+     at 90 s.
+   - Dropping the deadline would let an outage hold requests until Vercel kills the function.
+   The `usage.ts` comment now says this.
 2. **RB-06: remove the self-call.** The cron calls `getReplayTimeline` directly. Each build is
    still its own `buildTimeline` remote-cache fill under its own `measureOpenF1Usage`, so the
    shared cache gets filled and the usage line is logged as before. This needs no Vercel

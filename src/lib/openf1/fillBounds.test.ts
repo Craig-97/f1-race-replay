@@ -41,7 +41,6 @@ describe('a fill’s request bounds', () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     restoreSchedule();
   });
@@ -265,7 +264,6 @@ describe('a fill’s request bounds', () => {
 
     it('sends nothing a fill asks for after its deadline', async () => {
       // 150 s, before the first request's last 429 would end it at 180 s
-      vi.stubEnv('NEXT_PHASE', 'phase-production-build');
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
       const fetchMock = vi.fn<typeof fetch>(async () =>
         json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
@@ -331,13 +329,7 @@ describe('a fill’s request bounds', () => {
     });
   });
 
-  it.each([
-    // `next build` sets NEXT_PHASE: under Next's 162 s build-time fill timeout
-    { when: 'during next build', phase: 'phase-production-build', deadline: 150_000 },
-    // No fill timeout at request time: under the routes' 300 s maxDuration
-    { when: 'at request time', phase: '', deadline: 240_000 }
-  ])('cancels its requests at the deadline $when', async ({ phase, deadline }) => {
-    vi.stubEnv('NEXT_PHASE', phase);
+  it('cancels its requests at the deadline', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     // Every answer says wait a minute: without the deadline this would go on for good
     const fetchMock = vi.fn<typeof fetch>(async () =>
@@ -356,21 +348,20 @@ describe('a fill’s request bounds', () => {
     })
       .catch(e => e)
       .finally(() => (settled = true));
-    await vi.advanceTimersByTimeAsync(deadline - 1);
+    await vi.advanceTimersByTimeAsync(149_999);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
     const error = await outcome;
 
     expect(error).toBeInstanceOf(OpenF1Error);
     expect(error.message).toMatch(/cancelled/);
-    expect(error.cause.message).toMatch(new RegExp(`${deadline / 1000} s deadline`));
+    expect(error.cause.message).toMatch(/150 s deadline/);
     const sent = fetchMock.mock.calls.length;
     await vi.advanceTimersByTimeAsync(300_000);
     expect(fetchMock).toHaveBeenCalledTimes(sent);
   });
 
-  it('takes an explicit deadline over the phase’s', async () => {
-    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+  it('takes an explicit deadline over the default', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const fetchMock = vi.fn<typeof fetch>(async () =>
       json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
