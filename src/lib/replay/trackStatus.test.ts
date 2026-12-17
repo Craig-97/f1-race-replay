@@ -363,6 +363,73 @@ describe('trackStatusPeriods', () => {
 
       expect(periods).toEqual([{ from: 1000, to: 4000, kind: 'sc' }]);
     });
+
+    it('clears the call in when a red flag before lights out opens a new period', () => {
+      const { periods } = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          safetyCar(400, 'SAFETY CAR IN THIS LAP'),
+          trackFlag(500, 'RED'),
+          trackFlag(600, 'CLEAR'),
+          safetyCar(800, 'SAFETY CAR DEPLOYED'),
+          trackFlag(2500, 'GREEN')
+        ],
+        window
+      );
+
+      expect(periods).toEqual([{ from: 1000, to: 2500, kind: 'sc' }]);
+    });
+
+    it('ends the called-in Safety Car at lights out whatever closes it, and keeps later periods', () => {
+      const byGreen = trackStatusPeriods(
+        [safetyCar(300, 'SAFETY CAR DEPLOYED'), ...standingStart, trackFlag(2000, 'GREEN')],
+        window
+      );
+      const byVsc = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          ...standingStart,
+          safetyCar(3000, 'VSC DEPLOYED'),
+          safetyCar(3500, 'VSC ENDING'),
+          safetyCar(5000, 'SAFETY CAR DEPLOYED'),
+          safetyCar(5800, 'SAFETY CAR IN THIS LAP'),
+          trackFlag(6000, 'CLEAR')
+        ],
+        window
+      );
+      const twice = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          safetyCar(600, 'SAFETY CAR IN THIS LAP'),
+          ...standingStart,
+          trackFlag(1500, 'RED'),
+          message(2500, { category: 'SessionStatus', message: 'SESSION STARTED' })
+        ],
+        window
+      );
+
+      expect(byGreen.periods).toEqual([]);
+      expect(byVsc.periods).toEqual([
+        { from: 3000, to: 3500, kind: 'vsc' },
+        { from: 5000, to: 6000, kind: 'sc' }
+      ]);
+      expect(twice.periods).toEqual([{ from: 1500, to: 2500, kind: 'red' }]);
+    });
+
+    it('leaves a red flag open at lights out as it was', () => {
+      const { periods } = trackStatusPeriods(
+        [
+          trackFlag(300, 'RED'),
+          safetyCar(800, 'SAFETY CAR IN THIS LAP'),
+          message(2000, { category: 'SessionStatus', message: 'SESSION STARTED' }),
+          safetyCar(3000, 'SAFETY CAR DEPLOYED'),
+          trackFlag(4000, 'GREEN')
+        ],
+        window
+      );
+
+      expect(periods).toEqual([{ from: 3000, to: 4000, kind: 'sc' }]);
+    });
   });
 
   it('closes a period still open at the chequered flag, or at the end without one', () => {

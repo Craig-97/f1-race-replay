@@ -53,7 +53,9 @@ describe('SeasonNotFound', () => {
   // Next renders it into every page under /races/[year]: loading data here would cost each of
   // them OpenF1 requests and cap their lifetime
   it('loads no data', () => {
-    const fetch = vi.spyOn(globalThis, 'fetch');
+    // Never reaches the network, even if the page starts fetching
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('No network in tests'));
+    onTestFinished(() => fetch.mockRestore());
     given({ year: '2024', slug: 'not-a-race' });
 
     expect(SeasonNotFound.constructor.name).toBe('Function');
@@ -62,6 +64,5 @@ describe('SeasonNotFound', () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(cacheLife).not.toHaveBeenCalled();
     expect(cacheTag).not.toHaveBeenCalled();
-    fetch.mockRestore();
   });
 });
