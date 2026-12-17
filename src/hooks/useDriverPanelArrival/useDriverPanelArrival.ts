@@ -13,7 +13,7 @@ interface Options {
 
 /*
  * As the driver panel opens or switches driver: focus goes to its Close button when a key opened
- * it (a mouse click leaves focus in the tower), and on phones the page scrolls so the panel's top
+ * it (a mouse click lets go of focus), and on phones the page scrolls so the panel's top
  * is in view. Put `panelRef` on the panel and `closeRef` on its Close button.
  */
 export const useDriverPanelArrival = ({ driver, keyboard }: Options) => {

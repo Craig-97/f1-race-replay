@@ -34,8 +34,8 @@ Out (not this time):
   while the pointer is over it. Space now reaches `useReplayShortcuts` (focus on `body`) and
   plays / pauses. Enter or Space on a focused row (detail 0) is unchanged: the row keeps focus
   and its focus ring, and opening the panel from the keyboard still moves focus into it.
-- **RB-07**: `next.config.ts` `headers()` adds the three headers to `/:path*`, so `next start`,
-  Vercel and the OG image routes all send them. `vercel.json` is unchanged (Next's headers ship
+- **RB-07**: `next.config.ts` `headers()` adds the three headers to `/:path*`, so `next start`
+  and Vercel send them on pages, route handlers and static files (the app has no OG image routes). `vercel.json` is unchanged (Next's headers ship
   with the deployment).
 - **CL-02 alias**: `next.config.ts` resolves `framer-motion/package.json` both from the project
   and from `motion`'s own folder; if they differ it throws at config load, naming the fix
@@ -66,9 +66,9 @@ None: no data or rendering change. Every route gains three response headers.
 - **AC2** Enter or Space on a keyboard-focused row pins it as before; the row (or the opened
   panel) keeps focus and the focus ring stays visible.
 - **AC3** A row clicked with the pointer stays highlighted on the map while the pointer is over it.
-- **AC4** `curl -I` on `/`, a race page, a replay page and an OG image of a production build shows
+- **AC4** `curl -I` on `/`, a race page, a replay page, the replay JSON route and a font of a production build shows
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and
-  `Content-Security-Policy: frame-ancestors 'none'`; fonts, OG images and pages still load with no
+  `Content-Security-Policy: frame-ancestors 'none'`; fonts and pages still load with no
   console errors.
 - **AC5** Config load throws a clear error when `motion` resolves a different `framer-motion`
   from the project's; it loads normally today.

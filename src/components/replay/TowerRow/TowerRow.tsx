@@ -47,8 +47,8 @@ const timingClass = ({
  * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
  * map, clicking pins that and opens the driver's panel (click again, or Escape, to close it).
  * Opened from the keyboard, the panel takes focus; clicked, the row lets go of focus so Space
- * still plays and pauses. Slides to its new place when the
- * order changes, with a green or red flash on the position for a place gained or lost.
+ * still plays and pauses. Slides to its new place when the order changes, with a green or red
+ * flash on the position for a place gained or lost.
  */
 export const TowerRow = ({
   row,

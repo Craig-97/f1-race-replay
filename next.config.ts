@@ -9,7 +9,7 @@ import { NextConfig } from 'next';
  * build instead
  */
 const assertOneFramerMotion = () => {
-  const fromProject = createRequire(path.join(process.cwd(), 'package.json'));
+  const fromProject = createRequire(path.join(import.meta.dirname, 'package.json'));
   const fromMotion = createRequire(fromProject.resolve('motion/package.json'));
   const ours = fromProject.resolve('framer-motion/package.json');
   const motions = fromMotion.resolve('framer-motion/package.json');

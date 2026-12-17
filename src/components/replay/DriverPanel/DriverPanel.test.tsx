@@ -79,6 +79,25 @@ describe('DriverPanel', () => {
 
     expect(panel()).not.toBeInTheDocument();
     expect(store.getState().pinned).toBeNull();
+    // A click lets go of focus rather than handing it to the row, so Space plays
+    expect(row(/Driver 2/)).not.toHaveFocus();
+    expect(store.getState().playing).toBe(false);
+    await user.keyboard(' ');
+    expect(store.getState().playing).toBe(true);
+    expect(store.getState().pinned).toBeNull();
+  });
+
+  it('gives focus back to the row when its Close button is pressed with Enter', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    row(/Driver 2/).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    expect(panel()).not.toBeInTheDocument();
+    expect(row(/Driver 2/)).toHaveFocus();
   });
 
   it('takes focus when opened from the keyboard and gives it back to the row on Escape', async () => {
