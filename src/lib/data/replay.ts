@@ -13,9 +13,9 @@ import { getRaceBySessionKey } from './season';
  * weather: every car must have location and tyres before it is built, and a built timeline is
  * kept for hours, so a later visit rebuilds it. After that, whatever there is is kept: gaps
  * follow the lap timing. A timeline built without weather or pit stops because their request
- * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete to replay is an answer too, kept for a few minutes
- * (it may still be filling in); anything else (OpenF1 failing or rate-limiting, a build too slow
- * for the cache) throws and caches nothing.
+ * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
+ * to replay is an answer too, kept for a few minutes (it may still be filling in); anything else
+ * (OpenF1 failing or rate-limiting, a build too slow for the cache) throws and caches nothing.
  */
 const buildTimeline = async ({
   sessionKey,
@@ -75,8 +75,8 @@ export type ReplayResult =
 /*
  * A race's replay timeline, or why there isn't one. Not cached itself, so the route's lifetime
  * is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
- * settling), `minutes` (rechecked after a minute) for a key we don't know, a race that isn't
- * finished or data that's incomplete.
+ * settling or when it was built without weather or pit stops), `minutes` (rechecked after a
+ * minute) for a key we don't know, a race that isn't finished or data that's incomplete.
  */
 export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResult> => {
   try {

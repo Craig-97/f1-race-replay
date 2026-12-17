@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { notFound } from 'next/navigation';
 import { Comparison } from '~/lib/openf1';
 import { openf1Fetch } from '~/lib/openf1/client';
 import { REPLAY_VERSION } from '~/lib/replay';
@@ -162,6 +163,85 @@ describe('assembleTimeline', () => {
       failing('laps');
 
       await expect(build()).rejects.toThrow('503');
+    });
+
+    // QA: the timeline itself holds no pit stops, where a clean build has the fixture's one
+    it('leaves the pit stops out of the timeline', async () => {
+      expect((await build()).timeline.pits).toHaveLength(1);
+
+      failing('pit');
+      expect((await build()).timeline.pits).toEqual([]);
+    });
+
+    // QA: every request other than weather and pit stops stays required
+    it.each([
+      'drivers',
+      'laps',
+      'position',
+      'intervals',
+      'stints',
+      'race_control',
+      'session_result',
+      'location'
+    ])('still fails when %s fails, even with weather and pit stops failing too', async endpoint => {
+      failing(endpoint, 'weather', 'pit');
+
+      await expect(build()).rejects.toThrow('503');
+    });
+
+    // QA: a settling race is built without weather too, and says so
+    it('builds a settling race without weather', async () => {
+      failing('weather');
+      const { timeline, missing } = await assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        settling: true
+      });
+
+      expect(timeline.weather).toEqual([]);
+      expect(missing).toEqual(['weather']);
+    });
+
+    // The warning names the session, what was left out and why, so a permanent failure shows
+    it('warns with what was left out and the error behind it', async () => {
+      failing('pit', 'weather');
+      await build();
+
+      for (const name of ['pit stops', 'weather']) {
+        expect(console.warn).toHaveBeenCalledWith(
+          `Replay 1 built without ${name}`,
+          expect.objectContaining({ message: 'OpenF1 responded 503' })
+        );
+      }
+    });
+
+    it('does not warn for a clean build', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      await build();
+
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    // QA: Next's control-flow errors are not swallowed as a missing optional request
+    it('rethrows a Next control-flow error from weather or pit stops', async () => {
+      for (const endpoint of ['weather', 'pit']) {
+        let thrown: unknown;
+        try {
+          notFound();
+        } catch (error) {
+          thrown = error;
+        }
+        vi.mocked(openf1Fetch).mockImplementation(((
+          requested: string,
+          params?: Record<string, unknown>
+        ) =>
+          requested === endpoint
+            ? Promise.reject(thrown)
+            : answer(requested, params)) as typeof openf1Fetch);
+
+        await expect(build()).rejects.toBe(thrown);
+      }
     });
   });
 });

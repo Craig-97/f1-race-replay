@@ -41,14 +41,19 @@ const bestLaps = (laps: Lap[]) => {
 };
 
 /*
- * An optional request: null when it fails (OpenF1 503, rate limit), so the replay can be built
- * without it. An empty list is a real answer, not a failure.
+ * An optional request: null when it fails (OpenF1 503, rate limit, a changed schema), so the
+ * replay can be built without it. The error is logged: a permanent one keeps every replay
+ * short-lived. An empty list is a real answer, not a failure.
  */
-const optional = async <T>(request: Promise<T>): Promise<T | null> => {
+const optional = async <T>(
+  request: Promise<T>,
+  { sessionKey, name }: { sessionKey: number; name: string }
+): Promise<T | null> => {
   try {
     return await request;
   } catch (error) {
     unstable_rethrow(error);
+    console.warn(`Replay ${sessionKey} built without ${name}`, error);
     return null;
   }
 };
@@ -82,17 +87,16 @@ export const assembleTimeline = async ({
       getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
       getStints({ sessionKey }),
-      optional(getPitStops({ sessionKey })),
+      optional(getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
       getRaceControl({ sessionKey }),
       getSessionResults({ sessionKey }),
-      optional(getWeather({ sessionKey }))
+      optional(getWeather({ sessionKey }), { sessionKey, name: 'weather' })
     ]);
   const pits = pitStops ?? [];
   const weather = weatherRows ?? [];
   const missing = [pitStops ? null : 'pit stops', weatherRows ? null : 'weather'].filter(
     name => name !== null
   );
-  if (missing.length > 0) console.warn(`Replay ${sessionKey} built without ${missing.join(', ')}`);
   const window = replayWindow({ laps, positions, sessionStart });
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);

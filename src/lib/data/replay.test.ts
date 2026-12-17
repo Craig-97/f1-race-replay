@@ -159,6 +159,31 @@ describe('a timeline built without weather or pit stops', () => {
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
   });
 
+  // QA: hours at any age, with pit stops, both, or while settling
+  it('is kept for hours whatever was left out, settling or not', async () => {
+    season([race(11428), race(11430, { endedAgo: days(1) })]);
+
+    for (const missing of [['pit stops'], ['pit stops', 'weather']]) {
+      for (const sessionKey of [11428, 11430]) {
+        vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline, missing });
+        expect(await getReplayTimeline(sessionKey)).toEqual({ ok: true, timeline });
+        expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+        expect(vi.mocked(cacheLife)).not.toHaveBeenCalledWith('max');
+        vi.mocked(cacheLife).mockClear();
+      }
+    }
+  });
+
+  // QA: a race long finished (a year ago) is still short-lived when degraded
+  it('is kept for hours for a race a year old', async () => {
+    season([race(11428, { endedAgo: days(365) })]);
+    vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
+
+    await getReplayTimeline(11428);
+    expect(vi.mocked(cacheLife)).toHaveBeenCalledOnce();
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
+  });
+
   it('does not make the next clean build short-lived', async () => {
     season([race(11428)]);
     vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
@@ -223,6 +248,19 @@ describe('OpenF1 usage of a build', () => {
     await getReplayTimeline(11428);
 
     expect(lines()).toEqual([expect.objectContaining({ outcome: 'built-partial' })]);
+  });
+
+  // QA: built-partial wins over built-settling, and does not leak into the next build
+  it('logs built-partial while settling, then built-settling and built for clean builds', async () => {
+    build(async () => ({ timeline, missing: ['weather'] }));
+    build(async () => ({ timeline, missing: [] }));
+    build(async () => ({ timeline, missing: [] }));
+
+    await getReplayTimeline(11430);
+    await getReplayTimeline(11430);
+    await getReplayTimeline(11428);
+
+    expect(lines().map(line => line.outcome)).toEqual(['built-partial', 'built-settling', 'built']);
   });
 
   it('logs unavailable when the data is incomplete', async () => {
