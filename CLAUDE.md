@@ -100,9 +100,14 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   (`.github/workflows/checks.yml`) runs the first four on every PR and push to master; Vercel
   runs the build.
 - `npm run test:coverage` prints a coverage summary (full report in `coverage/`).
+- `package.json`'s `overrides` holds `@vitest/coverage-v8`'s dependencies back for the 7-day
+  rule. It's temporary: delete it at the next vitest / coverage-v8 bump (bump the two together,
+  both pinned exactly).
 - Vitest runs `.test.ts` files in Node and `.test.tsx` in jsdom. A `.test.ts` that needs a DOM
-  goes in `src/hooks` or gets added to `DOM_TESTS` in `vitest.config.mts`. Tests never reach the
-  network: the shared setup rejects any `fetch` a test doesn't stub.
+  goes in `src/hooks` or gets added to `DOM_TESTS` in `vitest.config.mts`. Only those names run
+  (`src/**/*.test.{ts,tsx}`, `scripts/**/*.test.{ts,mts}`): any other test file is skipped.
+  Tests must not reach the network: the shared setup rejects any `fetch` a test doesn't stub
+  (it doesn't cover `http` / `https` requests, which nothing uses).
 - `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
   `scripts/qa/shots.mts`).
 
