@@ -11,7 +11,8 @@ import {
   getSessionResults,
   getStints,
   getWeather,
-  Lap
+  Lap,
+  LocationSample
 } from '~/lib/openf1';
 import {
   buildReplayTimeline,
@@ -60,6 +61,32 @@ const optional = async <T>(
     console.warn(`Replay ${sessionKey}: ${name} left out of the build`, error);
     return null;
   }
+};
+
+/*
+ * The outline from the quickest lap with fresh location data that it can be drawn from: a lap
+ * OpenF1 timed implausibly short (too few samples) is skipped for the next. Throws
+ * MissingDataError when no lap will do.
+ */
+const outlineFrom = (
+  candidates: TimedLap[],
+  {
+    samplesByDriver,
+    circuitKey
+  }: { samplesByDriver: Map<number, LocationSample[]>; circuitKey: number }
+) => {
+  let problem = new MissingDataError('no lap with fresh location data');
+  for (const lap of candidates) {
+    const samples = samplesByDriver.get(lap.driverNumber) ?? [];
+    if (lapPositionRate(samples, lap) < MIN_POSITION_RATE) continue;
+    try {
+      return buildOutline(samples, { ...lap, circuitKey });
+    } catch (error) {
+      if (!(error instanceof MissingDataError)) throw error;
+      problem = error;
+    }
+  }
+  throw problem;
 };
 
 /*
@@ -135,13 +162,8 @@ export const assembleTimeline = async ({
   });
   const samplesByDriver = Map.groupBy(location, sample => sample.driverNumber);
 
-  const outlineLap = bestLaps(laps).find(
-    lap => lapPositionRate(samplesByDriver.get(lap.driverNumber) ?? [], lap) >= MIN_POSITION_RATE
-  );
-  if (!outlineLap) throw new NotReplayableError(sessionKey, ['no lap with fresh location data']);
   const outline = fromData(
-    () =>
-      buildOutline(samplesByDriver.get(outlineLap.driverNumber)!, { ...outlineLap, circuitKey }),
+    () => outlineFrom(bestLaps(laps), { samplesByDriver, circuitKey }),
     sessionKey
   );
 

@@ -105,3 +105,7 @@ None left.
   whose result is final is SV-10's job.
 - **Message:** the existing unavailable message; its "yet" is honest enough while OpenF1 may
   still fill a race in, and the route file belongs to PR #17.
+- **Outline lap (from code review):** with the outline's sample check now a cached answer, one
+  lap OpenF1 timed implausibly short would make a buildable race unavailable. The outline is
+  taken from the quickest fresh lap it can be drawn from, skipping such laps, and "no lap with
+  fresh location data" is logged like the other not-built races.

@@ -7,6 +7,7 @@ import { assembleTimeline } from './assembleTimeline';
 import {
   at,
   drivers,
+  LAP_LENGTH,
   intervals,
   laps,
   location,
@@ -269,6 +270,48 @@ describe('assembleTimeline', () => {
       expect(error).toBeInstanceOf(NotReplayableError);
       expect((error as NotReplayableError).problems).toEqual([expect.stringMatching(problem)]);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Replay 1 not built: /));
+    });
+  });
+
+  describe('choosing the outline lap', () => {
+    const build = () =>
+      assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        settling: false
+      });
+    const withRows = (rows: Record<string, unknown[]>) =>
+      vi
+        .mocked(openf1Fetch)
+        .mockImplementation(((endpoint: string, params?: Record<string, unknown>) =>
+          endpoint in rows
+            ? Promise.resolve(rows[endpoint])
+            : answer(endpoint, params)) as typeof openf1Fetch);
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('skips a lap timed too short to draw, for the next quickest', async () => {
+      // Car 1's second lap timed at 5 s: the quickest, with too few samples for an outline
+      withRows({
+        laps: laps.map(lap =>
+          lap.driverNumber === 1 && lap.lapNumber === 2 ? { ...lap, duration: 5 } : lap
+        )
+      });
+      const { timeline } = await build();
+
+      expect(timeline.track.length).toBeCloseTo(LAP_LENGTH, -1);
+    });
+
+    it('is not replayable, and says so, without a lap with fresh location data', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      // Every car's position repeats: far under 2 fresh positions a second
+      withRows({ location: [] });
+      const error = await build().catch((thrown: unknown) => thrown);
+
+      expect(error).toBeInstanceOf(NotReplayableError);
+      expect((error as NotReplayableError).problems).toEqual(['no lap with fresh location data']);
+      expect(warn).toHaveBeenCalledWith('Replay 1 not built: no lap with fresh location data');
     });
   });
 });
