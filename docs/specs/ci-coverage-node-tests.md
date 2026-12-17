@@ -1,6 +1,6 @@
 # CI checks, coverage and Node test environment
 
-Status: Approved
+Status: Built
 Branch: `chore/ci-coverage-node-tests`
 
 ## Why
