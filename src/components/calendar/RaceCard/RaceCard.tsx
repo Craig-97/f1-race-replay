@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { CircuitOutline } from '~/components/ui';
 import { circuitTransitionName, RACE_CARD_TRANSITION, ROUTES } from '~/constants';
 import { landAtTop, useIntentPrefetch, useScrollReveal } from '~/hooks';
@@ -19,7 +19,7 @@ import {
   TITLE_TAGS
 } from './constants';
 
-const MotionLink = motion.create(Link);
+const MotionLink = m.create(Link);
 
 interface RaceCardProps {
   race: Race;
@@ -88,7 +88,7 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
   );
 
   return (
-    <motion.li ref={ref} style={{ opacity, y }}>
+    <m.li ref={ref} style={{ opacity, y }}>
       {href ? (
         <MotionLink
           href={href}
@@ -114,6 +114,6 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
       ) : (
         <div className={cn(CARD_SURFACE, race.status === 'cancelled' && 'opacity-55')}>{body}</div>
       )}
-    </motion.li>
+    </m.li>
   );
 };

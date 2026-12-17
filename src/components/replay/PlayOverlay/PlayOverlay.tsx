@@ -1,7 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { PlayIcon } from '~/components/ui';
 import { useReplayStore } from '~/state/replay';
 
@@ -22,14 +22,14 @@ export const PlayOverlay = () => {
   return (
     <AnimatePresence>
       {waiting ? (
-        <motion.div
+        <m.div
           key="play"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           className="pointer-events-none absolute inset-0 grid place-items-center">
-          <motion.button
+          <m.button
             type="button"
             aria-hidden="true"
             tabIndex={-1}
@@ -38,8 +38,8 @@ export const PlayOverlay = () => {
             whileTap={{ scale: 0.94 }}
             className="pointer-events-auto grid size-16 cursor-pointer place-items-center rounded-full bg-text shadow-[0_8px_32px_rgb(0_0_0/0.6)] sm:size-20">
             <PlayIcon className="ml-1 size-6 sm:size-7" />
-          </motion.button>
-        </motion.div>
+          </m.button>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );

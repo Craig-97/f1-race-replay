@@ -1,7 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
 import { usePositionFlash } from '~/hooks';
@@ -67,7 +67,7 @@ export const TowerRow = ({
   const timing = gapLabel(row, { mode, lap });
 
   return (
-    <motion.li
+    <m.li
       layout={animate && !reduceMotion ? 'position' : false}
       transition={TOWER_REORDER_SPRING}
       // Opaque (the bar), and the car gaining a place on top, so rows swapping don't print over each other
@@ -124,6 +124,6 @@ export const TowerRow = ({
           style={{ backgroundColor: driver.colour }}
         />
       ) : null}
-    </motion.li>
+    </m.li>
   );
 };

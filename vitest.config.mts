@@ -18,8 +18,13 @@ export default defineConfig({
       reporter: ['text', 'json', 'html'],
       exclude: [...(configDefaults.coverage.exclude ?? []), 'src/test/**']
     },
-    alias: {
-      '~': path.resolve(import.meta.dirname, './src')
-    }
+    alias: [
+      { find: '~', replacement: path.resolve(import.meta.dirname, './src') },
+      // Components render inside the root MotionProvider, as on every page (src/test/render.tsx)
+      {
+        find: /^@testing-library\/react$/,
+        replacement: path.resolve(import.meta.dirname, './src/test/render.tsx')
+      }
+    ]
   }
 });

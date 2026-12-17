@@ -2,7 +2,7 @@
 
 import { KeyboardEvent, PointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { motion, useTransform } from 'motion/react';
+import { m, useTransform } from 'motion/react';
 import { cn } from '~/lib/cn';
 import { formatRaceClock } from '~/lib/replay';
 import { useReplayStore, useReplayStoreApi } from '~/state/replay';
@@ -61,10 +61,7 @@ export const Scrubber = () => {
       {/* Inset by half the playhead, so a moment's band or tick sits under the playhead there */}
       <div aria-hidden="true" className="absolute inset-x-[3px] inset-y-0">
         <div className="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-full bg-white/10">
-          <motion.div
-            style={{ scaleX: played }}
-            className="absolute inset-0 origin-left bg-white/25"
-          />
+          <m.div style={{ scaleX: played }} className="absolute inset-0 origin-left bg-white/25" />
           <svg
             viewBox={`0 0 ${duration} 1`}
             preserveAspectRatio="none"
@@ -104,9 +101,9 @@ export const Scrubber = () => {
          */}
         <div className="absolute -inset-x-[5px] inset-y-0 overflow-hidden">
           <div className="absolute inset-x-[5px] inset-y-0">
-            <motion.div data-playhead style={{ x: playhead }} className="absolute inset-0">
+            <m.div data-playhead style={{ x: playhead }} className="absolute inset-0">
               <span className="absolute top-1/2 -left-[3px] h-[1.125rem] w-1.5 -translate-y-1/2 rounded-full bg-text shadow-[0_0_0_2px_var(--color-bg)]" />
-            </motion.div>
+            </m.div>
           </div>
         </div>
       </div>

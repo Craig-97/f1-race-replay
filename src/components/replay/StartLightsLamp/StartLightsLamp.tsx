@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { INSTANT, LIGHT_ON_SPRING } from '~/constants';
 import { forSpeed } from '~/lib/replay';
 import {
@@ -40,13 +40,13 @@ export const StartLightsLamp = ({ lit, speed, reduced }: StartLightsLampProps) =
 
   return (
     <div data-lit={lit} className={LAMP_CLASS}>
-      <motion.span
+      <m.span
         initial={LAMP_GLOW_START}
         animate={lit ? GLOW_ON : LAMP_OFF}
         transition={reduced ? INSTANT : glowTransition}
         className={GLOW_CLASS}
       />
-      <motion.span
+      <m.span
         initial={LAMP_CORE_START}
         animate={lit ? CORE_ON : LAMP_OFF}
         transition={reduced ? INSTANT : coreTransition}

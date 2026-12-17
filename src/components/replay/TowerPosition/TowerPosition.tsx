@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 
@@ -20,7 +20,7 @@ interface TowerPositionProps {
 export const TowerPosition = ({ position, flash }: TowerPositionProps) => (
   <span className="relative grid place-items-center self-stretch overflow-hidden rounded-l-md bg-bar-end font-display text-base leading-none font-bold italic tabular-nums">
     {flash ? (
-      <motion.span
+      <m.span
         key={flash.id}
         aria-hidden="true"
         initial={{ opacity: 0 }}

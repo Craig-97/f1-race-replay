@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { cn } from '~/lib/cn';
 import { TRACK_STATUS_LABELS, TrackStatus } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
@@ -31,13 +31,13 @@ export const TrackStatusChip = () => {
         COLOURS[status]
       )}>
       <span className="sr-only">Track status: </span>
-      <motion.span
+      <m.span
         key={status}
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}>
         {TRACK_STATUS_LABELS[status]}
-      </motion.span>
+      </m.span>
     </p>
   );
 };

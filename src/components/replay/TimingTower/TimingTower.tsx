@@ -1,6 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
+import { LayoutMotion } from '~/components/providers';
 import { SegmentedControl, SegmentedOption } from '~/components/ui';
 import { useHiddenCount } from '~/hooks';
 import { GapMode, useReplayStore } from '~/state/replay';
@@ -47,20 +48,25 @@ export const TimingTower = () => {
         className="max-lg:[&_input]:scroll-mt-48"
       />
       {/* Fresh rows after the page was hidden, in case that cut off a reorder */}
-      <ol key={hiddenCount} aria-label="Running order" className="flex flex-col gap-0.5 lg:flex-1">
-        {rows.map(row => (
-          <TowerRow
-            key={row.driver}
-            row={row}
-            driver={byNumber.get(row.driver)!}
-            mode={gapMode}
-            lap={lap}
-            highlighted={focus === row.driver}
-            pinned={pinned === row.driver}
-            animate={!jumped}
-          />
-        ))}
-      </ol>
+      <LayoutMotion>
+        <ol
+          key={hiddenCount}
+          aria-label="Running order"
+          className="flex flex-col gap-0.5 lg:flex-1">
+          {rows.map(row => (
+            <TowerRow
+              key={row.driver}
+              row={row}
+              driver={byNumber.get(row.driver)!}
+              mode={gapMode}
+              lap={lap}
+              highlighted={focus === row.driver}
+              pinned={pinned === row.driver}
+              animate={!jumped}
+            />
+          ))}
+        </ol>
+      </LayoutMotion>
     </div>
   );
 };

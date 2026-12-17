@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { FLASH_SECONDS, INSTANT, TRACK_LINE } from '~/constants';
 import { useTrackStatusTint } from '~/hooks';
 import {
@@ -35,7 +35,7 @@ export const TrackStatusTint = ({ path }: { path: string }) => {
     <g aria-hidden="true">
       <AnimatePresence>
         {colour ? (
-          <motion.g
+          <m.g
             key={colour}
             data-tint={status}
             initial={{ opacity: 0 }}
@@ -43,11 +43,11 @@ export const TrackStatusTint = ({ path }: { path: string }) => {
             exit={{ opacity: 0 }}
             transition={reduceMotion ? INSTANT : TINT_FADE}>
             <Lines path={path} colour={colour} />
-          </motion.g>
+          </m.g>
         ) : null}
       </AnimatePresence>
       {flash.active ? (
-        <motion.g
+        <m.g
           key={flash.id}
           data-flash=""
           initial={{ opacity: reduceMotion ? 1 : 0 }}
@@ -58,7 +58,7 @@ export const TrackStatusTint = ({ path }: { path: string }) => {
               : { duration: FLASH_SECONDS, times: FLASH_TIMES, ease: 'easeOut' }
           }>
           <Lines path={path} colour={FLASH_COLOUR} />
-        </motion.g>
+        </m.g>
       ) : null}
     </g>
   );

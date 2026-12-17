@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
     cpus: 1
   },
   turbopack: {
+    // `motion/react` is framer-motion's own exports, re-exported through a namespace object
+    // (`import * as fm`), which stops Turbopack tree-shaking it: every page got all of Motion,
+    // layout and drag included, whatever it used. framer-motion's entry is plain re-exports, and
+    // motion pins it to its own version, so code keeps importing `motion/react`
+    resolveAlias: { 'motion/react': 'framer-motion' },
     rules: {
       '*.css': {
         loaders: ['@tailwindcss/turbopack'],

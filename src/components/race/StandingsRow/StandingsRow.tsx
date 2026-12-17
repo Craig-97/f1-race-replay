@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { STANDINGS_REORDER_SPRING } from '~/constants';
 import { cn } from '~/lib/cn';
 import { formatPoints, standingChange, StandingChange, StandingsView } from '~/lib/season';
@@ -43,7 +43,7 @@ export const StandingsRow = ({
   const gains = gainMotion({ hidden: isBefore, instant: moves === 0 || Boolean(reduceMotion) });
 
   return (
-    <motion.tr
+    <m.tr
       layout="position"
       layoutDependency={moves}
       transition={STANDINGS_REORDER_SPRING}
@@ -56,9 +56,9 @@ export const StandingsRow = ({
       </td>
       {showComparison ? (
         <td className={CELL}>
-          <motion.div aria-hidden={isBefore} {...gains}>
+          <m.div aria-hidden={isBefore} {...gains}>
             <StandingsChange standing={standing} />
-          </motion.div>
+          </m.div>
         </td>
       ) : null}
       <th scope="row" className={cn(CELL, 'font-normal')}>
@@ -71,12 +71,12 @@ export const StandingsRow = ({
             'text-right num whitespace-nowrap',
             standing.pointsGained === 0 && 'text-faint'
           )}>
-          <motion.div aria-hidden={isBefore} {...gains}>
+          <m.div aria-hidden={isBefore} {...gains}>
             {gainLabel(standing.pointsGained)}
-          </motion.div>
+          </m.div>
         </td>
       ) : null}
       <td className={cn(CELL, 'text-right num')}>{formatPoints(points)}</td>
-    </motion.tr>
+    </m.tr>
   );
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useHiddenCount, usePopover } from '~/hooks';
 import { ShortcutList } from '../ShortcutList';
 
@@ -36,14 +36,14 @@ const ShortcutsPopover = () => {
         Keyboard shortcuts
       </button>
       {open ? (
-        <motion.div
+        <m.div
           id={listId}
           initial={{ opacity: 0, y: -4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
           className="absolute top-full right-0 z-20 mt-2 w-max max-w-[calc(100vw-3rem)] rounded-xl border border-line bg-row p-4">
           <ShortcutList className="flex-col" />
-        </motion.div>
+        </m.div>
       ) : null}
     </div>
   );
