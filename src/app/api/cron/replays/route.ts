@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { prebuildReplays } from '~/lib/cron/prebuildReplays';
+import { prebuildReplays, PrebuildSummary } from '~/lib/cron/prebuildReplays';
 import { getSeason, getSeasonYears } from '~/lib/data';
 
 // Vercel stops the function here; the run plans to finish 10 s before
@@ -28,16 +28,26 @@ const finishedRaces = async () => {
 
 /*
  * Daily (vercel.json `crons`): builds the newest finished races' replays that aren't cached yet,
- * one at a time and within OpenF1's limits, so visitors rarely wait for a first build
+ * one at a time and within OpenF1's limits, so visitors rarely wait for a first build. 503 when
+ * the races can't be listed (OpenF1 down for the season lookup); the summary is logged either way.
  */
 export const GET = async (request: Request) => {
   // Reading the request first also keeps this handler out of the build's prerendering
   if (!isAuthorised(request)) return new Response('Unauthorized', { status: 401 });
   const started = Date.now();
 
+  let sessionKeys: number[];
+  try {
+    sessionKeys = await finishedRaces();
+  } catch (error) {
+    console.error('Replay pre-build failed', error);
+    const summary: PrebuildSummary = { built: [], cached: [], skipped: [], stopped: 'seasons' };
+    console.log('Replay pre-build', JSON.stringify(summary));
+    return Response.json(summary, { status: 503 });
+  }
+
   const summary = await prebuildReplays({
-    sessionKeys: await finishedRaces(),
-    origin: new URL(request.url).origin,
+    sessionKeys,
     deadline: started + maxDuration * 1000 - MARGIN_MS
   });
   console.log('Replay pre-build', JSON.stringify(summary));

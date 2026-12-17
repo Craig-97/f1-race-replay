@@ -1,62 +1,87 @@
+import 'server-only';
+import { getReplayTimeline, ReplayResult } from '~/lib/data';
+import { openF1RequestCount } from '~/lib/openf1';
+
 /*
- * Pre-builds replays by requesting our own `/api/replays/<key>` URLs one at a time, so each lands
- * in that route's response cache (and the CDN's) and its timeline in the shared remote cache,
- * which a new instance reads too (and a deploy, if the cache keeps entries across deployments).
+ * Pre-builds replays one at a time through the data layer (`getReplayTimeline`), so each timeline
+ * lands in the shared remote cache, which a new instance reads too (and a deploy, if the cache
+ * keeps entries across deployments). Not through our own `/api/replays/<key>` URL: Deployment
+ * Protection could answer that with a 401, and each build is the same cached fill either way. A
+ * visitor's first request for a race then runs the route once and reads the timeline from the
+ * cache, without asking OpenF1.
  */
 
 // A cold build makes ~14-18 OpenF1 requests (14 for the race, plus the season lookup in the
-// replay function). Starting one at most every 40 s keeps the run under OpenF1's 30 a
-// minute, so each build finishes well inside the 50 s a cache fill may take. The first waits
-// too, for the season lookup that listed the races.
+// replay function). Starting one at most every 40 s keeps the run under OpenF1's 30 a minute.
+// The first waits too, for the season lookup that listed the races.
 const COLD_BUILD_GAP_MS = 40_000;
-// Don't start another race with less time than a slow cold build left
+// Don't start another race with less time than a slow cold build left: one still running when
+// the run's function ends is lost (a cold build normally takes ~20 s)
 const COLD_BUILD_ALLOWANCE_MS = 60_000;
-
-// Served from a cache without building. STALE isn't: it starts a rebuild in the background,
-// which spends OpenF1 requests like a cold build
-const CACHED = new Set(['HIT', 'PRERENDER']);
 
 // A race that always fails (bad data, say) mustn't hide every older one, so a failed race is
 // skipped. This many failing in a row looks like OpenF1 being down, and ends the run
 const MAX_FAILURES_IN_A_ROW = 3;
 
 export interface PrebuildSummary {
-  /* Built by this run (a stale answer counts: it rebuilds in the background) */
+  /* Built by this run: it asked OpenF1 */
   built: number[];
-  /* Already cached */
+  /* Already cached: no OpenF1 request */
   cached: number[];
-  /* Not replayable (yet), or unknown: 404 / 409 */
+  /* Unknown, not finished, or not replayable (yet) */
   skipped: number[];
   /* Races that failed (OpenF1 failing or busy) and were skipped, or stopped the run; if any */
   failed?: number[];
-  /* Why the run ended before the last race */
-  stopped?: 'time' | 'failure';
+  /* Why the run ended before the last race: out of time, OpenF1 failing, or no race list */
+  stopped?: 'time' | 'failure' | 'seasons';
+}
+
+/* One race's replay, and how many OpenF1 requests the process sent while it ran */
+export interface ReplayAttempt {
+  result: ReplayResult;
+  requests: number;
 }
 
 export interface PrebuildOptions {
   /* Session keys, newest race first */
   sessionKeys: number[];
-  /* Where this deployment is served, e.g. "https://f1-race-replay.vercel.app" */
-  origin: string;
   /* When the run must have finished (epoch ms) */
   deadline: number;
-  fetch?: typeof fetch;
+  /* Gets one race's replay; `getReplayTimeline`, counted, when not given */
+  replay?: (sessionKey: number) => Promise<ReplayAttempt>;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
 }
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
-const isCached = (response: Response) =>
-  CACHED.has(response.headers.get('x-vercel-cache') ?? '') ||
-  CACHED.has(response.headers.get('x-nextjs-cache') ?? '');
+/*
+ * The replay through the data layer. Requests sent while it ran mean it was built (or found
+ * unbuildable, or failed) rather than read from the cache. A visitor's build in this instance at
+ * the same moment counts too, which only adds a wait.
+ */
+const replayCounted = async (sessionKey: number): Promise<ReplayAttempt> => {
+  const before = openF1RequestCount();
+  const result = await getReplayTimeline(sessionKey);
+  return { result, requests: openF1RequestCount() - before };
+};
 
-/* Requests each race's replay in turn until the time or OpenF1 runs out */
+/* The attempt, or null if it is still running after `ms` */
+const within = async (attempt: Promise<ReplayAttempt>, ms: number) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>(resolve => (timer = setTimeout(() => resolve(null), ms)));
+  try {
+    return await Promise.race([attempt, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/* Builds each race's replay in turn until the time or OpenF1 runs out */
 export const prebuildReplays = async ({
   sessionKeys,
-  origin,
   deadline,
-  fetch: fetchImpl = (...args) => fetch(...args),
+  replay = replayCounted,
   now = Date.now,
   sleep = wait
 }: PrebuildOptions): Promise<PrebuildSummary> => {
@@ -70,26 +95,18 @@ export const prebuildReplays = async ({
     if (deadline - now() < COLD_BUILD_ALLOWANCE_MS) return { ...summary, stopped: 'time' };
 
     const started = now();
-    let response: Response;
-    try {
-      response = await fetchImpl(`${origin}/api/replays/${sessionKey}`, {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(deadline - started)
-      });
-    } catch {
-      // Out of time (the build carries on and is cached), or the network failed
+    const attempt = await within(replay(sessionKey), deadline - started);
+    // Still building at the deadline: the function ends with it, so nothing is kept
+    if (!attempt) {
       return { ...summary, failed: [...(summary.failed ?? []), sessionKey], stopped: 'failure' };
     }
-    // Only the status matters here; the body is the timeline
-    await response.body?.cancel();
+    const { result, requests } = attempt;
+    // Anything that asked OpenF1 may have cost a build's worth of requests (finding the data
+    // incomplete does too), so the next race waits for the gap
+    if (requests > 0) lastColdStart = started;
 
-    const cached = isCached(response);
-    // Anything not served from a cache may have cost a build's worth of OpenF1 requests (a 409
-    // for incomplete data does), so the next request waits for the gap
-    if (!cached) lastColdStart = started;
-
-    if (response.ok) (cached ? summary.cached : summary.built).push(sessionKey);
-    else if (response.status === 404 || response.status === 409) summary.skipped.push(sessionKey);
+    if (result.ok) (requests > 0 ? summary.built : summary.cached).push(sessionKey);
+    else if (result.reason !== 'failed') summary.skipped.push(sessionKey);
     else {
       summary.failed = [...(summary.failed ?? []), sessionKey];
       failuresInARow += 1;

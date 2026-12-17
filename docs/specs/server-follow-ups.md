@@ -157,6 +157,11 @@ None left: settled below.
 3. **Cached vs built: counted with a process-wide counter of OpenF1 requests sent**
    (`openF1RequestCount()`), not timed. A visitor's build running in the same instance at the
    same moment can make a cached race look cold. That only adds a 40 s wait, which errs on the
-   safe side.
+   safe side. A stale remote-cache entry that rebuilds in the background after it's served can
+   look cached (the old `STALE` header counted it as built). The next race may then start
+   without the gap, but both still go through the process-wide 30-a-minute throttle.
+5. **A rejected replay isn't caught by the cron.** `getReplayTimeline` turns every failure into
+   `failed` except Next's control-flow errors, which it rethrows on purpose. The cron route is
+   never prerendered, so none should arrive there.
 4. **The optional requests' retries are not bounded at all beyond the client's 3 per request.**
    There are only two such requests, so the worst case is 6 retries more than today.
