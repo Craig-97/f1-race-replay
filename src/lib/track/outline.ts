@@ -12,7 +12,7 @@ import { MAP_ROTATION } from './orientation';
 import { LocationPoint, Outline, TrackFrame } from './types';
 
 /* Metres between outline points */
-export const STEP = 5;
+const STEP = 5;
 const VIEW_WIDTH = 1000;
 // Room round the track inside the viewBox, so a thick stroke and car dots aren't clipped
 const PADDING = 30;

@@ -71,7 +71,7 @@ const perpendicularDistance = (point: Point, segment: { a: Point; b: Point }) =>
   Math.sqrt(nearestOnSegment(point, segment).distanceSquared);
 
 /* Ramer-Douglas-Peucker simplification of an open polyline */
-export const simplify = (points: Point[], tolerance: number): Point[] => {
+const simplify = (points: Point[], tolerance: number): Point[] => {
   if (points.length < 3) return points;
   const keep = new Uint8Array(points.length);
   keep[0] = 1;

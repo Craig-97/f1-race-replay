@@ -43,8 +43,8 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
   component group, import from its barrel in one line; inside it, import siblings directly.
 - The exception is `components/replay`: its barrel registers the whole player (~100 KB), so only
-  the replay group, the replay page and the home live hero import it (ESLint rejects it
-  elsewhere). A light piece another page needs gets its own group, like the replay link in
+  the replay group, the replay page and the home live hero import it (ESLint rejects it in other
+  components and routes; tests may). A light piece another page needs gets its own group, like the replay link in
   `components/links`.
 - Same feature, same name: one label for one action everywhere it appears.
 
