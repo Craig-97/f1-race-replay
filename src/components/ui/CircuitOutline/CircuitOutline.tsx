@@ -1,8 +1,8 @@
 'use client';
 
-import { ViewTransition } from 'react';
+import { useId, ViewTransition } from 'react';
 import { m, MotionValue, useReducedMotion, useTransform } from 'motion/react';
-import { announceMorph, useMorphArrival, useOutlineDraw } from '~/hooks';
+import { announceMorph, useIsHydrating, useMorphArrival, useOutlineDraw } from '~/hooks';
 import { CircuitOutline as CircuitShape, startTick } from '~/lib/track';
 import { MORPH_FRAME_CLASS, MORPH_SHARE } from './constants';
 
@@ -36,7 +36,10 @@ const LINE = {
   vectorEffect: 'non-scaling-stroke'
 } as const;
 
-/* A circuit drawn as a line with a start/finish tick. Decorative: the race is named nearby. */
+/*
+ * A circuit drawn as a line with a start/finish tick. Decorative: the race is named nearby. The
+ * path is written once (a calendar draws dozens) and drawn by `<use>`.
+ */
 export const CircuitOutline = ({
   outline,
   progress,
@@ -47,6 +50,10 @@ export const CircuitOutline = ({
   transitionName
 }: CircuitOutlineProps) => {
   const reduceMotion = useReducedMotion();
+  const pathId = useId();
+  const href = `#${pathId}`;
+  // The lapping dot's path, left out of the server HTML: it only moves on hover, once hydrated
+  const isHydrating = useIsHydrating();
   const ownProgress = useOutlineDraw({ duration: drawDuration, enabled: !progress });
   const drawn = progress ?? ownProgress;
   useMorphArrival({ name: transitionName, progress: drawn });
@@ -62,18 +69,20 @@ export const CircuitOutline = ({
       preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
       className={className}>
+      <defs>
+        {/*
+         * Drawn by each `<use>` below in its own stroke. `vector-effect` isn't inherited, so it
+         * sits here, and `pathLength` 1 measures the dashes Motion writes on a `<use>` for its
+         * `pathLength` along this path, so the line still draws in.
+         */}
+        <path id={pathId} d={outline.path} pathLength={1} {...LINE} />
+      </defs>
       {/* The track bed, visible from the first paint while the line draws over it */}
-      <path d={outline.path} stroke="rgb(255 255 255 / 0.07)" strokeWidth={7} {...LINE} />
-      <m.path
-        d={outline.path}
-        stroke={lineColour}
-        strokeWidth={2}
-        style={{ pathLength: drawn }}
-        {...LINE}
-      />
+      <use href={href} stroke="rgb(255 255 255 / 0.07)" strokeWidth={7} />
+      <m.use href={href} stroke={lineColour} strokeWidth={2} style={{ pathLength: drawn }} />
       {tint === 'hover' && teamColour ? (
-        <m.path
-          d={outline.path}
+        <m.use
+          href={href}
           stroke={teamColour}
           strokeWidth={2.5}
           style={{ pathLength: drawn }}
@@ -81,7 +90,6 @@ export const CircuitOutline = ({
             rest: { opacity: 0, transition: fade },
             active: { opacity: 1, transition: fade }
           }}
-          {...LINE}
         />
       ) : null}
       <m.line
@@ -95,7 +103,10 @@ export const CircuitOutline = ({
         // One lap of the circuit along the outline itself (offset-distance, composited). Always
         // rendered so the server HTML matches; with reduced motion it just never shows.
         <m.g
-          style={{ offsetPath: `path('${outline.path}')`, offsetRotate: '0deg' }}
+          style={{
+            offsetPath: isHydrating ? undefined : `path('${outline.path}')`,
+            offsetRotate: '0deg'
+          }}
           variants={{
             rest: {
               opacity: 0,
