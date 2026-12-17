@@ -1,6 +1,6 @@
 # Remote cache for the expensive data (SV-04)
 
-Status: Approved
+Status: Built
 Branch: `fix/remote-cache`
 
 ## Why
