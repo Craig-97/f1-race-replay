@@ -1,7 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
+import { LayoutMotion } from '~/components/providers';
 import { INDICATOR_SPRING, INSTANT } from '~/constants';
 import { useHiddenCount } from '~/hooks';
 import { cn } from '~/lib/cn';
@@ -50,56 +51,58 @@ export const SegmentedControl = <T extends string>({
   const selected = options.findIndex(option => option.value === value);
 
   return (
-    <div
-      role="radiogroup"
-      {...aria}
-      className={cn(
-        'grid-flow-col gap-0.5 rounded-lg border border-line bg-panel',
-        size === 'sm' ? 'p-0.5' : 'p-1',
-        // Full-width segments are equal
-        fullWidth ? 'grid auto-cols-[1fr]' : 'inline-grid w-fit',
-        className
-      )}>
-      {/* Before the options, so it's painted behind their text */}
-      {selected >= 0 ? (
-        <motion.span
-          // Fresh after the page was hidden, in case that cut off a slide
-          key={hiddenCount}
-          layout
-          layoutDependency={value}
-          transition={instant ? INSTANT : INDICATOR_SPRING}
-          aria-hidden="true"
-          style={{ gridColumn: selected + 1 }}
-          className="row-start-1 rounded-md bg-text"
-        />
-      ) : null}
-      {options.map((option, index) => {
-        const checked = option.value === value;
-        return (
-          <label
-            key={option.value}
-            style={{ gridColumn: index + 1 }}
-            className={cn(
-              'relative row-start-1 inline-flex cursor-pointer items-center justify-center rounded-md font-display leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
-              'transition-colors duration-150 ease-snap',
-              // 26px segments make the small control 32px tall (WCAG 2.2 asks 24px of a target)
-              size === 'sm' ? 'h-6.5 min-w-6 text-xs' : 'h-9 text-sm',
-              checked ? 'text-bg' : 'text-muted hover:text-text',
-              // Full-width segments stretch, so they can start narrower and fit small screens
-              fullWidth ? 'px-2' : 'px-3.5'
-            )}>
-            <input
-              type="radio"
-              name={id}
-              value={option.value}
-              checked={checked}
-              onChange={() => onValueChange(option.value)}
-              className="sr-only"
-            />
-            <span className="relative">{option.label}</span>
-          </label>
-        );
-      })}
-    </div>
+    <LayoutMotion>
+      <div
+        role="radiogroup"
+        {...aria}
+        className={cn(
+          'grid-flow-col gap-0.5 rounded-lg border border-line bg-panel',
+          size === 'sm' ? 'p-0.5' : 'p-1',
+          // Full-width segments are equal
+          fullWidth ? 'grid auto-cols-[1fr]' : 'inline-grid w-fit',
+          className
+        )}>
+        {/* Before the options, so it's painted behind their text */}
+        {selected >= 0 ? (
+          <m.span
+            // Fresh after the page was hidden, in case that cut off a slide
+            key={hiddenCount}
+            layout
+            layoutDependency={value}
+            transition={instant ? INSTANT : INDICATOR_SPRING}
+            aria-hidden="true"
+            style={{ gridColumn: selected + 1 }}
+            className="row-start-1 rounded-md bg-text"
+          />
+        ) : null}
+        {options.map((option, index) => {
+          const checked = option.value === value;
+          return (
+            <label
+              key={option.value}
+              style={{ gridColumn: index + 1 }}
+              className={cn(
+                'relative row-start-1 inline-flex cursor-pointer items-center justify-center rounded-md font-display leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase select-none has-focus-visible:focus-ring',
+                'transition-colors duration-150 ease-snap',
+                // 26px segments make the small control 32px tall (WCAG 2.2 asks 24px of a target)
+                size === 'sm' ? 'h-6.5 min-w-6 text-xs' : 'h-9 text-sm',
+                checked ? 'text-bg' : 'text-muted hover:text-text',
+                // Full-width segments stretch, so they can start narrower and fit small screens
+                fullWidth ? 'px-2' : 'px-3.5'
+              )}>
+              <input
+                type="radio"
+                name={id}
+                value={option.value}
+                checked={checked}
+                onChange={() => onValueChange(option.value)}
+                className="sr-only"
+              />
+              <span className="relative">{option.label}</span>
+            </label>
+          );
+        })}
+      </div>
+    </LayoutMotion>
   );
 };

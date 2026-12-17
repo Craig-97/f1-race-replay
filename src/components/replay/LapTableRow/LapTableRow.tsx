@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { SectorTime } from '~/components/ui';
 import { DRIVER_PANEL_SWITCH_FADE, LAP_ROW_ENTER_SPRING, TOWER_REORDER_SPRING } from '~/constants';
 import { cn } from '~/lib/cn';
@@ -26,12 +26,12 @@ const NotYet = () => (
 
 /* A cell that has shown: in the live row it fades in as its sector ends */
 const Shown = ({ cell, kind, fade }: { cell: LapCell; kind: 'sector' | 'lap'; fade: boolean }) => (
-  <motion.span
+  <m.span
     initial={fade ? { opacity: 0 } : false}
     animate={{ opacity: 1 }}
     transition={DRIVER_PANEL_SWITCH_FADE}>
     <SectorTime seconds={cell.time} mark={cell.mark} kind={kind} />
-  </motion.span>
+  </m.span>
 );
 
 /*
@@ -45,7 +45,7 @@ export const LapTableRow = ({ row, live, animate }: LapTableRowProps) => {
   const moving = animate && !reduceMotion;
 
   return (
-    <motion.tr
+    <m.tr
       layout={moving ? 'position' : false}
       initial={animate ? { y: -6, opacity: 0 } : false}
       animate={{ y: 0, opacity: 1 }}
@@ -79,6 +79,6 @@ export const LapTableRow = ({ row, live, animate }: LapTableRowProps) => {
       <td className={CELL}>
         {row.time ? <Shown cell={row.time} kind="lap" fade={false} /> : <NotYet />}
       </td>
-    </motion.tr>
+    </m.tr>
   );
 };

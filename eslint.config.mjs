@@ -24,13 +24,30 @@ const OPENF1_URL = [
 const MOTION_IMPORTS = [
   {
     name: 'framer-motion',
-    message: "Use Motion: 'motion/react' (or 'motion/react-client' in a server component)."
+    message: "Use Motion: 'motion/react' (or 'motion/react-m' in a server component)."
   },
   {
     name: 'motion',
-    message: "Import from 'motion/react' (or 'motion/react-client' in a server component)."
+    message: "Import from 'motion/react' (or 'motion/react-m' in a server component)."
+  },
+  {
+    // Full `motion` elements, which the strict root LazyMotion rejects
+    name: 'motion/react-client',
+    message: "In a server component use `m` elements: import * as m from 'motion/react-m'."
   }
 ];
+// The root LazyMotion loads domAnimation (strict); full `motion` elements would bring every
+// feature back onto every page, and domMax (layout, drag) loads on demand in useLayoutFeatures
+const MOTION_COMPONENT = {
+  name: 'motion/react',
+  importNames: ['motion'],
+  message: 'Use `m` (`<m.div>`, `m.create(Link)`): the root LazyMotion supplies its features.'
+};
+const MOTION_DOM_MAX = {
+  name: 'motion/react',
+  importNames: ['domMax'],
+  message: 'Wrap layout animations in <LayoutMotion>: it loads domMax after hydration.'
+};
 // The replay barrel registers the whole player (tower, scrubber, driver panel, audio)
 const REPLAY_BARREL = {
   name: '~/components/replay',
@@ -74,7 +91,10 @@ export default defineConfig([
       'max-params': 'off',
       '@typescript-eslint/max-params': ['error', { max: 2 }],
       'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL],
-      'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [...MOTION_IMPORTS, MOTION_COMPONENT, MOTION_DOM_MAX] }
+      ],
       // eslint-config-next brings eslint-plugin-import; import-x owns ordering here
       'import/order': 'off',
       'import-x/order': [
@@ -122,8 +142,24 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL, USE_CLIENT] }
   },
   {
+    // Tests may render full `motion` elements and mock Motion's exports (race and calendar
+    // tests keep their block's rules below, as it comes later)
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }] }
+  },
+  {
     files: ['src/components/{race,calendar}/**'],
-    rules: { 'no-restricted-imports': ['error', { paths: [...MOTION_IMPORTS, REPLAY_BARREL] }] }
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [...MOTION_IMPORTS, MOTION_COMPONENT, MOTION_DOM_MAX, REPLAY_BARREL] }
+      ]
+    }
+  },
+  {
+    // The one place domMax is named, behind a dynamic import
+    files: ['src/hooks/useLayoutFeatures/features.ts'],
+    rules: { 'no-restricted-imports': ['error', { paths: [...MOTION_IMPORTS, MOTION_COMPONENT] }] }
   },
   globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts'])
 ]);

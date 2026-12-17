@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { DropletIcon } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import {
@@ -19,7 +19,7 @@ const FIGURE = 'inline-block text-right num text-text';
 const GROUP = 'inline-flex items-baseline gap-1';
 
 const Rain = () => (
-  <motion.span
+  <m.span
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     exit={{ opacity: 0 }}
@@ -27,7 +27,7 @@ const Rain = () => (
     className="inline-flex items-center gap-1 self-center font-display font-semibold tracking-[0.06em] text-tyre-wet uppercase">
     <DropletIcon className="size-3" />
     Rain
-  </motion.span>
+  </m.span>
 );
 
 const Readings = ({ reading, north }: { reading: WeatherReading; north: number }) => (

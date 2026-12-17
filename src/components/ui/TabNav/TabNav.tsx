@@ -2,7 +2,7 @@
 
 import { MouseEvent, ReactNode } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useTabUnderline } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { TAB_ITEM, TAB_LABEL, TAB_LIST, TAB_ROW, TAB_SCROLLER } from './constants';
@@ -61,11 +61,11 @@ export const TabNav = ({ tabs, active, tabClassName, ...aria }: TabNavProps) => 
         </ul>
         {/* Laid out like the tabs, so the underline is exactly one tab wide */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px flex">
-          <motion.span style={{ x }} className={cn('block', item)}>
+          <m.span style={{ x }} className={cn('block', item)}>
             <span className="block px-2">
               <span className="block h-0.5 rounded-full bg-text" />
             </span>
-          </motion.span>
+          </m.span>
           {tabs.slice(1).map(tab => (
             <span key={tab.key} className={item} />
           ))}

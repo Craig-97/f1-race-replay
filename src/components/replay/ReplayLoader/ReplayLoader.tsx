@@ -1,6 +1,6 @@
 'use client';
 
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { Button, CircuitOutline } from '~/components/ui';
 import { ReplayTimelinePhase, useElapsedSeconds, useOutlineDrawLoop } from '~/hooks';
 import { cn } from '~/lib/cn';
@@ -44,9 +44,9 @@ export const ReplayLoader = ({ phase, errorKind, onRetry, outline }: ReplayLoade
         'flex flex-col items-center justify-center gap-4 text-center sm:gap-6'
       )}>
       {outline && !failed ? (
-        <motion.div style={{ opacity }} className="h-20 w-full max-w-md sm:h-48 lg:h-64">
+        <m.div style={{ opacity }} className="h-20 w-full max-w-md sm:h-48 lg:h-64">
           <CircuitOutline outline={outline} progress={draw} className="size-full" />
-        </motion.div>
+        </m.div>
       ) : null}
       {/* Two elements, not one changing role: an alert is announced when it is inserted */}
       {failed ? (

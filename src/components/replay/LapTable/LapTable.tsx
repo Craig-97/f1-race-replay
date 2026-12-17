@@ -1,6 +1,7 @@
 'use client';
 
 import { AnimatePresence } from 'motion/react';
+import { LayoutMotion } from '~/components/providers';
 import { cn } from '~/lib/cn';
 import { DriverLaps } from '~/lib/replay';
 import { LapTableRow } from '../LapTableRow';
@@ -54,12 +55,14 @@ export const LapTable = ({ laps: { live, laps }, animate }: LapTableProps) => {
       </thead>
       <tbody>
         {/* Rows already there when the panel opens don't move; later ones slide in */}
-        <AnimatePresence initial={false}>
-          {/* One list, so the live row keeps its key (the lap) as it becomes a completed one */}
-          {[...(live ? [live] : []), ...laps].map(row => (
-            <LapTableRow key={row.lap} row={row} live={row === live} animate={animate} />
-          ))}
-        </AnimatePresence>
+        <LayoutMotion>
+          <AnimatePresence initial={false}>
+            {/* One list, so the live row keeps its key (the lap) as it becomes a completed one */}
+            {[...(live ? [live] : []), ...laps].map(row => (
+              <LapTableRow key={row.lap} row={row} live={row === live} animate={animate} />
+            ))}
+          </AnimatePresence>
+        </LayoutMotion>
       </tbody>
     </table>
   );

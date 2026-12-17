@@ -9,6 +9,7 @@ export * from './useHiddenCount';
 export * from './useIntentPrefetch';
 export * from './useIntroPhase';
 export * from './useIntroTracker';
+export * from './useLayoutFeatures';
 export * from './useMorphArrival';
 export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';

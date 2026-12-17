@@ -1,7 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
-import { motion, useReducedMotion, useTransform } from 'motion/react';
+import { m, useReducedMotion, useTransform } from 'motion/react';
 import { CAR_HIGHLIGHT_SPRING, INSTANT } from '~/constants';
 import { CarStatus, distanceAt, pointAt, ReplayDriver } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
@@ -57,13 +57,13 @@ export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
   const ring = driver.marker === 'ring';
 
   return (
-    <motion.g
+    <m.g
       data-driver={driver.code}
       style={{ transform }}
       initial={false}
       animate={{ opacity: OPACITY[status] * EMPHASIS_OPACITY[emphasis] }}
       transition={reduceMotion ? INSTANT : { duration: 0.3, ease: 'easeOut' }}>
-      <motion.g
+      <m.g
         initial={false}
         animate={{ scale: focused ? 1.6 : 1 }}
         transition={reduceMotion ? INSTANT : CAR_HIGHLIGHT_SPRING}>
@@ -81,8 +81,8 @@ export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
           stroke={ring ? driver.colour : 'none'}
           strokeWidth={RING_WIDTH * unit}
         />
-      </motion.g>
-      <motion.text
+      </m.g>
+      <m.text
         aria-hidden="true"
         y={-(RADIUS * 1.6 + 6) * unit}
         textAnchor="middle"
@@ -96,7 +96,7 @@ export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
         animate={{ opacity: focused ? 1 : 0 }}
         transition={{ duration: reduceMotion ? 0 : 0.15, ease: 'easeOut' }}>
         {driver.code}
-      </motion.text>
-    </motion.g>
+      </m.text>
+    </m.g>
   );
 };

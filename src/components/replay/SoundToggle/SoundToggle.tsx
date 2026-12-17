@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { SoundOffIcon, SoundOnIcon } from '~/components/ui';
 import {
   GANTRY_ENTER_SPRING,
@@ -35,7 +35,7 @@ export const SoundToggle = () => {
   return (
     <AnimatePresence>
       {open ? (
-        <motion.div
+        <m.div
           key="sound"
           initial={GANTRY_OFFSCREEN}
           animate={{ y: 0, opacity: 1 }}
@@ -61,7 +61,7 @@ export const SoundToggle = () => {
           <span id={noteId} className="sr-only">
             Start sounds play at 1&times; and 2&times;.
           </span>
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );

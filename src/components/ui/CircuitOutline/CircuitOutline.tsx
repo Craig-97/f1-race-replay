@@ -1,7 +1,7 @@
 'use client';
 
 import { ViewTransition } from 'react';
-import { motion, MotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { m, MotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { announceMorph, useMorphArrival, useOutlineDraw } from '~/hooks';
 import { CircuitOutline as CircuitShape, startTick } from '~/lib/track';
 import { MORPH_FRAME_CLASS, MORPH_SHARE } from './constants';
@@ -64,7 +64,7 @@ export const CircuitOutline = ({
       className={className}>
       {/* The track bed, visible from the first paint while the line draws over it */}
       <path d={outline.path} stroke="rgb(255 255 255 / 0.07)" strokeWidth={7} {...LINE} />
-      <motion.path
+      <m.path
         d={outline.path}
         stroke={lineColour}
         strokeWidth={2}
@@ -72,7 +72,7 @@ export const CircuitOutline = ({
         {...LINE}
       />
       {tint === 'hover' && teamColour ? (
-        <motion.path
+        <m.path
           d={outline.path}
           stroke={teamColour}
           strokeWidth={2.5}
@@ -84,7 +84,7 @@ export const CircuitOutline = ({
           {...LINE}
         />
       ) : null}
-      <motion.line
+      <m.line
         {...tick}
         stroke="var(--color-text)"
         strokeWidth={2.5}
@@ -94,7 +94,7 @@ export const CircuitOutline = ({
       {tint === 'hover' && teamColour ? (
         // One lap of the circuit along the outline itself (offset-distance, composited). Always
         // rendered so the server HTML matches; with reduced motion it just never shows.
-        <motion.g
+        <m.g
           style={{ offsetPath: `path('${outline.path}')`, offsetRotate: '0deg' }}
           variants={{
             rest: {
@@ -116,7 +116,7 @@ export const CircuitOutline = ({
           {/* White on the tinted line, with a halo in the team colour */}
           <circle r={36} fill={teamColour} opacity={0.4} />
           <circle r={15} fill="var(--color-text)" />
-        </motion.g>
+        </m.g>
       ) : null}
     </svg>
   );

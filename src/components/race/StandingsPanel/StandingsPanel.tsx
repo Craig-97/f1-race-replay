@@ -1,7 +1,8 @@
 'use client';
 
 import { ReactNode, useId } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
+import { LayoutMotion } from '~/components/providers';
 import { INSTANT, STANDINGS_PANEL_FADE } from '~/constants';
 import { cn } from '~/lib/cn';
 import { SECTION_HEADING } from '../constants';
@@ -31,7 +32,7 @@ export const StandingsPanel = ({
   const reduceMotion = useReducedMotion();
 
   return (
-    <motion.section
+    <m.section
       aria-labelledby={id}
       // No fade on the first render, only when the switch picks the panel
       initial={false}
@@ -41,7 +42,8 @@ export const StandingsPanel = ({
       <h3 id={id} className={cn(SECTION_HEADING, STANDINGS_PANEL_HEADING)}>
         {title}
       </h3>
-      {children}
-    </motion.section>
+      {/* The rows slide to their new places as the standings replay */}
+      <LayoutMotion>{children}</LayoutMotion>
+    </m.section>
   );
 };

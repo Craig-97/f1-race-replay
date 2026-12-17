@@ -1,7 +1,7 @@
 'use client';
 
 import { Ref } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
 import { TOWER_REORDER_SPRING } from '~/constants';
 import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
@@ -42,7 +42,7 @@ export const PreviewTowerRow = ({
   const gained = gridPosition - position;
 
   return (
-    <motion.li
+    <m.li
       ref={ref}
       layout={animate && !reduceMotion ? 'position' : false}
       variants={ROW_VARIANTS}
@@ -68,6 +68,6 @@ export const PreviewTowerRow = ({
           <span className="sr-only">{spoken(gained)}</span>
         </span>
       )}
-    </motion.li>
+    </m.li>
   );
 };

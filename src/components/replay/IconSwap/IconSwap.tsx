@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { INSTANT, PLAY_ICON_SPRING } from '~/constants';
 import { cn } from '~/lib/cn';
 
@@ -20,7 +20,7 @@ export const IconSwap = ({ iconKey, className, children }: IconSwapProps) => {
   return (
     <span className={cn('grid place-items-center *:[grid-area:1/1]', className)}>
       <AnimatePresence initial={false}>
-        <motion.span
+        <m.span
           key={iconKey}
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -28,7 +28,7 @@ export const IconSwap = ({ iconKey, className, children }: IconSwapProps) => {
           transition={reduceMotion ? INSTANT : PLAY_ICON_SPRING}
           className="grid place-items-center">
           {children}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </span>
   );

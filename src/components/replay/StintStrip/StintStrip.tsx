@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { INSTANT, STINT_GROW_SPRING } from '~/constants';
 import { DriverStint } from '~/lib/replay';
 import { COMPOUND_FILL, COMPOUND_LETTER } from './constants';
@@ -31,7 +31,7 @@ export const StintStrip = ({ stints, lapNow, totalLaps, animate }: StintStripPro
         const laps = (stint.lastLap ?? lapNow) - stint.firstLap + 1;
         const left = percent(stint.firstLap - 1, { of: totalLaps });
         return (
-          <motion.span
+          <m.span
             key={stint.firstLap}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: laps / totalLaps }}

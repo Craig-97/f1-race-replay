@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import {
   GANTRY_ENTER_SPRING,
   GANTRY_EXIT_SPRING,
@@ -38,7 +38,7 @@ export const StartLights = () => {
     <div aria-hidden="true" className={WRAPPER_CLASS}>
       <AnimatePresence>
         {shown ? (
-          <motion.div
+          <m.div
             key="gantry"
             initial={GANTRY_OFFSCREEN}
             animate={{ y: 0, opacity: 1 }}
@@ -51,7 +51,7 @@ export const StartLights = () => {
                 <StartLightsLamp lit={lit >= column} speed={speed} reduced={reduced} />
               </div>
             ))}
-          </motion.div>
+          </m.div>
         ) : null}
       </AnimatePresence>
     </div>

@@ -2,6 +2,7 @@
 
 import { useShallow } from 'zustand/react/shallow';
 import { AnimatePresence } from 'motion/react';
+import { LayoutMotion } from '~/components/providers';
 import { useHiddenCount } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { towerAt } from '~/lib/replay';
@@ -25,17 +26,19 @@ export const PreviewTower = ({ className }: { className?: string }) => {
       key={hiddenCount}
       aria-label="Top five"
       className={cn('relative flex flex-col gap-0.5', className)}>
-      <AnimatePresence mode="popLayout" initial={false} custom={!jumped}>
-        {rows.slice(0, TOP).map(row => (
-          <PreviewTowerRow
-            key={row.driver}
-            driver={drivers.get(row.driver)!}
-            position={row.position}
-            gridPosition={grid.get(row.driver)!}
-            animate={!jumped}
-          />
-        ))}
-      </AnimatePresence>
+      <LayoutMotion>
+        <AnimatePresence mode="popLayout" initial={false} custom={!jumped}>
+          {rows.slice(0, TOP).map(row => (
+            <PreviewTowerRow
+              key={row.driver}
+              driver={drivers.get(row.driver)!}
+              position={row.position}
+              gridPosition={grid.get(row.driver)!}
+              animate={!jumped}
+            />
+          ))}
+        </AnimatePresence>
+      </LayoutMotion>
     </ol>
   );
 };

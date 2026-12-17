@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useReplayStoreReady } from '~/state/replay';
 import { ControlsSkeleton } from '../ControlsSkeleton';
 import { DriverPanel } from '../DriverPanel';
@@ -45,13 +45,13 @@ export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStagePro
             {ready ? (
               <ReplayMap key="map" raceName={raceName} />
             ) : (
-              <motion.div
+              <m.div
                 key="loader"
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.25, ease: 'easeOut' }}
                 className="w-full lg:h-full">
                 {loader}
-              </motion.div>
+              </m.div>
             )}
           </AnimatePresence>
         }

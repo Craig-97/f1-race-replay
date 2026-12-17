@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { DRIVER_PANEL_FADE, DRIVER_PANEL_SPRING, DRIVER_PANEL_SWITCH_FADE } from '~/constants';
 import { useDriverPanelArrival, useEscapeKey } from '~/hooks';
 import { useReplayStore } from '~/state/replay';
@@ -41,7 +41,7 @@ const OpenPanel = ({ driver }: { driver: number }) => {
   useEscapeKey(close, { enabled: true });
 
   return (
-    <motion.section
+    <m.section
       ref={panelRef}
       id={DRIVER_PANEL_ID}
       aria-labelledby={headingId}
@@ -60,21 +60,21 @@ const OpenPanel = ({ driver }: { driver: number }) => {
         className="absolute top-1 right-1 z-2 inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-xl leading-none text-muted transition-colors duration-150 ease-snap hover:text-text focus-visible:focus-ring-inset">
         <span aria-hidden="true">×</span>
       </button>
-      <motion.div
+      <m.div
         initial={{ y: 8 }}
         animate={{ y: 0 }}
         transition={DRIVER_PANEL_SPRING}
         className="h-full">
         {/* Another driver: the content fades in again, the panel stays */}
-        <motion.div
+        <m.div
           key={driver}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={DRIVER_PANEL_SWITCH_FADE}
           className="h-full p-3 sm:p-4">
           <DriverLapsView driver={details} row={row} headingId={headingId} />
-        </motion.div>
-      </motion.div>
-    </motion.section>
+        </m.div>
+      </m.div>
+    </m.section>
   );
 };

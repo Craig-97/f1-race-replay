@@ -1,7 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
-import { motion, useTransform } from 'motion/react';
+import { m, useTransform } from 'motion/react';
 import { cn } from '~/lib/cn';
 import { raceClockParts } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
@@ -32,15 +32,15 @@ export const RaceClock = ({ className, compact = false }: RaceClockProps) => {
       <span className="sr-only">Race clock: </span>
       {compact ? (
         <>
-          <motion.span className="sr-only">{spoken}</motion.span>
-          <motion.span aria-hidden="true" className="num">
+          <m.span className="sr-only">{spoken}</m.span>
+          <m.span aria-hidden="true" className="num">
             {short}
-          </motion.span>
+          </m.span>
         </>
       ) : (
         <>
-          <motion.span>{words}</motion.span>
-          <motion.span className="num">{figures}</motion.span>
+          <m.span>{words}</m.span>
+          <m.span className="num">{figures}</m.span>
         </>
       )}
     </p>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useReplayStore } from '~/state/replay';
 
 /*
@@ -24,7 +24,7 @@ export const RainOverlay = () => {
   return (
     <AnimatePresence>
       {raining ? (
-        <motion.div
+        <m.div
           key="rain"
           aria-hidden="true"
           initial={{ opacity: 0 }}
@@ -39,7 +39,7 @@ export const RainOverlay = () => {
             data-paused={!falling}
             className="absolute inset-x-0 top-[calc(var(--rain-tile)*-1)] bottom-0 rain-layer rain-near"
           />
-        </motion.div>
+        </m.div>
       ) : null}
     </AnimatePresence>
   );
