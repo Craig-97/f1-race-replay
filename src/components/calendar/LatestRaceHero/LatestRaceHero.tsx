@@ -1,4 +1,4 @@
-import { PrefetchReplayLink } from '~/components/replay';
+import { PrefetchReplayLink } from '~/components/links';
 import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { Race } from '~/lib/season';
