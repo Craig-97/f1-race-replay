@@ -1,6 +1,7 @@
 // @vitest-environment node
 import fs from 'node:fs';
 import { OpenF1Error } from '~/lib/openf1/error';
+import { LocationSample } from '~/lib/openf1/schemas';
 import { CircuitLayout } from '~/lib/track';
 import { getLaps, getLocation, getSessionResults, getSessions } from '../../src/lib/openf1/getters';
 
@@ -61,7 +62,7 @@ let justRaced: number | undefined;
 
 /* A circle of 800 m radius, sampled over a 90 s lap starting at `startTime` (decimetres) */
 const lapSamples = (startTime: number, bump: number) =>
-  Array.from({ length: SAMPLES + 1 }, (_, index) => {
+  Array.from({ length: SAMPLES + 1 }, (_, index): LocationSample => {
     const angle = (index / SAMPLES) * 2 * Math.PI;
     const stretch = 300 / 800;
     const r = 800 + (angle < stretch ? bump * Math.sin((angle / stretch) * Math.PI) : 0);
@@ -69,8 +70,7 @@ const lapSamples = (startTime: number, bump: number) =>
       driverNumber: 1,
       time: startTime + (index / SAMPLES) * LAP_S * 1000,
       x: r * Math.cos(angle) * 10,
-      y: r * Math.sin(angle) * 10,
-      z: 0
+      y: r * Math.sin(angle) * 10
     };
   });
 

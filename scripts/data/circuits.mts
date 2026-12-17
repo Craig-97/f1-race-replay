@@ -2,10 +2,10 @@
  * Writes src/data/circuits.json: the outlines of each circuit (keyed by OpenF1 `circuit_key`) for
  * the season cards, race hero and replay loader. A circuit gets one outline per layout: every
  * season it was raced is drawn from that season's race (its fastest lap, using only that lap's
- * location samples for one driver), and a season starts a new entry only when its track differs
- * from that layout's first season by more than `SAME_LAYOUT_MAX_METRES` (`groupLayouts`). Each
- * entry holds `from`, the first season it is drawn for, and is drawn from its newest season that
- * could be drawn.
+ * location samples for one driver), and a season starts a new entry only when its track
+ * differs from that layout's first season by more than `SAME_LAYOUT_MAX_METRES`
+ * (`groupLayouts`). Each entry holds `from`, the first season it is drawn for, and is drawn from
+ * its newest season that could be drawn.
  *
  * Only data that exists but can't be drawn (laps with none timed, sparse samples, an implausible
  * length) skips a season. An empty answer for data a finished race must have (no laps, no
