@@ -48,7 +48,13 @@ const manifestWith = (
 const check = (
   manifest: PrerenderManifest,
   { daysAfter = 10, end = { at: ENDS_AT, estimate: false } as RaceEnd } = {}
-) => checkLifetimes({ manifest, end: () => end, now: ENDS_AT + daysAfter * DAY_MS });
+) =>
+  checkLifetimes({
+    manifest,
+    sessionKey: () => 11436,
+    end: () => end,
+    now: ENDS_AT + daysAfter * DAY_MS
+  });
 
 /* Every route of the race at one lifetime */
 const raceAt = (seconds: number) =>
@@ -181,6 +187,39 @@ describe('the build lifetime check', () => {
     delete manifest.routes[`${RACE}/replay`];
 
     expect(check(manifest).errors).toEqual([expect.stringContaining('replay is not prerendered')]);
+  });
+
+  it("only warns when the replay route is another race's", () => {
+    // The race pages are the race before (final); the route already the new race, settling
+    const manifest = manifestWith({ '/api/replays/11437': HOUR }, { replay: '/api/replays/11437' });
+    const end = vi.fn(() => ({ at: ENDS_AT, estimate: true }));
+
+    const { errors, warnings } = checkLifetimes({
+      manifest,
+      sessionKey: () => 11436,
+      end,
+      now: ENDS_AT + DAY_MS
+    });
+
+    expect(errors).toEqual([]);
+    expect(warnings[0]).toBe(
+      `The latest race changed during the build: ${RACE} is session 11436, ` +
+        'the replay route /api/replays/11437'
+    );
+    // Its timeline would date the wrong race
+    expect(end).not.toHaveBeenCalled();
+  });
+
+  it('reads the timeline only of the replay route for the race', () => {
+    const end = vi.fn(() => ({ at: ENDS_AT, estimate: false }));
+
+    checkLifetimes({ manifest: manifestWith(), sessionKey: () => 11436, end, now: ENDS_AT });
+    checkLifetimes({ manifest: manifestWith(), sessionKey: () => null, end, now: ENDS_AT });
+
+    expect(end.mock.calls).toEqual([
+      [RACE, { replay: '/api/replays/11436' }],
+      [RACE, { replay: null }]
+    ]);
   });
 
   it('only warns when the latest race changed during the build', () => {

@@ -22,8 +22,13 @@ export type RaceEnd = { at: number; estimate: boolean } | null;
 
 interface Options {
   manifest: PrerenderManifest;
-  /* The latest race's end, from `findRaceEnd` in lifetimes.mts */
-  end: (path: string) => RaceEnd;
+  /* The session key of the race a race page shows, or null when it can't be told */
+  sessionKey: (racePath: string) => number | null;
+  /*
+   * The race's end, from `findRaceEnd` in lifetimes.mts. `replay` is its built replay route, when
+   * the build has one for that race: only then may its timeline be read.
+   */
+  end: (racePath: string, { replay }: { replay: string | null }) => RaceEnd;
   /* Epoch ms */
   now: number;
 }
@@ -89,7 +94,7 @@ const EXPECTED: Record<Phase, string> = {
  *   (SV-02, DC-01). So are its tabs and its replay route, but those only warn: OpenF1 data still
  *   missing (no standings, no timed laps, a weather request failing) keeps them hourly by design.
  */
-export const checkLifetimes = ({ manifest, end, now }: Options) => {
+export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
   const errors: string[] = [];
   const warnings: string[] = [];
   const notes: string[] = [];
@@ -113,15 +118,16 @@ export const checkLifetimes = ({ manifest, end, now }: Options) => {
     warnings.push("The latest race's replay wasn't built: /api/replays/0 is listed instead");
   }
 
-  // The race layout lists the built race and the replay pages the latest race: a build that
-  // runs across a new race counting as finished lists two different races (rare, and fixed by
-  // the next build), so neither is checked strictly
+  // The race layout lists the built race (fixed at its first fill), the replay page and route
+  // the latest race (rechecked every minute while one is pending). A build that runs across a new
+  // race counting as finished can list two different races (rare, and fixed by the next build), so
+  // then nothing is checked strictly
   const replayPages = Object.keys(routes).filter(
     path => routes[path].srcRoute === '/races/[year]/[slug]/replay'
   );
-  const switched =
+  const pagesSwitched =
     races.some(race => !replayPages.includes(`${race}/replay`)) && replayPages.length > 0;
-  if (switched) {
+  if (pagesSwitched) {
     warnings.push(
       `The latest race changed during the build: race pages ${races.join(', ')}, ` +
         `replay pages ${replayPages.join(', ')}`
@@ -129,8 +135,20 @@ export const checkLifetimes = ({ manifest, end, now }: Options) => {
   }
 
   for (const race of races) {
-    // A replay body may belong to the other race
-    const raceEnd = switched ? null : end(race);
+    const key = sessionKey(race);
+    // The replay route for this race, if the build has one
+    const replay =
+      key === null ? null : (builtReplays.find(path => path === `/api/replays/${key}`) ?? null);
+    const replaySwitched = key !== null && builtReplays.length > 0 && replay === null;
+    if (replaySwitched) {
+      warnings.push(
+        `The latest race changed during the build: ${race} is session ${key}, ` +
+          `the replay route ${builtReplays.join(', ')}`
+      );
+    }
+    const switched = pagesSwitched || replaySwitched;
+    // Another race's timeline can't date this one
+    const raceEnd = switched ? null : end(race, { replay });
     const phase = phaseOf(raceEnd, now);
     if (!raceEnd && !switched) {
       warnings.push(`${race}: its end time is unknown, so either lifetime passes`);
@@ -141,7 +159,7 @@ export const checkLifetimes = ({ manifest, end, now }: Options) => {
       { path: `${race}/replay`, strict: !switched },
       { path: `${race}/fastest-laps`, strict: settling },
       { path: `${race}/championship`, strict: settling },
-      ...builtReplays.map(path => ({ path, strict: settling }))
+      ...(replay ? [{ path: replay, strict: settling }] : [])
     ];
     for (const { path, strict } of checks) {
       const seconds = lifetime(path);

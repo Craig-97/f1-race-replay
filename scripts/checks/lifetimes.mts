@@ -20,50 +20,81 @@ if (process.env.SKIP_LIFETIME_CHECK === '1') {
   process.exit(0);
 }
 
-const manifest = JSON.parse(
-  fs.readFileSync(path.join(NEXT, 'prerender-manifest.json'), 'utf8')
-) as PrerenderManifest;
-
-const committed = seasons as Partial<Record<string, { slug: string | null; endsAt: string }[]>>;
-
-/*
- * The race's `date_end` from the committed seasons; else an estimate from its prerendered replay
- * timeline (t0 plus its duration: the last finisher plus 10 s); else unknown
- */
-const findRaceEnd = (racePath: string): RaceEnd => {
-  const [, , year, slug] = racePath.split('/');
-  const race = committed[year]?.find(candidate => candidate.slug === slug);
-  if (race) return { at: Date.parse(race.endsAt), estimate: false };
-
-  const replays = Object.keys(manifest.routes).filter(
-    route => manifest.routes[route].srcRoute === '/api/replays/[sessionKey]'
+const fail = (message: string) => {
+  console.error(`  ✗ ${message}`);
+  console.error(
+    "A route is kept for the wrong time, or the build can't be read " +
+      '(see scripts/checks/lifetimeRules.ts). SKIP_LIFETIME_CHECK=1 skips this check.'
   );
-  for (const replay of replays) {
-    const body = path.join(NEXT, 'server/app', `${replay}.body`);
-    if (!fs.existsSync(body)) continue;
-    let timeline: { t0?: string; duration?: number };
-    try {
-      timeline = JSON.parse(fs.readFileSync(body, 'utf8')) as typeof timeline;
-    } catch {
-      continue;
-    }
-    if (timeline.t0 && timeline.duration) {
-      return { at: Date.parse(timeline.t0) + timeline.duration * 1000, estimate: true };
-    }
-  }
-  return null;
+  process.exit(1);
 };
 
-const { errors, warnings, notes } = checkLifetimes({ manifest, end: findRaceEnd, now: Date.now() });
+let manifest: PrerenderManifest;
+try {
+  manifest = JSON.parse(
+    fs.readFileSync(path.join(NEXT, 'prerender-manifest.json'), 'utf8')
+  ) as PrerenderManifest;
+  if (typeof manifest.routes !== 'object' || manifest.routes === null) throw new Error('no routes');
+} catch (error) {
+  console.log('Route lifetimes');
+  fail(`Can't read ${path.join(NEXT, 'prerender-manifest.json')}: ${String(error)}`);
+}
+
+type CommittedRace = { slug: string | null; sessionKey: number; endsAt: string };
+const committed = seasons as Partial<Record<string, CommittedRace[]>>;
+
+const committedRace = (racePath: string) => {
+  const [, , year, slug] = racePath.split('/');
+  return committed[year]?.find(candidate => candidate.slug === slug);
+};
+
+/*
+ * The race page's session key: from the committed seasons, else the one session key its
+ * prerendered HTML carries (the RSC payload holds the race); null when there isn't exactly one
+ */
+const findSessionKey = (racePath: string) => {
+  const race = committedRace(racePath);
+  if (race) return race.sessionKey;
+  const html = path.join(NEXT, 'server/app', `${racePath}.html`);
+  if (!fs.existsSync(html)) return null;
+  const keys = new Set(
+    [...fs.readFileSync(html, 'utf8').matchAll(/sessionKey\\?":(\d+)/g)].map(match => match[1])
+  );
+  return keys.size === 1 ? Number([...keys][0]) : null;
+};
+
+/*
+ * The race's `date_end` from the committed seasons; else an estimate from its own built replay's
+ * timeline (t0 plus its duration: the last finisher plus 10 s); else unknown
+ */
+const findRaceEnd = (racePath: string, { replay }: { replay: string | null }): RaceEnd => {
+  const race = committedRace(racePath);
+  if (race) return { at: Date.parse(race.endsAt), estimate: false };
+  if (!replay) return null;
+
+  const body = path.join(NEXT, 'server/app', `${replay}.body`);
+  if (!fs.existsSync(body)) return null;
+  try {
+    const timeline = JSON.parse(fs.readFileSync(body, 'utf8')) as {
+      t0?: string;
+      duration?: number;
+    };
+    if (!timeline.t0 || !timeline.duration) return null;
+    return { at: Date.parse(timeline.t0) + timeline.duration * 1000, estimate: true };
+  } catch {
+    return null;
+  }
+};
+
+const { errors, warnings, notes } = checkLifetimes({
+  manifest: manifest!,
+  sessionKey: findSessionKey,
+  end: findRaceEnd,
+  now: Date.now()
+});
 
 console.log('Route lifetimes');
 for (const note of notes) console.log(`  ✓ ${note}`);
 for (const warning of warnings) console.warn(`  ! ${warning}`);
-for (const error of errors) console.error(`  ✗ ${error}`);
-if (errors.length > 0) {
-  console.error(
-    'A route is kept for the wrong time (see scripts/checks/lifetimeRules.ts). ' +
-      'SKIP_LIFETIME_CHECK=1 skips this check.'
-  );
-  process.exit(1);
-}
+errors.slice(0, -1).forEach(error => console.error(`  ✗ ${error}`));
+if (errors.length > 0) fail(errors.at(-1)!);

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { FIRST_SEASON } from '~/lib/season';
 import { getBuiltRace } from './builtRace';
 import { getFastestLaps } from './fastestLaps';
+import { getFinishedSeason } from './finishedSeasons';
 import { getOpeningLap } from './openingLap';
 import { getRaceResult } from './raceResult';
 import { getRaceStandings } from './raceStandings';
@@ -185,8 +186,10 @@ describe('the OpenF1 requests of a cold route', () => {
   });
 
   it('sends no season request for a 2023 replay while a new season is still running', async () => {
-    // 2027 isn't committed: the race lookup must find 2023 without asking OpenF1 for 2027 (SV-05)
-    vi.setSystemTime(Date.parse('2027-05-01T12:00:00Z'));
+    // A season far enough ahead never to be committed: the race lookup must find 2023 without
+    // asking OpenF1 for the seasons after 2026 (SV-05)
+    vi.setSystemTime(Date.parse('2099-05-01T12:00:00Z'));
+    expect(getFinishedSeason(2099)).toBeUndefined();
 
     const result = await getReplayTimeline(committedRace(2023, 'abu-dhabi').race.sessionKey);
 

@@ -25,12 +25,15 @@ const writeBuild = ({
   race,
   seconds,
   key,
-  body
+  body,
+  pageKey = key
 }: {
   race: string;
   seconds: number;
   key: string;
   body?: object;
+  /* The session key the race page's HTML carries: another race's when the build switched */
+  pageKey?: string;
 }) => {
   const routes = {
     '/_not-found': route('/_not-found', false),
@@ -41,6 +44,13 @@ const writeBuild = ({
     [`/api/replays/${key}`]: route('/api/replays/[sessionKey]', seconds)
   };
   fs.writeFileSync(path.join(dir, 'prerender-manifest.json'), JSON.stringify({ routes }));
+  // The race page's HTML, its RSC payload escaped inside a script as Next writes it
+  const html = path.join(dir, 'server/app', `${race}.html`);
+  fs.mkdirSync(path.dirname(html), { recursive: true });
+  fs.writeFileSync(
+    html,
+    `<script>self.__next_f.push([1,"{\\"race\\":{\\"sessionKey\\":${pageKey}}}"])</script>`
+  );
   if (body) {
     const replays = path.join(dir, 'server/app/api/replays');
     fs.mkdirSync(replays, { recursive: true });
@@ -114,6 +124,36 @@ describe('the lifetime check CLI', () => {
     expect(status).toBe(0);
     expect(output).toContain('/api/replays/0 is listed instead');
     expect(output).toContain('its end time is unknown');
+  });
+
+  // The race layout reads the built race, the replay route the latest race: a build across a new
+  // race counting as finished can list two races, and one's timeline mustn't date the other
+  it("doesn't date a race by another race's replay, and only warns", () => {
+    const race = '/races/2099/nowhere';
+    // The pages are the new race (kept hourly while it settles); the route still the previous
+    // race, which ended 10 days ago
+    writeBuild({ race, seconds: HOUR, key: '99998', pageKey: '99999', body: endedDaysAgo(10) });
+    const newPages = run();
+    expect(newPages.status).toBe(0);
+    expect(newPages.output).toContain('is session 99999, the replay route /api/replays/99998');
+
+    // The other way round: the previous race's pages (final, 30 days), the new race's route
+    writeBuild({
+      race,
+      seconds: THIRTY_DAYS,
+      key: '99999',
+      pageKey: '99998',
+      body: endedDaysAgo(1)
+    });
+    expect(run().status).toBe(0);
+  });
+
+  it("fails with the skip hint when the build's manifest can't be read", () => {
+    const { status, output } = run();
+
+    expect(status).toBe(1);
+    expect(output).toContain("Can't read");
+    expect(output).toContain('SKIP_LIFETIME_CHECK=1 skips this check');
   });
 
   it('is skipped with SKIP_LIFETIME_CHECK=1', () => {
