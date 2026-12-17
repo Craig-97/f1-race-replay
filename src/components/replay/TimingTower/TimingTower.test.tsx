@@ -88,6 +88,14 @@ describe('TimingTower', () => {
     await user.unhover(car3);
     expect(store.getState().highlighted).toBeNull();
 
+    // jsdom never matches :hover; the pointer resting on the row after the click does
+    const { matches: original } = Element.prototype;
+    const hovered = vi.spyOn(Element.prototype, 'matches').mockImplementation(function (
+      this: Element,
+      selector: string
+    ) {
+      return selector === ':hover' || original.call(this, selector);
+    });
     await user.click(car3);
     expect(store.getState().pinned).toBe(3);
     expect(car3).toHaveAttribute('aria-expanded', 'true');
@@ -99,6 +107,7 @@ describe('TimingTower', () => {
     expect(store.getState().pinned).toBeNull();
     expect(car3).toHaveAttribute('aria-expanded', 'false');
     expect(car3).not.toHaveAttribute('aria-controls');
+    hovered.mockRestore();
   });
 
   it('marks a pin made with Enter as from the keyboard', async () => {
