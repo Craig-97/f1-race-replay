@@ -1,6 +1,6 @@
 # Tolerate a few bad OpenF1 rows
 
-Status: Approved
+Status: Built
 Branch: `fix/tolerate-bad-rows`
 
 ## Why
