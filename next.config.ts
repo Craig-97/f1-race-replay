@@ -7,9 +7,9 @@ const nextConfig: NextConfig = {
   // function's code and the Next version (`durableUseCacheEntries`, on by default), plus a
   // function ID salted with the Server Actions encryption key. So they outlive a deploy only while
   // that key stays the same: set NEXT_SERVER_ACTIONS_ENCRYPTION_KEY in Vercel. Without it, the
-  // key lives in the build cache (.next/cache/.rscinfo) and is replaced every 14 days. Whether
-  // Vercel keeps entries across deployments at all is still to be checked on two deploys (see
-  // the SV-04 pull request).
+  // key lives in the build cache (.next/cache/.rscinfo) and is replaced every 14 days. Vercel's
+  // handler may also scope entries to one deployment: compare an older race's replay on two
+  // deploys before relying on entries outliving one.
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

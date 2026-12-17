@@ -174,12 +174,27 @@ describe('getRaceStandings', () => {
     await expect(saoPaulo()).rejects.toThrow('OpenF1 is down');
   });
 
-  // The 429 inside the race result read by the standings: no lifetime of ours is set, so a shared
-  // remote entry can't hold the failure for good
-  it('throws when the classification it reads fails, setting no lifetime', async () => {
-    vi.mocked(getRaceResult).mockRejectedValue(new Error('OpenF1 rate limit (429)'));
+  // The 429 inside the race result read by the standings: a new error (`rethrowFresh`), so the
+  // remote fill fails in a build too and no entry holds the nested failure; no lifetime is set
+  it('throws a new error when the classification it reads fails, setting no lifetime', async () => {
+    const nested = new Error('OpenF1 rate limit (429)');
+    vi.mocked(getRaceResult).mockRejectedValue(nested);
 
-    await expect(saoPaulo()).rejects.toThrow('429');
+    await expect(saoPaulo()).rejects.toMatchObject({
+      message: `Standings 9636: race result failed`,
+      cause: nested
+    });
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  it('throws a new error when the season it reads fails', async () => {
+    const nested = new Error('OpenF1 rate limit (429)');
+    vi.mocked(getSeason).mockRejectedValue(nested);
+
+    await expect(saoPaulo()).rejects.toMatchObject({
+      message: `Standings 9636: season 2024 failed`,
+      cause: nested
+    });
     expect(cacheLife).not.toHaveBeenCalled();
   });
 

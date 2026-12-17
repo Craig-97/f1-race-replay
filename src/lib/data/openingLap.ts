@@ -9,10 +9,10 @@ import { getRaceBySessionKey } from './season';
  * The race's opening lap for the landing page's preview (`openingLapExcerpt`), or null when the
  * race has no replay. Kept in the shared remote cache, so a new instance (and a deploy, if the
  * cache keeps entries across deployments) doesn't build the whole timeline again for `/`. An
- * excerpt is kept for good once the timeline it was cut from can't change any more: for hours while the race's result may still change
- * (`cachedResultMayChange`: that timeline may be a day-old copy of a settling build) or when it
- * was built without pit stops or weather (`partial`), so a lap-1 pit stop isn't lost for good. A
- * missing or failed timeline is kept for an hour, not the inner lookups' minutes, so `/` doesn't
+ * excerpt is kept for hours while the race's result may still change (`cachedResultMayChange`:
+ * the timeline it was cut from may be a day-old copy of a settling build) or when that timeline
+ * was built without pit stops or weather (`partial`), so a lap-1 pit stop isn't lost for good;
+ * for good otherwise. A missing or failed timeline is kept for an hour, not the inner lookups' minutes, so `/` doesn't
  * retry a full build on every regeneration while OpenF1 is busy (it refreshes hourly anyway).
  */
 export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
