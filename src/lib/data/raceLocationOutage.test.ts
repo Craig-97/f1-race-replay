@@ -6,6 +6,10 @@
  * build has given up.
  */
 
+// The app's throttle, held on globalThis: put back after each test, which replace it
+const holder = globalThis as { openf1Schedule?: unknown };
+const appSchedule = holder.openf1Schedule;
+
 const DRIVERS = Array.from({ length: 22 }, (_, index) => index + 1);
 const MINUTE = 60_000;
 
@@ -18,7 +22,7 @@ const fails = (status: number) =>
  */
 const fillLocation = async (fetchMock: ReturnType<typeof fails>) => {
   // A fresh client and throttle: the app's is held on globalThis across tests
-  delete (globalThis as { openf1Schedule?: unknown }).openf1Schedule;
+  delete holder.openf1Schedule;
   vi.resetModules();
   vi.stubGlobal('fetch', fetchMock);
   const { measureOpenF1Usage } = await import('~/lib/openf1');
@@ -46,6 +50,8 @@ describe('a total location outage (22 cars, five batches)', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    if (appSchedule === undefined) delete holder.openf1Schedule;
+    else holder.openf1Schedule = appSchedule;
   });
 
   // Before SV-08 both sent 128: each batch tried twice and then each car alone, 4 tries apiece
