@@ -4,8 +4,15 @@
  * season it was raced is drawn from that season's race (its fastest lap, using only that lap's
  * location samples for one driver), and a season starts a new entry only when its track differs
  * from that layout's first season by more than `SAME_LAYOUT_MAX_METRES` (`groupLayouts`). Each
- * entry holds `from`, the first season it is drawn for, and is drawn from its newest season. A
- * circuit OpenF1 fails on keeps the layouts it had, and the run exits non-zero.
+ * entry holds `from`, the first season it is drawn for, and is drawn from its newest season that
+ * could be drawn.
+ *
+ * Only data that exists but can't be drawn (laps with none timed, sparse samples, an implausible
+ * length) skips a season. An empty answer for data a finished race must have (no laps, no
+ * location, no race sessions or results for a season) is OpenF1 failing, like an error. A circuit
+ * that fails keeps the layouts it had, and so does one whose new layouts would leave out a `from`
+ * the file already has (to merge layouts on purpose, edit the file). Either way the run exits
+ * non-zero; a season with no data at all stops it before anything is written.
  *
  *   npm run data:circuits
  *
@@ -19,7 +26,7 @@ import { MissingDataError } from '../../src/lib/errors';
 import { getLaps, getLocation, getSessionResults, getSessions } from '../../src/lib/openf1/getters';
 import { lapPositionRate, MIN_POSITION_RATE } from '../../src/lib/replay/completeness';
 import { FIRST_SEASON } from '../../src/lib/season/constants';
-import { raceStatus } from '../../src/lib/season/status';
+import { raceStatus, SETTLING_MS } from '../../src/lib/season/status';
 import { CircuitLayout } from '../../src/lib/track/circuits';
 import { groupLayouts } from '../../src/lib/track/layout';
 import { buildOutline, fastestLap, outlinePath } from '../../src/lib/track/outline';
@@ -34,7 +41,11 @@ const MARGIN_MS = 2000;
 type Session = Awaited<ReturnType<typeof getSessions>>[number];
 type SeasonRace = Session & { year: number };
 
-/* Finished race sessions from 2023 to now, oldest first, with their season */
+/*
+ * Finished race sessions from 2023 to now, oldest first, with their season. Throws when OpenF1
+ * answers with no race sessions for a season, or no results while races ended over a day ago:
+ * leaving a season out would drop it from every circuit.
+ */
 const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
   const years = Array.from(
     { length: new Date(now).getUTCFullYear() - FIRST_SEASON + 1 },
@@ -43,11 +54,15 @@ const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
   const seasons = await Promise.all(
     years.map(async year => {
       const sessions = await getSessions({ year, sessionName: 'Race' });
+      if (sessions.length === 0) throw new Error(`OpenF1 has no race sessions for ${year}`);
       const ended = sessions.filter(session => !session.isCancelled && session.endTime <= now);
       const winners = await getSessionResults({
         sessionKey: ended.map(session => session.sessionKey),
         position: 1
       });
+      if (winners.length === 0 && ended.some(session => session.endTime + SETTLING_MS <= now)) {
+        throw new Error(`OpenF1 has no results for ${year}'s races`);
+      }
       const withWinner = new Set(winners.map(result => result.sessionKey));
       return ended
         .filter(
@@ -61,8 +76,14 @@ const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
   return seasons.flat().toSorted((a, b) => a.endTime - b.endTime);
 };
 
+/*
+ * The outline of a race's fastest lap. Throws MissingDataError when the data exists but can't be
+ * drawn, and a plain Error when OpenF1 answers with nothing for data a finished race must have.
+ */
 const outlineFor = async (session: Session): Promise<Outline> => {
-  const lap = fastestLap(await getLaps({ sessionKey: session.sessionKey }));
+  const laps = await getLaps({ sessionKey: session.sessionKey });
+  if (laps.length === 0) throw new Error(`OpenF1 has no laps for session ${session.sessionKey}`);
+  const lap = fastestLap(laps);
   if (!lap) throw new MissingDataError('no timed lap');
   const samples = await getLocation({
     sessionKey: session.sessionKey,
@@ -72,6 +93,9 @@ const outlineFor = async (session: Session): Promise<Outline> => {
       lte: new Date(lap.startTime + lap.duration * 1000 + MARGIN_MS)
     }
   });
+  if (samples.length === 0) {
+    throw new Error(`OpenF1 has no location for session ${session.sessionKey}`);
+  }
   const rate = lapPositionRate(samples, lap);
   if (rate < MIN_POSITION_RATE) {
     throw new MissingDataError(
@@ -122,6 +146,10 @@ const layoutsFor = async (sessions: SeasonRace[]): Promise<CircuitLayout[] | nul
 };
 
 const started = performance.now();
+// A circuit that fails this time keeps the layouts it had, so a bad run never empties the file
+const previous = fs.existsSync(OUT_FILE)
+  ? (JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) as Record<string, CircuitLayout[]>)
+  : {};
 const races = await finishedRaces(Date.now());
 const byCircuit = Map.groupBy(races, race => race.circuitKey);
 console.log(`${races.length} finished races at ${byCircuit.size} circuits`);
@@ -133,18 +161,20 @@ for (const [circuitKey, sessions] of byCircuit) {
   const label = `${circuitKey} ${sessions.at(-1)!.circuitShortName}`;
   try {
     const layouts = await layoutsFor(sessions);
-    if (layouts) entries.push([String(circuitKey), layouts]);
-    else failures.push(label);
+    if (!layouts) throw new Error('no season could be drawn');
+    // A layout start the file has must come back: losing one means a season went missing
+    const starts = new Set(layouts.map(({ from }) => from));
+    const lost = (previous[circuitKey] ?? []).filter(({ from }) => !starts.has(from));
+    if (lost.length > 0) {
+      throw new Error(`would drop the layout from ${lost.map(({ from }) => from).join(', ')}`);
+    }
+    entries.push([String(circuitKey), layouts]);
   } catch (error) {
     console.warn(`  ${label}: failed (${(error as Error).message})`);
     failures.push(label);
   }
 }
 
-// A circuit that fails this time keeps the layouts it had, so a bad run never empties the file
-const previous = fs.existsSync(OUT_FILE)
-  ? (JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) as Record<string, CircuitLayout[]>)
-  : {};
 const circuits = Object.fromEntries(
   Object.entries({ ...previous, ...Object.fromEntries(entries) }).toSorted(
     ([a], [b]) => Number(a) - Number(b)

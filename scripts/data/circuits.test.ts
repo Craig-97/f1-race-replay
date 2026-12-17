@@ -23,14 +23,19 @@ const NOW = Date.parse('2026-12-17T12:00:00Z');
 const LAP_S = 90;
 const SAMPLES = 400;
 
-/* One race a season at circuit 7, each ending in early July; session keys are the years */
-const raceOf = (year: number) => {
+/*
+ * Two races a season, each ending in early July: at circuit 7 (session key: the year) and at
+ * circuit 9 (the year + 10000)
+ */
+const AUSTIN = 10000;
+const raceOf = (sessionKey: number) => {
+  const year = sessionKey % AUSTIN;
   const endTime = Date.parse(`${year}-07-06T15:00:00Z`);
   return {
-    sessionKey: year,
-    meetingKey: year,
-    circuitKey: 7,
-    circuitShortName: 'Spa-Francorchamps',
+    sessionKey,
+    meetingKey: sessionKey,
+    circuitKey: sessionKey >= AUSTIN ? 9 : 7,
+    circuitShortName: sessionKey >= AUSTIN ? 'Austin' : 'Spa-Francorchamps',
     countryName: 'Belgium',
     countryCode: 'BEL',
     location: 'Spa',
@@ -41,8 +46,16 @@ const raceOf = (year: number) => {
   };
 };
 
-/* What OpenF1 has for each season's race: a track (bump in metres reshapes a corner) or a fault */
-let tracks: Record<number, { bump: number } | 'no-laps' | 'down'> = {};
+/*
+ * What OpenF1 has for a race (by session key; unlisted: the plain track). A track (bump in metres
+ * reshapes a corner); laps with none timed (data that can't be drawn); an empty answer for laps or
+ * location (OpenF1's 404, which the client turns into []); or a 503.
+ */
+type Track = { bump: number } | 'untimed' | 'no-laps' | 'no-location' | 'down';
+let tracks: Record<number, Track> = {};
+const trackOf = (sessionKey: number): Track => tracks[sessionKey] ?? { bump: 0 };
+let sessionsDown: number[] = [];
+let resultsDown: number[] = [];
 
 /* A circle of 800 m radius, sampled over a 90 s lap starting at `startTime` (decimetres) */
 const lapSamples = (startTime: number, bump: number) =>
@@ -86,41 +99,50 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  tracks = { 2023: { bump: 0 }, 2024: { bump: 0 }, 2025: { bump: 0 }, 2026: { bump: 0 } };
-  vi.mocked(getSessions).mockImplementation(async ({ year }) => [raceOf(year!)]);
+  tracks = {};
+  sessionsDown = [];
+  resultsDown = [];
+  vi.mocked(getSessions).mockImplementation(async ({ year }) =>
+    sessionsDown.includes(year!) ? [] : [raceOf(year!), raceOf(year! + AUSTIN)]
+  );
   vi.mocked(getSessionResults).mockImplementation(async ({ sessionKey }) =>
-    [sessionKey ?? []].flat().map(key => ({
-      sessionKey: key,
-      position: 1,
-      driverNumber: 1,
-      laps: 44,
-      points: 25,
-      dnf: false,
-      dns: false,
-      dsq: false,
-      duration: 5000,
-      gapToLeader: 0
-    }))
+    [sessionKey ?? []]
+      .flat()
+      .filter(key => !resultsDown.includes(key % AUSTIN))
+      .map(key => ({
+        sessionKey: key,
+        position: 1,
+        driverNumber: 1,
+        laps: 44,
+        points: 25,
+        dnf: false,
+        dns: false,
+        dsq: false,
+        duration: 5000,
+        gapToLeader: 0
+      }))
   );
   vi.mocked(getLaps).mockImplementation(async ({ sessionKey }) => {
-    const track = tracks[sessionKey];
+    const track = trackOf(sessionKey);
     if (track === 'down') throw new OpenF1Error('OpenF1 responded 503 for laps', { status: 503 });
     if (track === 'no-laps') return [];
+    const timed = track !== 'untimed';
     return [
       {
         sessionKey,
         driverNumber: 1,
         lapNumber: 10,
         startTime: raceOf(sessionKey).startTime + 600_000,
-        duration: LAP_S,
+        duration: timed ? LAP_S : null,
         isPitOutLap: false,
         sectors: [null, null, null]
       }
     ] as unknown as Awaited<ReturnType<typeof getLaps>>;
   });
   vi.mocked(getLocation).mockImplementation(async ({ sessionKey }) => {
-    const track = tracks[sessionKey] as { bump: number };
-    return lapSamples(raceOf(sessionKey).startTime + 600_000, track.bump);
+    const track = trackOf(sessionKey);
+    if (track === 'no-location') return [];
+    return lapSamples(raceOf(sessionKey).startTime + 600_000, (track as { bump: number }).bump);
   });
 });
 
@@ -146,8 +168,8 @@ describe('scripts/data/circuits.mts', () => {
   });
 
   it('skips a season whose data can’t be drawn, and the layout before covers it', async () => {
-    tracks[2023] = 'no-laps';
-    tracks[2025] = 'no-laps';
+    tracks[2023] = 'untimed';
+    tracks[2025] = 'untimed';
 
     expect((await runScript())['7'].map(({ from }) => from)).toEqual([2024]);
     expect(process.exitCode).toBeUndefined();
@@ -158,12 +180,49 @@ describe('scripts/data/circuits.mts', () => {
     tracks[2025] = 'down';
     const previous = { 7: [layout(2023, 'M0 0L1 1Z'), layout(2025, 'M0 0L2 2Z')] };
 
+    const written = await runScript(previous);
+    expect(written['7']).toEqual(previous[7]);
+    // The other circuit is still written
+    expect(written['9'].map(({ from, name }) => [from, name])).toEqual([[2023, 'Austin']]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  // OpenF1 answers 404 "No results found." for data it hasn't got, which the client turns into []
+  it.each(['no-laps', 'no-location'] as const)(
+    'treats %s for a finished race as OpenF1 failing, not as data to skip',
+    async fault => {
+      tracks[2025] = fault;
+      const previous = { 7: [layout(2023, 'M0 0L1 1Z'), layout(2025, 'M0 0L2 2Z')] };
+
+      expect((await runScript(previous))['7']).toEqual(previous[7]);
+      expect(process.exitCode).toBe(1);
+    }
+  );
+
+  it('keeps the previous layouts rather than drop a layout start the file has', async () => {
+    // OpenF1 now draws 2025 like 2023 (say, the race's data changed): the 2025 start would go
+    const previous = { 7: [layout(2023, 'M0 0L1 1Z'), layout(2025, 'M0 0L2 2Z')] };
+
     expect((await runScript(previous))['7']).toEqual(previous[7]);
     expect(process.exitCode).toBe(1);
   });
 
+  it('writes nothing when OpenF1 has no race sessions for a season', async () => {
+    sessionsDown = [2024];
+
+    await expect(runScript()).rejects.toThrow('OpenF1 has no race sessions for 2024');
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when OpenF1 has no results for a season’s races', async () => {
+    resultsDown = [2024];
+
+    await expect(runScript()).rejects.toThrow('OpenF1 has no results for 2024');
+    expect(fs.writeFileSync).not.toHaveBeenCalled();
+  });
+
   it('keeps a circuit’s previous layouts when no season can be drawn', async () => {
-    tracks = { 2023: 'no-laps', 2024: 'no-laps', 2025: 'no-laps', 2026: 'no-laps' };
+    tracks = { 2023: 'untimed', 2024: 'untimed', 2025: 'untimed', 2026: 'untimed' };
     const previous = { 7: [layout(2023, 'M0 0L1 1Z')] };
 
     expect((await runScript(previous))['7']).toEqual(previous[7]);
