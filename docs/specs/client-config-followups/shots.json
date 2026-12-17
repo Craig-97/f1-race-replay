@@ -1,0 +1,49 @@
+{
+  "out": "docs/specs/client-config-followups/screenshots",
+  "baseUrl": "http://localhost:3002",
+  "shots": [
+    {
+      "name": "replay-row-focused-pinned-mobile",
+      "path": "/races/2026/abu-dhabi/replay",
+      "viewport": "mobile",
+      "steps": [
+        {
+          "wait": "#tower-row-63"
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "click": "text=Interval"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "click": "text=Interval"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Tab"
+        }
+      ]
+    }
+  ]
+}

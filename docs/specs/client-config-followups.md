@@ -1,6 +1,6 @@
 # Client and config follow-ups (batch 5)
 
-Status: Approved
+Status: Built
 Branch: `fix/client-config-followups`
 
 ## Why
