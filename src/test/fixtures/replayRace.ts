@@ -52,15 +52,11 @@ export const location: LocationSample[] = cars.flatMap(car => {
       time: at(t),
       driverNumber: car.number,
       x: Math.round(x * 10),
-      y: Math.round(y * 10),
-      z: 0
+      y: Math.round(y * 10)
     });
   }
   return samples;
 });
-
-// The timeline doesn't read the speed traps
-const NO_SPEEDS: Lap['speeds'] = { i1: null, i2: null, trap: null };
 
 // OpenF1 also lists the winner's slow lap after the flag, untimed
 const coolDownLap: Lap = {
@@ -69,7 +65,6 @@ const coolDownLap: Lap = {
   startTime: at(timeAt(cars[0], 3 * LAP_LENGTH)),
   duration: null,
   sectors: [null, null, null],
-  speeds: NO_SPEEDS,
   isPitOutLap: false
 };
 
@@ -100,7 +95,6 @@ const raceLaps: Lap[] = cars.flatMap(car =>
       startTime: at(start),
       duration: finished ? end - start : null,
       sectors,
-      speeds: NO_SPEEDS,
       isPitOutLap: false
     } satisfies Lap;
   })

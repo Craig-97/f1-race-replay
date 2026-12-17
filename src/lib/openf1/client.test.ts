@@ -160,7 +160,9 @@ describe('openf1Fetch', () => {
 
       expect(error).toBeInstanceOf(OpenF1Error);
       expect(error.message).toMatch(
-        new RegExp(`^Unexpected OpenF1 ${endpoint} data: 2 of 100 rows bad \\(98: `)
+        new RegExp(
+          `^Unexpected OpenF1 ${endpoint} data: 2 of 100 rows bad from \\S+session_key=9839\\S* \\(98: `
+        )
       );
       expect(warn).not.toHaveBeenCalled();
     });
@@ -272,7 +274,9 @@ describe('openf1Fetch', () => {
       const error = await openf1Fetch('location', { session_key: 9839 }).catch(e => e);
 
       expect(error).toBeInstanceOf(OpenF1Error);
-      expect(error.message).toMatch(/^Unexpected OpenF1 location data: 4 of 9 rows bad \(5: /);
+      expect(error.message).toMatch(
+        /^Unexpected OpenF1 location data: 4 of 9 rows bad from \S+session_key=9839\S* \(5: /
+      );
       expect(error.message).not.toContain('8: ');
       expect(error.cause).toBeDefined();
       expect(fetchMock).toHaveBeenCalledOnce();

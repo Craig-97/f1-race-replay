@@ -106,7 +106,7 @@ const parseOrThrow = <T extends z.ZodType>(
  * How many of `total` rows may be bad: `share` of them rounded down, at least one, but never all
  * of them unless the share is 1 (all bad is a format change, not a stray row)
  */
-const badRowAllowance = (total: number, share: number) =>
+const badRowAllowance = (total: number, { share }: { share: number }) =>
   share >= 1 ? total : Math.min(Math.max(1, Math.floor(total * share)), total - 1);
 
 interface GoodRowsOptions {
@@ -141,9 +141,9 @@ const parseGoodRows = <E extends Endpoint>(
   if (skipped === 0) return parsed;
 
   const issues = firstIssues.join('; ');
-  if (skipped > badRowAllowance(rows.length, maxBadShare)) {
+  if (skipped > badRowAllowance(rows.length, { share: maxBadShare })) {
     throw new OpenF1Error(
-      `Unexpected OpenF1 ${endpoint} data: ${skipped} of ${rows.length} rows bad (${issues})`,
+      `Unexpected OpenF1 ${endpoint} data: ${skipped} of ${rows.length} rows bad from ${url} (${issues})`,
       { cause: firstError }
     );
   }

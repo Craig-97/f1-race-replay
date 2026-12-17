@@ -66,7 +66,7 @@ export const byPreviousPosition = (
   (a.previousPosition ?? Number.MAX_SAFE_INTEGER) - (b.previousPosition ?? Number.MAX_SAFE_INTEGER);
 
 /* 12.594 → "+12.594s"; { laps: 1 } → "+1 Lap" */
-export const formatGap = (gap: number | { laps: number }) => {
+export const formatResultGap = (gap: number | { laps: number }) => {
   if (typeof gap === 'number') return `+${gap.toFixed(3)}s`;
   return `+${gap.laps} ${gap.laps === 1 ? 'Lap' : 'Laps'}`;
 };
@@ -80,6 +80,6 @@ const STATUS_LABELS = { dnf: 'DNF', dns: 'DNS', dsq: 'DSQ' } as const;
 export const resultTime = (row: ClassificationRow) => {
   if (row.status !== 'finished') return STATUS_LABELS[row.status];
   if (row.duration !== null) return formatRaceTime(row.duration);
-  if (row.gapToLeader !== null) return formatGap(row.gapToLeader);
+  if (row.gapToLeader !== null) return formatResultGap(row.gapToLeader);
   return '—';
 };

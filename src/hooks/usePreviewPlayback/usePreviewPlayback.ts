@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { animate, inView, useMotionValueEvent, useReducedMotion } from 'motion/react';
 import { INSTANT } from '~/constants';
 import { useReplayStoreApi } from '~/state/replay';
+import { useIsHydrating } from '../useIsHydrating';
 import {
   IN_VIEW_AMOUNT,
   LOOP_FADE_IN,
@@ -18,11 +19,6 @@ const subscribeVisibility = (onChange: () => void) => {
 };
 const tabShown = () => !document.hidden;
 const tabShownOnServer = () => true;
-
-const subscribeNothing = () => () => undefined;
-const onClient = () => true;
-// React reads the server's snapshot while hydrating server HTML, and only then
-const whileHydrating = () => false;
 
 interface Options {
   /* The visitor's choice from the pause button; null until they make one */
@@ -50,7 +46,7 @@ export const usePreviewPlayback = ({ paused: choice, intro }: Options) => {
   const tabVisible = useSyncExternalStore(subscribeVisibility, tabShown, tabShownOnServer);
   const [onScreen, setOnScreen] = useState(false);
   const [looping, setLooping] = useState(false);
-  const hydrated = useSyncExternalStore(subscribeNothing, onClient, whileHydrating);
+  const hydrated = !useIsHydrating();
   // Reduced motion as the preview opened: switching it on later keeps the visitor's choice
   const [openedStill] = useState(() => reduceMotion === true);
   // The server can't know, so its HTML (and hydration) always shows the preview as not paused

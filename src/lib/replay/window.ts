@@ -2,7 +2,7 @@ import { MissingDataError } from '~/lib/errors';
 import { Lap, PositionChange } from './inputs';
 
 /* The replay starts this long before lights out and ends this long after the last finisher */
-export const LEAD_IN_MS = 10_000;
+const LEAD_IN_MS = 10_000;
 const TAIL_MS = 10_000;
 
 /* Epoch ms */

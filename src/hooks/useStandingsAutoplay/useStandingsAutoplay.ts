@@ -1,16 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { inView, useReducedMotion } from 'motion/react';
 import { StandingsView } from '~/lib/season';
+import { useIsHydrating } from '../useIsHydrating';
 
 // The tables count as seen once their top is this far inside the screen
 const SEEN_MARGIN = '0px 0px -120px 0px';
 // A beat on the old order before it reshuffles
 const PLAY_DELAY_MS = 400;
-
-const subscribeNothing = () => () => undefined;
-const onClient = () => false;
-// React reads the server's snapshot while hydrating server HTML, and only then
-const whileHydrating = () => true;
 
 interface Autoplay {
   view: StandingsView;
@@ -43,7 +39,7 @@ export const useStandingsAutoplay = <T extends Element>({ enabled }: Options) =>
   const ref = useRef<T>(null);
   const decided = useRef(false);
   const reduceMotion = useReducedMotion();
-  const isHydrating = useSyncExternalStore(subscribeNothing, onClient, whileHydrating);
+  const isHydrating = useIsHydrating();
   const [fromServer] = useState(isHydrating);
   const [{ view, armed, moves }, setAutoplay] = useState(INITIAL);
 

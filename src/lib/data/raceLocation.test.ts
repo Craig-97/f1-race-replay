@@ -11,8 +11,7 @@ const sample = (driverNumber: number): LocationSample => ({
   time: 0,
   driverNumber,
   x: driverNumber,
-  y: 0,
-  z: 0
+  y: 0
 });
 const busy = () => new OpenF1Error('OpenF1 responded 422', { status: 422 });
 const driversIn = (call: unknown[]) =>

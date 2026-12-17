@@ -8,21 +8,6 @@ import { assembleTimeline } from './assembleTimeline';
 import { getRaceBySessionKey } from './season';
 
 /*
- * A race's timeline, kept for good once its result is final (`resultMayChange`: 3 days after the
- * race). Until then its result may still change and OpenF1 may still fill in positions and
- * weather: every car must have location and tyres before it is built, and a built timeline is
- * kept for hours, so a later visit rebuilds it. After that, whatever there is is kept: gaps
- * follow the lap timing. A timeline built without weather or pit stops because their request
- * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
- * to replay is an answer too, kept for a few minutes while the result may change (OpenF1 may
- * still be filling it in) and for weeks after, so an old race with data missing for good isn't
- * rebuilt on every visit or by the daily cron. Anything else (OpenF1 failing or rate-limiting, a
- * build too slow for the cache) throws and caches nothing.
- * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
- * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
- * the Runtime Cache's 2 MB item limit.
- */
-/*
  * How long each lifetime the timeline uses stays fresh (Next's default `cacheLife` profiles'
  * `revalidate`, in seconds). Past it, the entry is still served, and rebuilt in the background.
  */
@@ -35,6 +20,25 @@ export const TIMELINE_REVALIDATE_S = {
 
 type TimelineLife = keyof typeof TIMELINE_REVALIDATE_S;
 
+/* How much earlier than Next's own staleness `staleAt` is (see `staleAfter`) */
+const STALE_MARGIN_MS = 1000;
+
+/*
+ * A race's timeline, kept for the longest lifetime (`max`) once its result is final
+ * (`resultMayChange`: 3 days after the race): read 30 days after it was built, it is served and
+ * rebuilt in the background. Until then its result may still change and OpenF1 may still fill
+ * in positions and weather: every car must have location and tyres before it is built, and a
+ * built timeline is kept for hours, so a later visit rebuilds it. After that, whatever there is is kept: gaps
+ * follow the lap timing. A timeline built without weather or pit stops because their request
+ * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
+ * to replay is an answer too, kept for a few minutes while the result may change (OpenF1 may
+ * still be filling it in) and for weeks after, so an old race with data missing for good isn't
+ * rebuilt on every visit or by the daily cron. Anything else (OpenF1 failing or rate-limiting, a
+ * build too slow for the cache) throws and caches nothing.
+ * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
+ * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
+ * the Runtime Cache's 2 MB item limit.
+ */
 const buildTimeline = async ({
   sessionKey,
   sessionStart,
@@ -53,9 +57,10 @@ const buildTimeline = async ({
   const now = Date.now();
   const settling = resultMayChange(endsAt, now);
   let partial = false;
-  // When the entry goes stale. From the fill's start, so a little before Next counts it stale:
-  // the cron then errs towards waiting
-  const staleAfter = (life: TimelineLife) => now + TIMELINE_REVALIDATE_S[life] * 1000;
+  // When the entry goes stale. Next times it from a moment before `now`, so this takes off a
+  // margin to land a little before Next counts it stale: the cron then errs towards waiting
+  const staleAfter = (life: TimelineLife) =>
+    now + TIMELINE_REVALIDATE_S[life] * 1000 - STALE_MARGIN_MS;
   return measureOpenF1Usage(
     async (): Promise<ReplayResult> => {
       try {
@@ -98,9 +103,12 @@ const buildTimeline = async ({
 };
 
 /*
- * staleAt (epoch ms), on an answer from the timeline's cache entry: when the entry stops being
- * fresh. A read after that is served at once and rebuilt in the background
- * (`TIMELINE_REVALIDATE_S`).
+ * staleAt (epoch ms), on an answer from the timeline's cache entry: just before the entry stops
+ * being fresh. A read after that is served at once and rebuilt in the background
+ * (`TIMELINE_REVALIDATE_S`). The cron counts such a read as a build and waits its usual gap
+ * before the next race; a background rebuild that outlasts the gap still sends requests while the
+ * next race is read, so a cached next race can then log as built (only the summary is wrong, and
+ * it errs towards waiting).
  */
 export type ReplayResult =
   /* partial: built without weather or pit stops because their request failed (kept for hours) */

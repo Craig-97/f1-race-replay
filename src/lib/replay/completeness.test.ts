@@ -86,7 +86,7 @@ describe('findDataProblems', () => {
 });
 
 describe('lapPositionRate', () => {
-  const sample = (time: number, x: number) => ({ time, driverNumber: 1, x, y: 0, z: 0 });
+  const sample = (time: number, x: number) => ({ time, driverNumber: 1, x, y: 0 });
 
   it('counts distinct positions a second inside the lap only', () => {
     // A position held for two samples counts once; samples outside the lap don't count

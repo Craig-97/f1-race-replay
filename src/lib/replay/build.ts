@@ -13,14 +13,10 @@ import {
   Weather
 } from './inputs';
 import { removePositionGlitches } from './positionGlitches';
+import { resultStatus } from './resultStatus';
+import { sectorSum } from './sectors';
 import { trackStatusPeriods } from './trackStatus';
-import {
-  FinishStatus,
-  PositionQuality,
-  REPLAY_VERSION,
-  ReplayDriver,
-  ReplayTimeline
-} from './types';
+import { PositionQuality, REPLAY_VERSION, ReplayDriver, ReplayTimeline } from './types';
 import { ReplayWindow } from './window';
 
 const GAP_STEP_MS = 4000;
@@ -118,13 +114,6 @@ const lapStarts = (
 
 /* Seconds → whole milliseconds, keeping null */
 const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
-
-/* The sum of a lap's three sectors in whole milliseconds, or null when one is missing */
-const sectorSum = (sectors: (number | null)[]) =>
-  sectors.reduce<number | null>(
-    (total, sector) => (total === null || sector === null ? null : total + sector),
-    0
-  );
 
 /*
  * Each lap's sectors (flat, whole ms) and the lap times the browser can't work out from them,
@@ -231,13 +220,6 @@ const gapGrid = (
     toAhead.push(running ? encodeGap(current!.interval) : null);
   }
   return { toLeader: deltaEncodeGaps(toLeader), toAhead: deltaEncodeGaps(toAhead) };
-};
-
-const finishStatus = (result: SessionResult): FinishStatus => {
-  if (result.dsq) return 'dsq';
-  if (result.dns) return 'dns';
-  if (result.dnf) return 'dnf';
-  return 'finished';
 };
 
 /*
@@ -358,7 +340,7 @@ export const buildReplayTimeline = ({
       .map(result => ({
         driver: result.driverNumber,
         position: result.position,
-        status: finishStatus(result)
+        status: resultStatus(result)
       }))
   };
 };

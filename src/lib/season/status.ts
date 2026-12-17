@@ -3,7 +3,11 @@ import { Race, RaceStatus } from './types';
 /* How long after `date_end` a race with a P1 result counts as finished */
 export const FINISHED_AFTER_MS = 30 * 60 * 1000;
 
-/* How long after `date_end` a pending race is still expected to finish soon */
+/*
+ * How long after `date_end` a pending race (no result yet) is still expected to finish soon
+ * (`isSettling`). Not how long a finished race's result may change: that's
+ * `RESULT_FINAL_AFTER_MS`.
+ */
 export const SETTLING_MS = 24 * 60 * 60 * 1000;
 
 /*

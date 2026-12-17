@@ -1,5 +1,6 @@
 import { TrackShape } from '~/lib/track';
 import { deltaDecode, deltaDecodeGaps } from './encode';
+import { sectorSum } from './sectors';
 import {
   FinishStatus,
   PositionQuality,
@@ -133,13 +134,6 @@ const leaderLapStarts = (laps: Record<number, number[]>) => {
 /* A sector or lap time from the payload's whole milliseconds; null (or missing) stays null */
 const fromMs = (ms: number | null | undefined) => (ms == null ? null : ms / 1000);
 
-/* The sum of three sector times, or null when one is missing */
-const sumOf = (sectors: (number | null)[]) =>
-  sectors.reduce<number | null>(
-    (total, sector) => (total === null || sector === null ? null : total + sector),
-    0
-  );
-
 /* Each lap's sectors, time, sector ends and pit visit (sector event indexes are filled in later) */
 const decodeDriverLaps = (
   timeline: ReplayTimeline,
@@ -151,7 +145,7 @@ const decodeDriverLaps = (
     const lap = index + 1;
     const ms = [0, 1, 2].map(sector => sectorMs[index * 3 + sector] ?? null);
     const sectors = ms.map(fromMs) as Three<number | null>;
-    const time = listed.has(lap) ? fromMs(listed.get(lap)) : fromMs(sumOf(ms));
+    const time = listed.has(lap) ? fromMs(listed.get(lap)) : fromMs(sectorSum(ms));
     const [s1, s2] = sectors;
     const firstEnd = s1 === null ? null : start + s1;
     const end = starts[index + 1] ?? (time === null ? null : start + time);
