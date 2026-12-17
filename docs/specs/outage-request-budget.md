@@ -1,6 +1,6 @@
 # SV-08: An OpenF1 outage multiplies requests
 
-Status: Approved
+Status: Built
 Branch: `fix/outage-request-budget`
 
 ## Why
