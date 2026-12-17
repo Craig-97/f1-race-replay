@@ -57,7 +57,10 @@ const nextConfig: NextConfig = {
     // One build worker: each worker has its own OpenF1 throttle, and together they overrun OpenF1's
     // 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build
     // getNumberOfWorkers); the site prerenders well under 100 pages.
-    cpus: 1
+    cpus: 1,
+    // The `instant()` e2e test (npm run test:e2e) needs Next's testing API in a production build.
+    // Only a local test build sets this; Vercel never does, so deploys don't carry the API
+    exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === '1'
   },
   turbopack: {
     // `motion/react` is framer-motion's own exports, re-exported through a namespace object

@@ -35,18 +35,17 @@ Out (not this time):
 
 No visible change. `npm run test:e2e` runs Playwright against a production build served by
 `next start` on port 3002 (Playwright's `webServer` starts it). The build must have been made with
-`EXPOSE_TESTING_API=1`, or `instant()` can't hold back content and the test fails (it is
-self-validating, below).
+`EXPOSE_TESTING_API=1`; `playwright.config.ts` refuses to run against a build without it.
 
 The test:
 
 1. Opens `/races/2025` (a finished season; none of its races is the latest, so none was built
    ahead).
 2. Under `instant()`, clicks the first race card (a real `<Link>`, as a visitor would).
-3. Asserts the race page's instant UI: the hero's `h1` with the race name (the card's per-link
-   prefetch renders it), and the podium skeleton (`aria-busy`) where the result will stream.
-4. Asserts the classification (request-time, below `navigation()`) is not there yet.
-5. After release, asserts the classification table renders.
+3. Asserts the race pages' App Shell commits: the URL changes and the podium and classification
+   skeletons (`aria-busy`) are on screen.
+4. Asserts the per-URL content is held back: no hero `h1`, no classification.
+5. After release, asserts the hero `h1` and the classification render.
 
 ## Motion
 
@@ -76,11 +75,11 @@ The test needs real data: the build and the race page call OpenF1.
 - **AC2** `@next/playwright` and `@playwright/test` are dev dependencies at versions published at
   least 7 days ago, matching `next` and `playwright`; the lockfile adds no other package.
 - **AC3** `npm run test:e2e` passes against a local `EXPOSE_TESTING_API=1` production build.
-- **AC4** The test can't pass vacuously: against a build without the testing API it fails (the
-  classification is already there under the lock).
-- **AC5** The test catches a blocking race page: if the hero's data were request-time (e.g. the
-  hero awaited below `navigation()`), the `h1` assertion fails under the lock. Shown once locally
-  with a temporary change, not committed.
+- **AC4** The test can't pass vacuously: against a build without the testing API,
+  `npm run test:e2e` stops with a message saying how to build.
+- **AC5** The test catches a race page that loses its instant UI: with the podium's skeleton
+  replaced by `fallback={null}`, it fails under the lock. Shown once locally with a temporary
+  change, not committed.
 - **AC6** Production builds without `EXPOSE_TESTING_API=1` don't include the testing API
   (`exposeTestingApiInProductionBuild` is false), and Vercel never sets it.
 - **AC7** CI is unchanged and still green; vitest doesn't pick up the e2e file; typecheck, lint and
@@ -112,5 +111,18 @@ None left.
 - 2026-12-17: **Replay `instant = true` is correct.** It only opts the segment into dev validation;
   the page already keeps its shell static (everything request-time is behind `<Suspense>`), like its
   five siblings.
+- 2026-12-17 (found while building): **The hero is not part of the instant UI.** Under the lock
+  the click commits the App Shell (hero and podium skeletons); the hero's race name is per-URL
+  content, which `instant()` holds back even though a hover prefetch usually has it. The test
+  asserts the App Shell and that the per-URL content arrives after release.
+- 2026-12-17 (found while building): **Guard the build, not a race.** Against a build without the
+  testing API, client navigations are only partly held: the hero still arrived within 4 s under
+  the lock, so `toHaveCount(0)` checks could pass just by running first. `playwright.config.ts`
+  reads `.next/required-server-files.json` and refuses to run unless the build had
+  `exposeTestingApiInProductionBuild: true`.
+- 2026-12-17: **`instant = true` on the replay page is mostly a statement of intent.** With the
+  default `validationLevel: 'warning'` every page is validated in dev anyway; the export matches
+  its five siblings and keeps the page validated if the default changes. Dev showed no
+  instant-navigation error on a direct load or a client navigation into it.
 - 2026-12-17: **Test 2025's first card.** Every 2025 race is unlisted (only the latest race is built
   ahead), and the 2025 season page is prerendered, so its cards are always there.

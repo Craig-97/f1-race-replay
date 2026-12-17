@@ -15,10 +15,11 @@
     "start": "next start",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"*.{ts,mts,mjs}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"*.{ts,mts,mjs}\"",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,mts,mjs}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{ts,mts,mjs}\"",
     "fix": "npm run format && npm run lint:fix",
     "typecheck": "next typegen && tsc --noEmit",
     "shots": "tsx scripts/qa/shots.mts",
@@ -38,6 +39,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@next/playwright": "16.5.0",
+    "@playwright/test": "^1.65.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",
