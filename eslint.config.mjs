@@ -48,11 +48,13 @@ const MOTION_DOM_MAX = {
   importNames: ['domMax'],
   message: 'Wrap layout animations in <LayoutMotion>: it loads domMax after hydration.'
 };
-// The replay barrel registers the whole player (tower, scrubber, driver panel, audio)
+// The replay barrel registers the whole player (tower, scrubber, driver panel, audio). Matches
+// `~/components/replay` and relative forms (`../../replay`, `../../components/replay`), with or
+// without `/index`
 const REPLAY_BARREL = {
-  name: '~/components/replay',
+  regex: '^(~/components/|(\\.\\./)+(components/)?)replay(/index(\\.tsx?)?)?/?$',
   message:
-    "Race and calendar pages don't show the player; its barrel adds ~100 KB to them. The replay link is in '~/components/links'."
+    "Only the replay page and the home live hero show the player; its barrel adds ~100 KB to any other page. The replay link is in '~/components/links'."
 };
 const USE_CLIENT = {
   selector: "Program > ExpressionStatement[directive='use client']",
@@ -142,19 +144,28 @@ export default defineConfig([
     rules: { 'no-restricted-syntax': ['error', NESTED_TERNARY, ...OPENF1_URL, USE_CLIENT] }
   },
   {
-    // Tests may render full `motion` elements and mock Motion's exports (race and calendar
-    // tests keep their block's rules below, as it comes later)
-    files: ['**/*.test.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }] }
-  },
-  {
-    files: ['src/components/{race,calendar}/**'],
+    // Everywhere but the player itself, the page that shows it and the home live hero (tests are
+    // covered by the block below, which comes later)
+    files: ['src/components/**', 'src/app/**'],
+    ignores: [
+      'src/components/replay/**',
+      'src/components/home/LiveRaceHero/**',
+      'src/app/races/*/*/replay/**'
+    ],
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [...MOTION_IMPORTS, MOTION_COMPONENT, MOTION_DOM_MAX, REPLAY_BARREL] }
+        {
+          paths: [...MOTION_IMPORTS, MOTION_COMPONENT, MOTION_DOM_MAX],
+          patterns: [REPLAY_BARREL]
+        }
       ]
     }
+  },
+  {
+    // Tests may render full `motion` elements and mock Motion's exports
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { paths: MOTION_IMPORTS }] }
   },
   {
     // The one place domMax is named, behind a dynamic import
