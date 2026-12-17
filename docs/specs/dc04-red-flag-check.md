@@ -1,6 +1,6 @@
 # DC-04 red-flag check and review leftovers
 
-Status: Approved
+Status: Built
 Branch: `fix/dc04-red-flag-check`
 
 ## Why
@@ -19,8 +19,8 @@ In:
 - Any replay bug it turns up, fixed with a test.
 - #34 nits: `circuits.test.ts` `z: 0`; season `ResultStatus` → replay `FinishStatus`;
   `useIsHydrating` comment.
-- #30 nits: `currentYear` once (already done by #35; nothing to change) and the short doc line in
-  `circuits.mts`.
+- #30 nits: `currentYear` once and the short doc line in `circuits.mts` were both already fixed
+  on master; nothing to change.
 - Cron summary: a race read from the cache while an earlier race's background rebuild sends
   requests logs as `cached`, not `built`.
 - #36 nits in `scripts/checks/lifetimes.mts`: malformed `t0` / duration and a null manifest route
@@ -69,7 +69,7 @@ None.
 - **AC5** The fixture is committed, tests never reach OpenF1, and the script documents how it
   was made.
 - **AC6** `circuits.test.ts` samples are typed `LocationSample` without `z`; one result-status
-  type (`FinishStatus`); the `useIsHydrating` comment and the `circuits.mts` doc line are whole.
+  type (`FinishStatus`); the `useIsHydrating` comment is whole.
 - **AC7** A race read fresh from the cache counts as `cached` even when requests were sent while
   it was read; a race built by its read, or served stale, counts as `built`; entries without
   `builtAt` fall back to the request count. The gap timing is unchanged.
