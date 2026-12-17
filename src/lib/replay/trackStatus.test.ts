@@ -262,6 +262,109 @@ describe('trackStatusPeriods', () => {
     expect(periods).toEqual([{ from: 1000, to: 3000, kind: 'sc' }]);
   });
 
+  describe('a wet start behind the Safety Car that ends in a standing start', () => {
+    const other = (time: number, text: string) =>
+      message(time, { category: 'Other', message: text });
+    // No "STANDING START" message, which would end the Safety Car on its own
+    const standingStart = [
+      safetyCar(900, 'SAFETY CAR IN THIS LAP'),
+      message(1000, { category: 'SessionStatus', message: 'SESSION STARTED' })
+    ];
+
+    it.each([
+      ['deployed', safetyCar(300, 'SAFETY CAR DEPLOYED')],
+      ['announced for the start', other(300, 'RACE WILL START BEHIND THE SAFETY CAR')]
+    ])('shows no Safety Car when one %s is called in before lights out', (_, opening) => {
+      const result = trackStatusPeriods(
+        [opening, ...standingStart, trackFlag(9000, 'CHEQUERED')],
+        window
+      );
+
+      expect(result).toEqual({ periods: [], chequered: 9000 });
+    });
+
+    it('reads the messages in time order', () => {
+      const { periods } = trackStatusPeriods(
+        [safetyCar(900, 'SAFETY CAR IN THIS LAP'), safetyCar(300, 'SAFETY CAR DEPLOYED')],
+        window
+      );
+
+      expect(periods).toEqual([]);
+    });
+
+    it('carries a Safety Car deployed again after the call in, as for an aborted start', () => {
+      const { periods } = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          safetyCar(600, 'SAFETY CAR IN THIS LAP'),
+          safetyCar(800, 'SAFETY CAR DEPLOYED'),
+          trackFlag(2500, 'GREEN')
+        ],
+        window
+      );
+
+      expect(periods).toEqual([{ from: 1000, to: 2500, kind: 'sc' }]);
+    });
+
+    it('treats a call in at lights out or after it as during the race', () => {
+      const atLightsOut = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          safetyCar(1000, 'SAFETY CAR IN THIS LAP'),
+          trackFlag(2000, 'GREEN')
+        ],
+        window
+      );
+      const inTheRace = trackStatusPeriods(
+        [
+          safetyCar(3000, 'SAFETY CAR DEPLOYED'),
+          safetyCar(3500, 'SAFETY CAR IN THIS LAP'),
+          trackFlag(4000, 'GREEN')
+        ],
+        window
+      );
+
+      expect(atLightsOut.periods).toEqual([{ from: 1000, to: 2000, kind: 'sc' }]);
+      expect(inTheRace.periods).toEqual([{ from: 3000, to: 4000, kind: 'sc' }]);
+    });
+
+    it('leaves a VSC open at lights out, or no period at all, as it was', () => {
+      const vsc = trackStatusPeriods(
+        [
+          safetyCar(500, 'VSC DEPLOYED'),
+          safetyCar(800, 'SAFETY CAR IN THIS LAP'),
+          safetyCar(1500, 'VSC ENDING')
+        ],
+        window
+      );
+      const nothingOpen = trackStatusPeriods(
+        [
+          safetyCar(800, 'SAFETY CAR IN THIS LAP'),
+          safetyCar(2000, 'SAFETY CAR DEPLOYED'),
+          trackFlag(2500, 'GREEN')
+        ],
+        window
+      );
+
+      expect(vsc.periods).toEqual([{ from: 1000, to: 1500, kind: 'vsc' }]);
+      expect(nothingOpen.periods).toEqual([{ from: 2000, to: 2500, kind: 'sc' }]);
+    });
+
+    it('clears the call in once the start is a Safety Car start after all', () => {
+      const { periods } = trackStatusPeriods(
+        [
+          safetyCar(300, 'SAFETY CAR DEPLOYED'),
+          safetyCar(500, 'SAFETY CAR IN THIS LAP'),
+          other(700, 'RACE WILL START BEHIND THE SAFETY CAR'),
+          other(4000, 'ROLLING START')
+        ],
+        window
+      );
+
+      expect(periods).toEqual([{ from: 1000, to: 4000, kind: 'sc' }]);
+    });
+  });
+
   it('closes a period still open at the chequered flag, or at the end without one', () => {
     const withFlag = trackStatusPeriods(
       [safetyCar(8000, 'SAFETY CAR DEPLOYED'), trackFlag(9000, 'CHEQUERED')],
