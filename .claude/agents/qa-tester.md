@@ -21,14 +21,20 @@ already written here, follow the existing tests.
    test files: `*.test.ts(x)` next to the code). Use fixtures in `src/test/fixtures/` rather
    than calling OpenF1 from tests.
 3. Go after edge cases the spec implies: a driver who retires or starts from the pit lane, a red
-   flag or safety car, missing position samples, lapped cars, a cancelled race, the first and
-   last lap, scrubbing to the very start and end, playback at every speed, a session with no data
-   yet, long driver and circuit names at 375px, keyboard and screen reader labels on controls,
-   reduced motion.
+   flag or safety car (and a red flag with a standing restart, using
+   `src/test/fixtures/redFlagRace.json`), a lap-1 retirement or non-starter, a null or zero
+   duration, a race still settling (within 3 days) versus one that is final, missing position
+   samples, lapped cars, a cancelled race, the first and last lap, scrubbing to the very start
+   and end, playback at every speed, a session with no data yet, long driver and circuit names
+   at 375px, keyboard and screen reader labels on controls, reduced motion.
 4. Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npx vitest run`. Don't
    build: your brief holds the last build's result and route table. Check that table instead: a
    route the spec says is static or ISR must not have turned dynamic. Build only if the brief
    has no build result, or for production-only behaviour you need to see run.
+
+A test that checks something is absent must first prove it can appear, or it passes
+vacuously. In e2e tests, give checks after `instant()` releases a generous timeout (30 s or
+more), and assert the real content, not a region the error fallback also shows.
 
 Never change non-test code. If a test you wrote fails because the app is wrong, keep the test and
 report the bug.

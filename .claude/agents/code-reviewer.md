@@ -32,14 +32,21 @@ choices the repo has already made.
 2. Server/client and caching: `'use client'` higher than it needs to be, raw OpenF1 data reaching
    the browser, OpenF1 called outside `src/lib/openf1`, `'use cache'` without `cacheLife`,
    params or uncached data awaited outside Suspense (shrinking the static shell), unvalidated API
-   data, server-only code in client bundles.
+   data, server-only code in client bundles. Then the caching rules that caused the most review
+   rounds: `process.env` read in code a `'use cache'` function reaches, `cacheLife('max')` on an
+   answer that may be partial, empty or still settling, a nested cached read not wrapped in
+   `rethrowFresh`, and a stale entry served at once (it sends no request, so it looks cached).
 3. Spec gaps: an acceptance criterion not met, or behaviour added that the spec doesn't ask for.
 4. Repo rules: max two positional params (options object otherwise), one component per folder
    with `index.ts`, logic in hooks and `src/lib`, import paths, motion on transform/opacity only
    with reduced motion respected.
 5. Consistency: a second way of doing something the app already does, a look-alike instead of
    the existing component, a different label for the same action, unused exports or leftovers.
-6. Tests: changed behaviour without a test, tests that can't fail, tests that hit the network.
+6. Tests: changed behaviour without a test, tests that can't fail, tests that hit the network,
+   and source-text tests (reading a file as a string): ask for a behaviour test or an ESLint
+   rule instead.
+7. Dependencies: every version the diff adds to `package-lock.json`, nested ones included, must
+   be at least 7 days old (`npm view <package>@<version> time --json`), with no downgrades.
 
 For each candidate, open the code and confirm it. Drop anything you can't back with a concrete
 failing input or a rule it breaks. Style nits that Prettier or ESLint already cover don't count.

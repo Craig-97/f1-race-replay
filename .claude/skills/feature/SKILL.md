@@ -21,6 +21,9 @@ Keep the user posted with one short line as each step starts and ends.
 1. Choose a kebab-case slug and branch type (`feature/`, `fix/`, `chore/`). Check
    `git status` is clean. If not, stop and ask what to do with the changes.
 2. `git switch master && git pull --ff-only`, then `git switch -c <type>/<slug>`.
+3. Run `npm outdated`. Take any patch update at least 7 days old (check every new version in
+   `package-lock.json`, nested ones included) in the change, as its own `chore:` commit. Bump
+   paired packages together (`next` with `eslint-config-next` and `@next/playwright`).
 
 ## 1. Plan and spec → checkpoint
 
@@ -128,7 +131,10 @@ Only after the user says yes:
    Link images by commit SHA, not by branch name, so they still work after the branch is
    deleted. End the body with the attribution line from the system prompt.
 
-4. Never merge the PR. Give the user the link, and mention that Vercel posts a preview URL on the
+4. Send a fresh **code-reviewer** (not the one from section 3) the PR's diff against current
+   master. In the audit, this second look found a should-fix in 9 of 23 PRs that had passed
+   the first review. Fix what it finds, push, and post its findings as a PR comment.
+5. Never merge the PR. Give the user the link, and mention that Vercel posts a preview URL on the
    PR once the project is connected, and that `/steward` can watch it for CI and review comments.
 
 ## 7. Wrap up
