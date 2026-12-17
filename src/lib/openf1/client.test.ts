@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { createOpenF1Fetch, OpenF1Error } from './client';
+import { createOpenF1Fetch } from './client';
+import { OpenF1Error } from './error';
 import intervals from './fixtures/intervals.json';
 import laps from './fixtures/laps.json';
 import location from './fixtures/location.json';

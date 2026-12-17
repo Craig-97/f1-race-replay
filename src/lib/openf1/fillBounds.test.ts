@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { createOpenF1Fetch, OpenF1Error } from './client';
+import { createOpenF1Fetch } from './client';
+import { OpenF1Error } from './error';
 import position from './fixtures/position.json';
 import { measureOpenF1Usage } from './usage';
 
@@ -168,9 +169,8 @@ describe('a fill’s request bounds', () => {
       }).catch(() => undefined);
 
       expect(signal?.aborted).toBe(true);
-      const error = await slow!.catch(e => e);
-      expect(error).toBeInstanceOf(OpenF1Error);
-      expect(error.message).toMatch(/cancelled/);
+      await expect(slow).rejects.toThrow(OpenF1Error);
+      await expect(slow).rejects.toThrow(/cancelled/);
       // The line is written as the fill ends, before the aborted request settles
       expect(usageLines(log)).toEqual([expect.objectContaining({ outcome: 'error', requests: 1 })]);
     });

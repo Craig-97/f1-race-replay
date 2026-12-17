@@ -1,5 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
+import { OpenF1Error } from './error';
 import { buildQuery, QueryParams } from './query';
 import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, MAX_BAD_ROW_SHARE } from './schemas';
 import { createThrottle } from './throttle';
@@ -12,16 +13,6 @@ const MAX_RETRY_WAIT_MS = 60_000;
 const TIMEOUT_MS = 60_000;
 // OpenF1 answers 404 with this body when a filter matches no rows
 const NO_RESULTS = 'No results found.';
-
-export class OpenF1Error extends Error {
-  readonly status?: number;
-
-  constructor(message: string, options: { status?: number; cause?: unknown } = {}) {
-    super(message, { cause: options.cause });
-    this.name = 'OpenF1Error';
-    this.status = options.status;
-  }
-}
 
 interface RawResponse {
   status: number;
