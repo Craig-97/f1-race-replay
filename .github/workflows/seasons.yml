@@ -1,0 +1,57 @@
+# Commits a season to src/data/seasons.json once it is over (`npm run data:seasons`), so the app
+# stops asking OpenF1 for it. Runs daily through December and January, when the last race's result
+# becomes final, and on demand. When the file changes it opens (or updates) a pull request; there
+# is nothing to do otherwise. Needs "Allow GitHub Actions to create and approve pull requests" in
+# the repository's Actions settings.
+name: Commit finished seasons
+
+on:
+  schedule:
+    - cron: '0 6 * 12,1 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: seasons-data
+  cancel-in-progress: false
+
+jobs:
+  seasons:
+    runs-on: ubuntu-latest
+    env:
+      BRANCH: chore/seasons-data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run data:seasons
+
+      - name: Open a pull request when the file changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/seasons.json; then
+            echo "src/data/seasons.json is unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -m 'chore: Update the committed seasons' -- src/data/seasons.json
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr view "$BRANCH" --json state --jq .state 2>/dev/null)" = OPEN ]; then
+            echo "Updated the open pull request"
+          else
+            gh pr create --base master --head "$BRANCH" \
+              --title 'chore: Update the committed seasons' \
+              --body 'A season is over: `npm run data:seasons` found every race in it cancelled or finished with a final result, and committed it to `src/data/seasons.json`. The app now reads it from the file instead of OpenF1. Run `npx vitest run src/lib/data/finishedSeasons.test.ts` before merging.'
+          fi

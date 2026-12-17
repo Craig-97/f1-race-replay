@@ -9,12 +9,12 @@ vi.mock('server-only', () => ({}));
 const entries = Object.entries(seasons as unknown as Record<string, Race[]>);
 
 describe('src/data/seasons.json', () => {
-  it('holds only years from the first season to before the current one', () => {
+  it('holds only years from the first season to the current one', () => {
     const years = entries.map(([year]) => Number(year));
     expect(years.length).toBeGreaterThan(0);
     for (const year of years) {
       expect(year).toBeGreaterThanOrEqual(FIRST_SEASON);
-      expect(year).toBeLessThan(new Date().getUTCFullYear());
+      expect(year).toBeLessThanOrEqual(new Date().getUTCFullYear());
     }
   });
 
@@ -49,7 +49,7 @@ describe('src/data/seasons.json', () => {
 describe('getFinishedSeason', () => {
   it('returns a committed season, and undefined for any other year', () => {
     expect(getFinishedSeason(FIRST_SEASON)?.[0]).toMatchObject({ year: FIRST_SEASON, round: 1 });
-    expect(getFinishedSeason(new Date().getUTCFullYear())).toBeUndefined();
+    expect(getFinishedSeason(new Date().getUTCFullYear() + 1)).toBeUndefined();
     expect(getFinishedSeason(1999)).toBeUndefined();
   });
 });

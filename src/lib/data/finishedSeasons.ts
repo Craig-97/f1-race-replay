@@ -6,8 +6,8 @@ import seasons from '~/data/seasons.json';
 const committed = seasons as unknown as Partial<Record<string, Race[]>>;
 
 /*
- * A finished season's races from src/data/seasons.json, or undefined for a year not in it (the
- * current season, or one `npm run data:seasons` hasn't written yet). The script writes only
+ * A finished season's races from src/data/seasons.json, or undefined for a year not in it (a
+ * season still running, or one `npm run data:seasons` hasn't written yet). The script writes only
  * seasons where no race can change any more (`seasonIsFinal`), so they need no OpenF1 request and
  * no cache.
  */
