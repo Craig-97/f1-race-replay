@@ -55,6 +55,30 @@ describe('a fill’s request bounds', () => {
       ]);
     });
 
+    it('spends none on a 429, which only says when to come back', async () => {
+      const fetchMock = vi.fn<typeof fetch>();
+      for (let i = 0; i < 4; i++) {
+        fetchMock.mockResolvedValueOnce(
+          json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '1' } })
+        );
+      }
+      fetchMock.mockResolvedValueOnce(unavailable()).mockResolvedValue(json(position));
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
+
+      const rows = await fill(
+        async () => {
+          // Four 429s (the most one request tries): none of the budget
+          await openf1Fetch('position', { session_key: 1 }).catch(() => undefined);
+          // A 503 spends the one retry there is
+          return openf1Fetch('position', { session_key: 2 });
+        },
+        { retryBudget: 1 }
+      );
+
+      expect(rows).toHaveLength(3);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    });
+
     it('still retries one request at most 3 times', async () => {
       const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
       const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });

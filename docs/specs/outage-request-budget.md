@@ -31,9 +31,10 @@ No visible change. Server behaviour:
 
 1. Every fill already runs inside `measureOpenF1Usage` (timeline, season, results, standings,
    fastest laps). Its scope now also holds an `AbortController` and a retry budget.
-2. The client reads the current fill. A retryable answer (429, 422, 5xx, network failure) is
-   retried only while the request has retries left (3, as now) **and** the fill has some left
-   (8 per fill). Without budget it returns the last answer or throws, as a last try does now.
+2. The client reads the current fill. A failure (422, 5xx, network failure) is retried only
+   while the request has retries left (3, as now) **and** the fill has some left (8 per fill).
+   Without budget it returns the last answer or throws, as a last try does now. A 429 uses only
+   the request's own 3: OpenF1 is up and says when to come back.
 3. When the fill ends (resolved or thrown) or reaches its deadline (150 s), the controller aborts:
    requests still queued in the throttle are dropped without being sent, an in-flight download
    is aborted, a retry wait ends at once, and each of them rejects with an `OpenF1Error`.
@@ -65,7 +66,8 @@ dropped at the end was never sent, and one in flight when the fill ends settles 
 - **AC1** A total location outage (every location request 503, 22 drivers) sends at most 20
   requests in one fill (128 before), and none after the fill has failed.
 - **AC2** The same with every request answering 422 (singles included): at most 20 (128 before).
-- **AC3** A fill spends at most 8 retries in all; each request still retries at most 3 times.
+- **AC3** A fill spends at most 8 retries of failures in all; each request still retries at most
+  3 times; a 429's retries come from the request's 3 only. A 429 location outage sends at most 20.
 - **AC4** When a fill ends, its queued requests are never sent and its in-flight ones are
   aborted; another fill's requests on the same throttle are unaffected.
 - **AC5** A fill reaching its 150 s deadline fails with an `OpenF1Error`, cancelling its requests.
@@ -104,4 +106,8 @@ Settled 2026-12-17 under the standing rule to settle open questions without stop
 4. **Browser retries:** failures are never cached, so each retry starts a whole new build. A
    bounded build failing fast makes a quick retry cheap, but an outage rarely clears within
    seconds. 2 retries at 30 s and 90 s keep the ~2 minute window with one build fewer.
-5. **SV-07:** out of scope; the change doesn't make a shared limiter any easier.
+5. **429s and the budget:** a 429 spends no fill retries. The first build of this branch ran
+   beside another session's build: one timeline spent 7 of its 8 retries on 429s and failed on a
+   request's own limit. A healthy but busy OpenF1 mustn't fail builds the budget is meant for
+   outages; the request's 3, the deadline and cancelling at the end still bound 429s.
+6. **SV-07:** out of scope; the change doesn't make a shared limiter any easier.

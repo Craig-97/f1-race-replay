@@ -191,13 +191,15 @@ export const createOpenF1Fetch = ({
 
   /*
    * Sends `url`, retrying 429, 422, 5xx and network failures up to 3 times. Inside a fill (see
-   * `measureOpenF1Usage`) each retry also spends one of the fill's, and the request is cancelled
-   * (queued, in flight or waiting to retry) when the fill ends.
+   * `measureOpenF1Usage`) each retry of a failure also spends one of the fill's, and the request is
+   * cancelled (queued, in flight or waiting to retry) when the fill ends. A 429 spends none:
+   * OpenF1 is up and says when to come back, which happens whenever other builds share the limit.
    */
   const fetchWithRetry = async (url: string, endpoint: Endpoint) => {
     const fill = currentOpenF1Fill();
     const signal = fill?.signal;
-    const mayRetry = (attempt: number) => attempt < MAX_RETRIES && (fill ? fill.takeRetry() : true);
+    const mayRetry = (attempt: number, status?: number) =>
+      attempt < MAX_RETRIES && (!fill || status === 429 || fill.takeRetry());
 
     for (let attempt = 0; ; attempt++) {
       if (signal?.aborted) throw cancelled(url, signal);
@@ -221,7 +223,7 @@ export const createOpenF1Fetch = ({
         retryAfter: response.retryAfter,
         bytes: response.body.length
       });
-      if (!isRetryable(response.status) || !mayRetry(attempt)) return response;
+      if (!isRetryable(response.status) || !mayRetry(attempt, response.status)) return response;
       await untilAborted(sleep(retryDelay(response.retryAfter, attempt)), signal).catch(
         () => undefined
       );
