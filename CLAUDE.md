@@ -96,7 +96,13 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 ## Checks
 
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npx vitest run`, and
-  `npm run build` before a PR (it validates Cache Components and prerendering).
+  `npm run build` before a PR (it validates Cache Components and prerendering). CI
+  (`.github/workflows/checks.yml`) runs the first four on every PR and push to master; Vercel
+  runs the build.
+- `npm run test:coverage` prints a coverage summary (full report in `coverage/`).
+- Vitest runs `.test.ts` files in Node and `.test.tsx` in jsdom. A `.test.ts` that needs a DOM
+  goes in `src/hooks` or gets added to `DOM_TESTS` in `vitest.config.mts`. Tests never reach the
+  network: the shared setup rejects any `fetch` a test doesn't stub.
 - `npm run dev` serves on port 3000. `npm run shots -- <shots.json>` takes screenshots of it (see
   `scripts/qa/shots.mts`).
 

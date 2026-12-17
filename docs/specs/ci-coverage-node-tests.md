@@ -74,7 +74,7 @@ None: no app code changes.
 - **AC4** A test that calls the real `fetch` fails with a message naming the URL; no test reaches
   OpenF1.
 - **AC5** The workflow runs on pull requests and pushes to master, uses Node from `.nvmrc`, `npm
-  ci` with the npm cache, runs the four checks and not `next build`, and every action is pinned
+ci` with the npm cache, runs the four checks and not `next build`, and every action is pinned
   to a release at least 7 days old.
 - **AC6** The workflow passes on this PR.
 - **AC7** CLAUDE.md's Checks section names the CI workflow and `npm run test:coverage`.
