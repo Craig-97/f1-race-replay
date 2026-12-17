@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { cacheLife, cacheTag } from 'next/cache';
 import { render, screen } from '@testing-library/react';
 import SeasonNotFound from './not-found';
 
 const params = vi.hoisted((): { year?: string; slug?: string } => ({}));
 vi.mock('next/navigation', () => ({ useParams: () => params }));
+vi.mock('next/cache', async importActual => ({
+  ...(await importActual<object>()),
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn()
+}));
 
 const given = (next: typeof params) => {
   delete params.year;
@@ -49,9 +53,15 @@ describe('SeasonNotFound', () => {
   // Next renders it into every page under /races/[year]: loading data here would cost each of
   // them OpenF1 requests and cap their lifetime
   it('loads no data', () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    given({ year: '2024', slug: 'not-a-race' });
+
     expect(SeasonNotFound.constructor.name).toBe('Function');
-    const source = readFileSync(path.join(import.meta.dirname, 'not-found.tsx'), 'utf8');
-    expect(source).not.toMatch(/~\/lib\/data/);
-    expect(source).not.toMatch(/\basync\b|\bawait\b|'use cache'/);
+    render(<SeasonNotFound />);
+    expect(screen.getByRole('link', { name: 'All 2024 races' })).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(cacheLife).not.toHaveBeenCalled();
+    expect(cacheTag).not.toHaveBeenCalled();
+    fetch.mockRestore();
   });
 });
