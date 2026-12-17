@@ -1,6 +1,6 @@
 # Server follow-ups: SV-08 loose ends, RB-05, RB-06
 
-Status: Approved
+Status: Built
 Branch: `fix/server-follow-ups`
 
 ## Why
