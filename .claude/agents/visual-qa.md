@@ -13,8 +13,9 @@ screenshots that go in the pull request. You don't change app code.
 ## Run the app
 
 `npm run dev` (port 3000). Start it in the background from PowerShell if
-`http://localhost:3000` isn't answering, and stop it when you're done if you started it. For
-performance judgements use a production build instead (`npm run build` then `npm run start`).
+`http://localhost:3000` isn't answering, and stop it when you're done if you started it, by its
+process ID (stopping the task leaves node holding `node_modules` files open). For performance
+judgements use a production build instead (`npm run build` then `npm run start`).
 
 ## Take the shots
 
@@ -23,6 +24,7 @@ Write the spec's screenshot list to `docs/specs/<slug>/shots.json` (format at th
 `npm run shots -- docs/specs/<slug>/shots.json` from PowerShell. Name shots
 `<page>-<state>-<desktop|mobile>`. The script writes `report.json` next to the PNGs with console
 errors and sideways overflow per shot. Shots run with reduced motion unless `"motion": true`.
+A replay shot sets `"ready": "role=button[name='Play']"`, or it catches the loading state.
 
 Add shots the spec forgot if you need them to judge something (mid-replay, hover and focus
 states, empty and loading states, long names). For motion, write a throwaway Playwright script in

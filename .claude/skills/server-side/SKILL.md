@@ -29,6 +29,12 @@ is built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
 - Processing (downsampling positions, building the replay timeline, normalising track
   coordinates) is pure functions under `src/lib/<area>/`, unit-tested on small fixtures in
   `src/test/fixtures/`. Trim fixtures to what the test needs; never commit a full capture.
+- Test edge cases against real OpenF1 data too, not only synthetic fixtures: the real Safety Car
+  wording and lap-1 starts after a red flag only showed up there.
+  `src/test/fixtures/redFlagRace.json` (São Paulo 2023, through `stubRecordedRace`) is a recorded
+  race. Other red-flagged races:
+  Australia, Netherlands and Mexico 2023; Japan, Monaco and Brazil 2024; Belgium 2025 (pre-start).
+- A build that fails on OpenF1 429s is rate limiting, not your change: wait a minute and retry.
 - A change to the replay timeline's shape bumps its version, so cached replays rebuild.
 - Shape data for what the component shows, typed in one place, so the client side gets clean
   props.

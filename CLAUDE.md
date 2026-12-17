@@ -67,6 +67,14 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
+- Never read `process.env` in code a `'use cache'` function reaches: Next hashes the values into
+  the cache key, so entries filled at build time miss at runtime.
+- `cacheLife('max')` only for data that is final and complete. A partial, empty or still-settling
+  answer gets a short lifetime, or `max` keeps the bad answer for good.
+- A cached function that reads another cached function wraps that read in `rethrowFresh`
+  (`src/lib/data`), so an error during the build isn't stored in the outer entry.
+- Shared OpenF1 getters use `'use cache: remote'`. Their entries survive deploys only because
+  `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is set in Vercel: don't remove or rotate it without reason.
 
 ## Motion
 
@@ -104,6 +112,13 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   `npm run build` before a PR (it validates Cache Components and prerendering). CI
   (`.github/workflows/checks.yml`) runs the first four on every PR and push to master; Vercel
   runs the build.
+- `npm run build` runs `postbuild`, which checks every route's cache lifetime
+  (`scripts/checks/lifetimes.mts`) and fails the deploy on a wrong one. Set
+  `SKIP_LIFETIME_CHECK=1` only for a known false alarm.
+- Format with `npm run format`, never `prettier --write` on a folder: it rewrites the JSON
+  fixtures.
+- On Windows, stop a `next start` or `next dev` you started by its process ID. Stopping the task
+  leaves node holding files in `node_modules` open, and `npm ci` then breaks it.
 - `npm run test:coverage` prints a coverage summary (full report in `coverage/`).
 - `package.json`'s `overrides` holds `@vitest/coverage-v8`'s dependencies back for the 7-day
   rule. It's temporary: delete it at the next vitest / coverage-v8 bump (bump the two together,
