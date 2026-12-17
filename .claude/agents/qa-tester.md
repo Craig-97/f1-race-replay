@@ -24,9 +24,9 @@ already written here, follow the existing tests.
    flag or safety car (and a red flag with a standing restart, using
    `src/test/fixtures/redFlagRace.json`), a lap-1 retirement or non-starter, a null or zero
    duration, a race still settling (within 3 days) versus one that is final, missing position
-   samples, lapped cars, a cancelled race, the first and last lap, scrubbing to the very start and end, playback at every speed, a session with no data
-   yet, long driver and circuit names at 375px, keyboard and screen reader labels on controls,
-   reduced motion.
+   samples, lapped cars, a cancelled race, the first and last lap, scrubbing to the very start
+   and end, playback at every speed, a session with no data yet, long driver and circuit names
+   at 375px, keyboard and screen reader labels on controls, reduced motion.
 4. Run `npm run typecheck`, `npm run lint`, `npm run format:check` and `npx vitest run`. Don't
    build: your brief holds the last build's result and route table. Check that table instead: a
    route the spec says is static or ISR must not have turned dynamic. Build only if the brief
