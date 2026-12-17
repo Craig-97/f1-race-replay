@@ -1,0 +1,127 @@
+/*
+ * What the build's route table must say about how long routes are kept (TS-01), checked against
+ * `.next/prerender-manifest.json` by `lifetimes.mts` after every `npm run build`. Pure, so the
+ * rules are unit-tested in CI, which doesn't build.
+ */
+import { cachedResultMayChange, resultMayChange } from '../../src/lib/season/status';
+
+/* The `max` profile's revalidate: what a finished race's routes keep */
+export const THIRTY_DAYS_S = 30 * 24 * 60 * 60;
+const HOUR_S = 60 * 60;
+
+/* The part of Next's prerender manifest the check reads */
+export interface PrerenderManifest {
+  routes: Record<string, { initialRevalidateSeconds: number | false; srcRoute: string | null }>;
+}
+
+/*
+ * When the latest race ended (epoch ms): `date_end` from the committed seasons, or an estimate
+ * from its built timeline (the last finisher plus 10 s), which comes before `date_end`
+ */
+export type RaceEnd = { at: number; estimate: boolean } | null;
+
+interface Options {
+  manifest: PrerenderManifest;
+  /* The latest race's end, from `findRaceEnd` in lifetimes.mts */
+  end: (path: string) => RaceEnd;
+  /* Epoch ms */
+  now: number;
+}
+
+// `date_end` is usually within an hour or two of the flag: an estimate only counts as final (or
+// still settling) this far clear of the boundary
+const ESTIMATE_MARGIN_MS = 6 * 60 * 60 * 1000;
+
+type Phase = 'final' | 'settling' | 'either';
+
+/*
+ * final: past `cachedResultMayChange` (4 days), when every route of the race is kept 30 days.
+ * settling: inside `resultMayChange` (3 days), when every one is hourly. In between, the timeline
+ * has gone long but the race lookup hasn't yet, so either is right.
+ */
+const phaseOf = (end: RaceEnd, now: number): Phase => {
+  if (!end) return 'either';
+  const margin = end.estimate ? ESTIMATE_MARGIN_MS : 0;
+  const endsAt = new Date(end.at).toISOString();
+  if (!cachedResultMayChange(endsAt, now - margin)) return 'final';
+  if (resultMayChange(endsAt, now + margin)) return 'settling';
+  return 'either';
+};
+
+const describe = (seconds: number | false | undefined) => {
+  if (seconds === undefined) return 'not prerendered';
+  if (seconds === false) return 'static';
+  return `${seconds} s`;
+};
+
+const fits = (seconds: number | false | undefined, phase: Phase) => {
+  if (typeof seconds !== 'number') return false;
+  const long = seconds === THIRTY_DAYS_S;
+  const short = seconds > 0 && seconds <= HOUR_S;
+  if (phase === 'final') return long;
+  if (phase === 'settling') return short;
+  return long || short;
+};
+
+const EXPECTED: Record<Phase, string> = {
+  final: `${THIRTY_DAYS_S} s (30 days, the race is final)`,
+  settling: `at most ${HOUR_S} s (the race is settling)`,
+  either: `${THIRTY_DAYS_S} s or at most ${HOUR_S} s`
+};
+
+/*
+ * The problems with the build's lifetimes: `errors` fail the build, `warnings` are printed.
+ * - The 404 page is static: it loads no data (SV-03).
+ * - The latest race (the race page prerendered by `generateStaticParams`): its page and replay
+ *   page are 30 days once it's final and hourly while it settles (SV-02, DC-01). So are its tabs
+ *   and its replay route, but those only warn: OpenF1 data still missing (no standings, no timed
+ *   laps, a weather request failing) keeps them hourly by design.
+ */
+export const checkLifetimes = ({ manifest, end, now }: Options) => {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const notes: string[] = [];
+  const { routes } = manifest;
+  const lifetime = (path: string) => routes[path]?.initialRevalidateSeconds;
+
+  const notFound = lifetime('/_not-found');
+  if (notFound === false) notes.push('/_not-found: static');
+  else errors.push(`/_not-found should be static, not ${describe(notFound)}`);
+
+  const races = Object.keys(routes).filter(
+    path => routes[path].srcRoute === '/races/[year]/[slug]'
+  );
+  if (races.length === 0) errors.push('No race page was prerendered: the latest race is missing');
+
+  const replays = Object.keys(routes).filter(
+    path => routes[path].srcRoute === '/api/replays/[sessionKey]'
+  );
+  const builtReplays = replays.filter(path => path !== '/api/replays/0');
+  if (replays.length > 0 && builtReplays.length === 0) {
+    warnings.push("The latest race's replay wasn't built: /api/replays/0 is listed instead");
+  }
+
+  for (const race of races) {
+    const raceEnd = end(race);
+    const phase = phaseOf(raceEnd, now);
+    if (!raceEnd) warnings.push(`${race}: its end time is unknown, so either lifetime passes`);
+    const checks = [
+      { path: race, strict: true },
+      { path: `${race}/replay`, strict: true },
+      { path: `${race}/fastest-laps`, strict: phase === 'settling' },
+      { path: `${race}/championship`, strict: phase === 'settling' },
+      ...builtReplays.map(path => ({ path, strict: phase === 'settling' }))
+    ];
+    for (const { path, strict } of checks) {
+      const seconds = lifetime(path);
+      if (fits(seconds, phase)) {
+        notes.push(`${path}: ${describe(seconds)}`);
+        continue;
+      }
+      const problem = `${path} is ${describe(seconds)}, expected ${EXPECTED[phase]}`;
+      if (strict) errors.push(problem);
+      else warnings.push(`${problem} (OpenF1 data may still be missing)`);
+    }
+  }
+  return { errors, warnings, notes };
+};
