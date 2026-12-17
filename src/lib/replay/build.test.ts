@@ -369,6 +369,13 @@ describe('buildReplayTimeline', () => {
       expect(race.lapTimes[1]).toEqual([]);
     });
 
+    // DC-04: 2023 São Paulo, a car out on lap 1 before the red flag, listed from the restart
+    it('starts lap 1 at lights out when OpenF1 lists it from a red-flag restart', () => {
+      const race = raceOf([{ ...sixLaps[0], startTime: at(1667), duration: null }]);
+
+      expect(race.laps[1]).toEqual([0].map(tenths));
+    });
+
     it('stops at the race’s last lap, though OpenF1 lists the slow lap after the flag', () => {
       const slowLap: Lap = {
         ...sixLaps[5],

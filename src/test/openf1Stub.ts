@@ -33,6 +33,50 @@ const raceByMeeting = (meetingKey: number): Race | undefined => {
 const rowsFor = (race: Race) =>
   openF1RaceRows({ race, previous: committedRace(race.year, race.slug!).previous });
 
+/* A race as OpenF1 sent it, trimmed (`scripts/data/redFlagFixture.mts`) */
+export interface RecordedRace {
+  sessionKey: number;
+  /* ISO */
+  lightsOut: string;
+  rows: Partial<Record<string, Row[]>>;
+  /* By car: `[ms after lights out, x, y]` */
+  location: Record<string, number[][]>;
+}
+
+type Row = Record<string, unknown>;
+
+/*
+ * A `fetch` that answers OpenF1 for one recorded race: its rows by session, filtered by driver
+ * number when asked (location too, rebuilt as OpenF1's rows). Anything else is "No results
+ * found." `urls` lists every request sent, as `endpoint?query`.
+ */
+export const stubRecordedRace = (race: RecordedRace) => {
+  const urls: string[] = [];
+  const lightsOut = Date.parse(race.lightsOut);
+  const location = Object.entries(race.location).flatMap(([driver, samples]) =>
+    samples.map(([time, x, y]) => ({
+      date: new Date(lightsOut + time).toISOString(),
+      driver_number: Number(driver),
+      x,
+      y
+    }))
+  );
+  const fetch = async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const { pathname, search, searchParams } = new URL(url);
+    if (!pathname.startsWith('/v1/')) throw new Error(`Not OpenF1: ${url}`);
+    const endpoint = pathname.slice('/v1/'.length);
+    urls.push(`${endpoint}${search}`);
+    if (Number(searchParams.get('session_key')) !== race.sessionKey) return NO_RESULTS();
+    const rows = endpoint === 'location' ? location : race.rows[endpoint];
+    if (!rows) return NO_RESULTS();
+    const drivers = searchParams.getAll('driver_number').map(Number);
+    if (drivers.length === 0) return Response.json(rows);
+    return Response.json(rows.filter(row => drivers.includes(row.driver_number as number)));
+  };
+  return { fetch, urls };
+};
+
 /*
  * A `fetch` that answers OpenF1 the way it would for any committed race, with the synthetic
  * replay race's rows (`openf1Race.ts`): by session for race data, by meeting for standings, by

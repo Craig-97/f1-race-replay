@@ -3,8 +3,8 @@ import { decodeTimeline, DecodedTimeline, distanceAt, ReplayTimeline, towerAt } 
 /*
  * What must hold for any race's timeline, real or synthetic, second by second from lights out to
  * the flag. Returns what broke (empty when nothing did), at most a few lines per rule, so a test
- * shows where it went wrong. Run it on a recorded race to check it with real data (DC-04 asks
- * for a red-flagged one).
+ * shows where it went wrong. Runs on the synthetic race (`fixtureRace.test.ts`) and on a recorded
+ * red-flagged one (`redFlagRace.test.ts`).
  */
 
 // Progress is stored to the metre and decoded as floats: allow rounding, nothing more

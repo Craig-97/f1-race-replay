@@ -72,9 +72,11 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
 
 /*
  * Each lap's start (epoch ms), lap 1 first, up to the last lap the car reached that has a start
- * (at most the race's last lap: OpenF1 also lists the slow lap after the flag). A missing start is
- * the previous start plus its time; a lap that can't be worked out either way is spaced evenly
- * between the known starts either side, so one missing lap doesn't hide the later ones.
+ * (at most the race's last lap: OpenF1 also lists the slow lap after the flag). Lap 1 starts at
+ * lights out for every car: after a red flag OpenF1 moves the lap-1 start of a car that never
+ * finished lap 1 to the restart (2023 São Paulo: 28 minutes in). A missing start is the previous
+ * start plus its time; a lap that can't be worked out either way is spaced evenly between the
+ * known starts either side, so one missing lap doesn't hide the later ones.
  */
 const lapStarts = (
   laps: Lap[],
@@ -89,9 +91,7 @@ const lapStarts = (
       previous?.duration != null && previousStart !== undefined
         ? previousStart + previous.duration * 1000
         : undefined;
-    known.push(
-      byNumber.get(number)?.startTime ?? (number === 1 ? lightsOut : undefined) ?? previousEnd
-    );
+    known.push(number === 1 ? lightsOut : (byNumber.get(number)?.startTime ?? previousEnd));
   }
   // Up to the last lap with a start that the car reached (OpenF1 lists it or a later lap, such as
   // the slow lap after the flag): nothing is invented after a car retires
