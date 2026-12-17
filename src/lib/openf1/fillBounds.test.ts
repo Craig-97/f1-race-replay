@@ -218,6 +218,8 @@ describe('a fill’s request bounds', () => {
 
       // Cancelled straight away, not after its 60 s wait
       await expect(waiting).rejects.toThrow(/cancelled/);
+      // Its retry timer is cleared too, not left running for 60 s
+      expect(vi.getTimerCount()).toBe(0);
       await vi.advanceTimersByTimeAsync(120_000);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
