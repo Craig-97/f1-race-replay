@@ -43,12 +43,14 @@ No visible change.
 - Its end time comes from `src/data/seasons.json` when its season is committed, else from its
   prerendered replay timeline (`.next/server/app/api/replays/<key>.body`: `t0 + duration`, which is
   before `date_end`, so a margin is added).
-- **Final** (4 days + 6 h past the end): the race page, its two tabs, the replay page and
+- **Final** (5 days and an hour past the end: 4 days, plus a day for a stale `hours` entry the
+  build may read, plus an hour for the build's own clock; 6 h more for an estimated end): the race page, its two tabs, the replay page and
   `/api/replays/<key>` must be 30 days (`2592000`). The race page and the replay page fail the
   build; the tabs and the replay API only warn, because OpenF1 data still missing (no standings,
   no timed laps, weather failing) legitimately keeps them hourly.
-- **Settling** (under 3 days): every one of them must be an hour or less.
-- Between: either is accepted (the timeline goes long at 3 days, the race lookup at 4).
+- **Settling** (under 3 days less an hour): every one of them must be an hour or less.
+- Between: either is accepted (the timeline goes long at 3 days, the race lookup at 4). The
+  margins only widen this window, so timing alone can't fail a legitimate deploy.
 - `/_not-found` must be static (`initialRevalidateSeconds: false`).
 - `"postbuild": "tsx scripts/checks/lifetimes.mts"`: npm runs it after every `npm run build`,
   locally and on Vercel (which runs the `build` script), so a regression fails the preview build.

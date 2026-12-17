@@ -28,23 +28,35 @@ interface Options {
   now: number;
 }
 
+const HOUR_MS = 60 * 60 * 1000;
 // `date_end` is usually within an hour or two of the flag: an estimate only counts as final (or
 // still settling) this far clear of the boundary
-const ESTIMATE_MARGIN_MS = 6 * 60 * 60 * 1000;
+const ESTIMATE_MARGIN_MS = 6 * HOUR_MS;
+// The build fills its pages before this check reads the clock, so near a boundary they may have
+// seen the other side of it
+const BUILD_MARGIN_MS = HOUR_MS;
+// A build may read a remote cache entry filled before the race went final and kept for `hours`,
+// which can be served stale for up to a day (the profile's expiry): final pages are only
+// required to be long a day after they may be
+const STALE_ENTRY_MARGIN_MS = 24 * HOUR_MS;
 
 type Phase = 'final' | 'settling' | 'either';
 
 /*
- * final: past `cachedResultMayChange` (4 days), when every route of the race is kept 30 days.
- * settling: inside `resultMayChange` (3 days), when every one is hourly. In between, the timeline
- * has gone long but the race lookup hasn't yet, so either is right.
+ * final: a day past `cachedResultMayChange` (4 days), when every route of the race is kept 30
+ * days. settling: inside `resultMayChange` (3 days), when every one is hourly. In between, the
+ * timeline has gone long but the race lookup may not have yet, or the build may have read a stale
+ * entry, so either is right. The margins only ever widen "either": a legitimate build can't fail
+ * on timing.
  */
 const phaseOf = (end: RaceEnd, now: number): Phase => {
   if (!end) return 'either';
-  const margin = end.estimate ? ESTIMATE_MARGIN_MS : 0;
+  const estimate = end.estimate ? ESTIMATE_MARGIN_MS : 0;
   const endsAt = new Date(end.at).toISOString();
-  if (!cachedResultMayChange(endsAt, now - margin)) return 'final';
-  if (resultMayChange(endsAt, now + margin)) return 'settling';
+  if (!cachedResultMayChange(endsAt, now - STALE_ENTRY_MARGIN_MS - BUILD_MARGIN_MS - estimate)) {
+    return 'final';
+  }
+  if (resultMayChange(endsAt, now + BUILD_MARGIN_MS + estimate)) return 'settling';
   return 'either';
 };
 
@@ -73,7 +85,7 @@ const EXPECTED: Record<Phase, string> = {
  * The problems with the build's lifetimes: `errors` fail the build, `warnings` are printed.
  * - The 404 page is static: it loads no data (SV-03).
  * - The latest race (the race page prerendered by `generateStaticParams`): its page and replay
- *   page are 30 days once it's final and hourly while it settles (SV-02, DC-01). So are its tabs
+ *   page are 30 days once it's final (5 days after it ended) and hourly while it settles (SV-02, DC-01). So are its tabs
  *   and its replay route, but those only warn: OpenF1 data still missing (no standings, no timed
  *   laps, a weather request failing) keeps them hourly by design.
  */

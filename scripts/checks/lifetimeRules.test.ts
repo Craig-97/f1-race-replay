@@ -118,7 +118,7 @@ describe('the build lifetime check', () => {
     expect(errors[0]).toContain('expected at most 3600 s (the race is settling)');
   });
 
-  it('accepts either lifetime between 3 and 4 days, as the timeline goes long first', () => {
+  it('accepts either lifetime between 3 and 5 days, as the timeline goes long first', () => {
     const between = manifestWith({ [RACE]: HOUR, [`${RACE}/replay`]: HOUR });
 
     expect(check(between, { daysAfter: 3.5 }).errors).toEqual([]);
@@ -126,21 +126,28 @@ describe('the build lifetime check', () => {
     expect(check(raceAt(86400), { daysAfter: 3.5 }).errors).toHaveLength(2);
   });
 
-  it('turns final 4 days after the race', () => {
+  // Final at 4 days, but a build may read an hourly entry filled before then for up to a day,
+  // and the check's clock runs after the build's
+  it('requires the race to be long from 5 days and an hour after it', () => {
     const hourly = raceAt(HOUR);
 
-    expect(check(hourly, { daysAfter: 4 - 1 / 24 }).errors).toEqual([]);
-    expect(check(hourly, { daysAfter: 4 }).errors).toHaveLength(2);
+    expect(check(hourly, { daysAfter: 5 + 1 / 24 - 0.001 }).errors).toEqual([]);
+    expect(check(hourly, { daysAfter: 5 + 1 / 24 }).errors).toHaveLength(2);
   });
 
-  it('allows an estimated end 6 hours either way', () => {
+  it('requires it to be hourly only until an hour before 3 days', () => {
+    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 }).errors).toEqual([]);
+    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 - 0.001 }).errors).toHaveLength(5);
+  });
+
+  it('allows an estimated end 6 hours more either way', () => {
     const estimate = { at: ENDS_AT, estimate: true };
 
-    // At 4 days the race may not be final yet if `date_end` came after the estimate
-    expect(check(raceAt(HOUR), { daysAfter: 4, end: estimate }).errors).toEqual([]);
-    expect(check(raceAt(HOUR), { daysAfter: 4.25, end: estimate }).errors).toHaveLength(2);
-    // Nor still settling just before 3 days
-    expect(check(manifestWith(), { daysAfter: 2.9, end: estimate }).errors).toEqual([]);
+    // `date_end` may come after the estimate, so the race may not be final yet
+    expect(check(raceAt(HOUR), { daysAfter: 5.25, end: estimate }).errors).toEqual([]);
+    expect(check(raceAt(HOUR), { daysAfter: 5.3, end: estimate }).errors).toHaveLength(2);
+    // Nor still settling
+    expect(check(manifestWith(), { daysAfter: 2.71, end: estimate }).errors).toEqual([]);
     expect(check(manifestWith(), { daysAfter: 2.7, end: estimate }).errors).toHaveLength(5);
   });
 
