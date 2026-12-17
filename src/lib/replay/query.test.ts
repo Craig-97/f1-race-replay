@@ -62,34 +62,30 @@ describe('replayTimelineQuery', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([429, 500, 503, 504])(
-    'retries a %i 3 times over about 2 minutes, then fails',
-    async status => {
-      fetchMock.mockResolvedValue(new Response(null, { status }));
+  it.each([429, 500, 503, 504])('retries a %i twice over 2 minutes, then fails', async status => {
+    fetchMock.mockResolvedValue(new Response(null, { status }));
 
-      const { error } = await settle(client);
+    const { error } = await settle(client);
 
-      expect(kindOf(error)).toBe('building');
-      expect(fetchMock).toHaveBeenCalledTimes(4);
-    }
-  );
+    expect(kindOf(error)).toBe('building');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
 
-  it('waits 20, 40 and 60 s between tries and succeeds on a later one', async () => {
+  it('waits 30 s, then 90 s between tries and succeeds on the last', async () => {
     fetchMock
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
-      .mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockImplementation(async () => json(sampleTimeline));
     const outcome = client.query(replayTimelineQuery(42));
 
-    await vi.advanceTimersByTimeAsync(19_999);
+    await vi.advanceTimersByTimeAsync(29_999);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(40_000);
+    await vi.advanceTimersByTimeAsync(89_999);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
 
     await expect(outcome).resolves.toMatchObject({ sessionKey: 42 });
   });
@@ -103,6 +99,24 @@ describe('replayTimelineQuery', () => {
 
     expect(data?.sessionKey).toBe(42);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries a dropped connection twice, then fails', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const { error } = await settle(client);
+
+    expect(kindOf(error)).toBe('network');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('never retries a 422', async () => {
+    fetchMock.mockImplementation(async () => json({ error: 'nope' }, 422));
+
+    const { error } = await settle(client);
+
+    expect(kindOf(error)).toBe('rejected');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([

@@ -1,5 +1,6 @@
 // @vitest-environment node
-import { createOpenF1Fetch, OpenF1Error } from './client';
+import { createOpenF1Fetch } from './client';
+import { OpenF1Error } from './error';
 import position from './fixtures/position.json';
 import { measureOpenF1Usage } from './usage';
 

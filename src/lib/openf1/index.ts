@@ -1,4 +1,4 @@
-export { OpenF1Error } from './client';
+export { OpenF1Error } from './error';
 export * from './getters';
 export type { Comparison } from './query';
 export { measureOpenF1Usage } from './usage';

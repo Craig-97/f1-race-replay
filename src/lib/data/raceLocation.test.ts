@@ -44,33 +44,40 @@ describe('getRaceLocation', () => {
     });
   });
 
-  /* The first batch fails `times` times; everything else succeeds */
-  const firstBatchFails = (times: number) => {
-    let failures = 0;
+  /* The first batch fails with `error`; everything else succeeds */
+  const firstBatchFails = (error: () => Error) => {
     vi.mocked(getLocation).mockImplementation(async ({ driverNumber }) => {
-      if (Array.isArray(driverNumber) && driverNumber[0] === 1 && failures++ < times) throw busy();
+      if (Array.isArray(driverNumber) && driverNumber[0] === 1) throw error();
       return [driverNumber].flat().map(sample);
     });
   };
 
-  it('tries a failed batch once more before splitting it', async () => {
-    firstBatchFails(1);
-    const samples = await getRaceLocation(options);
-
-    expect(samples).toHaveLength(allDrivers.length);
-    expect(getLocation).toHaveBeenCalledTimes(3);
-  });
-
-  it('splits a batch that fails twice into single-driver requests', async () => {
-    firstBatchFails(2);
+  it('splits a batch refused as too large (422) into single-driver requests', async () => {
+    firstBatchFails(busy);
     const samples = await getRaceLocation(options);
 
     expect(samples.map(s => s.driverNumber).toSorted((a, b) => a - b)).toEqual(allDrivers);
     expect(vi.mocked(getLocation).mock.calls.map(driversIn)).toEqual(
       expect.arrayContaining([[11, 12], 1, 3, 4, 5, 10])
     );
-    // Two tries of the batch, one of the other, five singles
-    expect(getLocation).toHaveBeenCalledTimes(8);
+    // One try of each batch (the client retries on its own), five singles
+    expect(getLocation).toHaveBeenCalledTimes(7);
+  });
+
+  it.each([
+    ['a server error', () => new OpenF1Error('OpenF1 responded 503', { status: 503 })],
+    ['a rate limit', () => new OpenF1Error('OpenF1 responded 429', { status: 429 })],
+    ['a network failure', () => new OpenF1Error('OpenF1 request failed')],
+    ['a cancelled fill', () => new OpenF1Error('OpenF1 request cancelled')],
+    ['bad data', () => new Error('Unexpected OpenF1 location data')]
+  ])('fails without splitting on %s', async (_label, error) => {
+    firstBatchFails(error);
+
+    await expect(getRaceLocation(options)).rejects.toThrow(error().message);
+    expect(vi.mocked(getLocation).mock.calls.map(driversIn)).toEqual([
+      [1, 3, 4, 5, 10],
+      [11, 12]
+    ]);
   });
 
   it('fails when a single driver’s request fails', async () => {
