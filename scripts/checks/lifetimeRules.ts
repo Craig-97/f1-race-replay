@@ -85,9 +85,9 @@ const EXPECTED: Record<Phase, string> = {
  * The problems with the build's lifetimes: `errors` fail the build, `warnings` are printed.
  * - The 404 page is static: it loads no data (SV-03).
  * - The latest race (the race page prerendered by `generateStaticParams`): its page and replay
- *   page are 30 days once it's final (5 days after it ended) and hourly while it settles (SV-02, DC-01). So are its tabs
- *   and its replay route, but those only warn: OpenF1 data still missing (no standings, no timed
- *   laps, a weather request failing) keeps them hourly by design.
+ *   page are 30 days once it's final (5 days after it ended) and hourly while it settles
+ *   (SV-02, DC-01). So are its tabs and its replay route, but those only warn: OpenF1 data still
+ *   missing (no standings, no timed laps, a weather request failing) keeps them hourly by design.
  */
 export const checkLifetimes = ({ manifest, end, now }: Options) => {
   const errors: string[] = [];
@@ -123,7 +123,8 @@ export const checkLifetimes = ({ manifest, end, now }: Options) => {
     races.some(race => !replayPages.includes(`${race}/replay`)) && replayPages.length > 0;
   if (switched) {
     warnings.push(
-      `The latest race changed during the build: race pages ${races.join(', ')}, replay pages ${replayPages.join(', ')}`
+      `The latest race changed during the build: race pages ${races.join(', ')}, ` +
+        `replay pages ${replayPages.join(', ')}`
     );
   }
 

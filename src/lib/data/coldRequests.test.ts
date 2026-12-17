@@ -70,7 +70,7 @@ const fills = () =>
 // The fill of the cached season, which only its own module calls, so it can't be memoized
 const UNWRAPPED_FILLS = new Set(['season']);
 
-/* The requests a cold cache would send: each fill of an unwrapped function once per scope and key */
+/* The requests a cold cache would send: a season's fill once per year */
 const coldRequests = () => {
   const all = fills();
   // Every request was sent inside a measured fill
@@ -195,7 +195,7 @@ describe('the OpenF1 requests of a cold route', () => {
     expect(coldEndpoints()).not.toContain('sessions');
   });
 
-  it("sends 13 for a build's fills: the latest race's data, timeline and standings once each", async () => {
+  it("sends 13 for a build's fills: the latest race's data, timeline and standings", async () => {
     // Every page's `generateStaticParams`
     const [built, latest, years] = await Promise.all([
       getBuiltRace(),
