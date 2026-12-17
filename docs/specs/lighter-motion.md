@@ -21,7 +21,10 @@ In:
   (layout + drag) in its own chunk after hydration, only on the pages that render them.
 - ESLint rejects `motion` from `motion/react` (use `m`) and a direct `domMax` import outside the
   wrapper's features file.
-- Tests render the root provider where they need animation.
+- `next.config.ts`: Turbopack aliases `motion/react` to `framer-motion` (see Decisions), without
+  which nothing in Motion tree-shakes.
+- Tests: `@testing-library/react` resolves to `src/test/render.tsx`, whose `render` wraps every
+  test in the same strict `LazyMotion`.
 
 Out (not this time):
 
@@ -45,6 +48,8 @@ Nothing visible changes. Under the hood:
    context change re-renders the `m` elements below it, which then get their projection nodes, so
    the next reorder or pill slide animates. Elements keep a renderer the whole time, so fades and
    entrances below it never wait for the chunk.
+   The swap lives in `src/hooks/useLayoutFeatures`, whose `features.ts` is the only file that
+   names `domMax`.
 4. Wrapped: `SegmentedControl`, `TimingTower`, `PreviewTower`, `LapTable`, `StandingsPanel`.
 
 ## Motion
@@ -104,7 +109,28 @@ domMax chunk lands; championship switch at 375px; replay at every speed with ove
 
 ## Bundle sizes
 
-Filled in at the end of the build (first-load JS, gzipped).
+First-load JS from `.next/diagnostics/route-bundle-stats.json`, each chunk gzipped (level 9) and
+summed. "Alias only" is master's code with just the `next.config.ts` alias, to show each part's
+share.
+
+| Route                               | Before   | Alias only | After    | Change   |
+| ----------------------------------- | -------- | ---------- | -------- | -------- |
+| `/`                                 | 262.0 KB | 262.1 KB   | 250.7 KB | −11.3 KB |
+| `/races/[year]`                     | 220.2 KB | 220.3 KB   | 208.8 KB | −11.4 KB |
+| `/races/[year]/[slug]`              | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
+| `/races/[year]/[slug]/championship` | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
+| `/races/[year]/[slug]/fastest-laps` | 232.1 KB | 232.2 KB   | 220.7 KB | −11.4 KB |
+| `/races/[year]/[slug]/replay`       | 259.8 KB | 259.8 KB   | 248.5 KB | −11.3 KB |
+| `/_not-found`                       | 157.0 KB | 157.0 KB   | 189.2 KB | +32.2 KB |
+
+- Motion's code on a Motion route went from one 58.8 KB chunk to about 47 KB; `domMax`'s layout
+  and drag code (15.9 KB) is now a separate chunk, fetched after hydration only where
+  `LayoutMotion` renders (landing, championship, replay).
+- The 404 page renders no Motion, so before it carried only `MotionConfig`. The root
+  `LazyMotion` now gives it the `domAnimation` core (32 KB). It is the one rarely visited route,
+  and the same chunk serves every other page from cache afterwards. See Decisions.
+- Saving is smaller than the audit's 20-30 KB guess: `animate`, `inView` and the motion values
+  the hooks use are most of Motion, and every route uses them.
 
 ## Open questions
 
@@ -120,3 +146,19 @@ None left.
 - 2026-12-17: Swap features inside a nested sync `LazyMotion` rather than an async `features`
   function: an async bundle leaves the `m` elements below it without a renderer until it loads,
   which would skip their entrance animations.
+- 2026-12-17: Calendar-first trial: converting only the calendar's components saved nothing (it
+  grew 3 KB). Two reasons, both fixed by the rollout: the `~/components/ui` barrel brought
+  `SegmentedControl`'s `motion` onto the calendar, and `motion/react`'s entry
+  (`import * as fm from 'framer-motion'; const motion = fm.motion`) stops Turbopack tree-shaking
+  any of Motion. `optimizePackageImports: ['motion', 'framer-motion']` changed nothing.
+- 2026-12-17: Alias `motion/react` → `framer-motion` in `turbopack.resolveAlias` rather than
+  importing `framer-motion` in code: imports stay `motion/react` as CLAUDE.md asks (the ESLint ban
+  on `framer-motion` stays), and `motion` pins `framer-motion` to its exact version, so the
+  exports are the same. Alias alone saves nothing (table above); `m` + `LazyMotion` alone saves
+  nothing either.
+- 2026-12-17: Accept the 404 page's +32 KB rather than move `LazyMotion` into each route's tree:
+  a route that missed it would have `m` elements that silently never animate, while the root one
+  with `strict` catches every leftover `motion` element.
+- 2026-12-17: Tests render inside a strict `LazyMotion` (`src/test/render.tsx`, aliased in
+  `vitest.config.mts`) but not the root `MotionConfig`: test files already choose reduced motion by
+  mocking `useReducedMotion`, and the system setting would override them.
