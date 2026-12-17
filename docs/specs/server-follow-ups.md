@@ -29,6 +29,14 @@ In:
 - **RB-06** The cron builds each replay through the data layer (`getReplayTimeline`) instead of
   fetching `/api/replays/<key>` on its own URL.
 
+- **#28 review nits** (added on 2026-12-17 by the coordinating session):
+  - Correct the `raceData.ts` comment ("about a day"), and note the extra retries the shared
+    getters' separate fills allow in an outage. They're bounded, so no budget change.
+  - Fix the `replay.test.ts` "minutes to days" comment.
+  - The replay route and `getReplayTimeline` comments say a 409 unavailable is kept for `weeks`
+    only from 4 days after the race (`hours` between 3 and 4 days).
+  - Rename the `raceData.test.ts` test that only checks the rejection.
+
 Out (not this time):
 
 - SV-07 (a limiter shared across instances), and any change to retry counts or the budget's size.
