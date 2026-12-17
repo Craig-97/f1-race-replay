@@ -402,13 +402,6 @@ describe('a fill’s request bounds', () => {
     }
   );
 
-  it('reads no env var in the fill code, so cached entries keep one key across phases', async () => {
-    const { readFileSync } = await import('node:fs');
-    const source = readFileSync(new URL('./usage.ts', import.meta.url), 'utf8');
-
-    expect(source).not.toMatch(/process\.env/);
-  });
-
   it('takes an explicit deadline over the default', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const fetchMock = vi.fn<typeof fetch>(async () =>

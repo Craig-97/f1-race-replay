@@ -22,6 +22,19 @@ import { getRaceBySessionKey } from './season';
  * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
  * the Runtime Cache's 2 MB item limit.
  */
+/*
+ * How long each lifetime the timeline uses stays fresh (Next's default `cacheLife` profiles'
+ * `revalidate`, in seconds). Past it, the entry is still served, and rebuilt in the background.
+ */
+export const TIMELINE_REVALIDATE_S = {
+  minutes: 60,
+  hours: 60 * 60,
+  weeks: 60 * 60 * 24 * 7,
+  max: 60 * 60 * 24 * 30
+} as const;
+
+type TimelineLife = keyof typeof TIMELINE_REVALIDATE_S;
+
 const buildTimeline = async ({
   sessionKey,
   sessionStart,
@@ -37,16 +50,24 @@ const buildTimeline = async ({
   'use cache: remote';
   cacheTag(`replay-${sessionKey}`);
 
-  const settling = resultMayChange(endsAt, Date.now());
+  const now = Date.now();
+  const settling = resultMayChange(endsAt, now);
   let partial = false;
+  // When the entry goes stale. From the fill's start, so a little before Next counts it stale:
+  // the cron then errs towards waiting
+  const staleAfter = (life: TimelineLife) => now + TIMELINE_REVALIDATE_S[life] * 1000;
   return measureOpenF1Usage(
     async (): Promise<ReplayResult> => {
       try {
         const built = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
         partial = built.missing.length > 0;
-        if (settling || partial) cacheLife('hours');
-        else cacheLife('max');
-        return { ok: true, timeline: built.timeline, partial };
+        const { timeline } = built;
+        if (settling || partial) {
+          cacheLife('hours');
+          return { ok: true, timeline, partial, staleAt: staleAfter('hours') };
+        }
+        cacheLife('max');
+        return { ok: true, timeline, partial, staleAt: staleAfter('max') };
       } catch (error) {
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
@@ -54,9 +75,12 @@ const buildTimeline = async ({
         // (`weeks`), not by every daily cron run. The shared race data it reads refreshes daily
         // but may be served stale while it does (`raceData`), so a gap OpenF1 fills is seen
         // within a week or two
-        if (settling) cacheLife('minutes');
-        else cacheLife('weeks');
-        return { ok: false, reason: 'unavailable' };
+        if (settling) {
+          cacheLife('minutes');
+          return { ok: false, reason: 'unavailable', staleAt: staleAfter('minutes') };
+        }
+        cacheLife('weeks');
+        return { ok: false, reason: 'unavailable', staleAt: staleAfter('weeks') };
       }
     },
     {
@@ -73,16 +97,24 @@ const buildTimeline = async ({
   );
 };
 
+/*
+ * staleAt (epoch ms), on an answer from the timeline's cache entry: when the entry stops being
+ * fresh. A read after that is served at once and rebuilt in the background
+ * (`TIMELINE_REVALIDATE_S`).
+ */
 export type ReplayResult =
   /* partial: built without weather or pit stops because their request failed (kept for hours) */
-  | { ok: true; timeline: ReplayTimeline; partial: boolean }
+  | { ok: true; timeline: ReplayTimeline; partial: boolean; staleAt?: number }
+  /*
+   * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes while the
+   * result may change, weekly once it can't)
+   */
+  | { ok: false; reason: 'unavailable'; staleAt?: number }
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
-   * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes while the
-   * result may change, weekly once it can't).
    * failed: OpenF1 failed or was too slow this time; nothing was cached, so try again.
    */
-  | { ok: false; reason: 'not-found' | 'not-finished' | 'unavailable' | 'failed' };
+  | { ok: false; reason: 'not-found' | 'not-finished' | 'failed' };
 
 /*
  * A race's replay timeline, or why there isn't one. Not cached itself, so the route's lifetime

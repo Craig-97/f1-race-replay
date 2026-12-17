@@ -24,9 +24,9 @@ const COLD_BUILD_ALLOWANCE_MS = 60_000;
 const MAX_FAILURES_IN_A_ROW = 3;
 
 export interface PrebuildSummary {
-  /* Built by this run: it asked OpenF1 */
+  /* Built by this run: it asked OpenF1, or was stale and is rebuilding in the background */
   built: number[];
-  /* Already cached: no OpenF1 request */
+  /* Already cached and fresh: no OpenF1 request */
   cached: number[];
   /* Unknown, not finished, or not replayable (yet) */
   skipped: number[];
@@ -58,7 +58,8 @@ const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms
 /*
  * The replay through the data layer. Requests sent while it ran mean it was built (or found
  * unbuildable, or failed) rather than read from the cache. A visitor's build in this instance at
- * the same moment counts too, which only adds a wait.
+ * the same moment counts too, which only adds a wait. A stale entry sends none before it answers
+ * (it rebuilds in the background): `staleAt` on the result tells those apart.
  */
 const replayCounted = async (sessionKey: number): Promise<ReplayAttempt> => {
   const before = openF1RequestCount();
@@ -101,11 +102,16 @@ export const prebuildReplays = async ({
       return { ...summary, failed: [...(summary.failed ?? []), sessionKey], stopped: 'failure' };
     }
     const { result, requests } = attempt;
+    // A stale entry is served at once and rebuilt in the background, which costs a build's
+    // requests after the answer came back
+    const servedStale =
+      'staleAt' in result && result.staleAt !== undefined && result.staleAt <= started;
     // Anything that asked OpenF1 may have cost a build's worth of requests (finding the data
-    // incomplete does too), so the next race waits for the gap
-    if (requests > 0) lastColdStart = started;
+    // incomplete does too), or is about to, so the next race waits for the gap
+    const cold = requests > 0 || servedStale;
+    if (cold) lastColdStart = started;
 
-    if (result.ok) (requests > 0 ? summary.built : summary.cached).push(sessionKey);
+    if (result.ok) (cold ? summary.built : summary.cached).push(sessionKey);
     else if (result.reason !== 'failed') summary.skipped.push(sessionKey);
     else {
       summary.failed = [...(summary.failed ?? []), sessionKey];

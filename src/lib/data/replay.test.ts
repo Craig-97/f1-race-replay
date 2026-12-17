@@ -47,10 +47,59 @@ afterEach(() => {
 });
 
 describe('getReplayTimeline', () => {
+  // The cron reads it to tell a fresh entry from one served stale and rebuilt in the background
+  it.each([
+    { what: 'a final timeline', endedAgo: days(4), missing: [], life: 'max', stale: days(30) },
+    {
+      what: 'a settling timeline',
+      endedAgo: days(1),
+      missing: [],
+      life: 'hours',
+      stale: 3_600_000
+    },
+    {
+      what: 'a partial timeline',
+      endedAgo: days(4),
+      missing: ['weather'] as OptionalData[],
+      life: 'hours',
+      stale: 3_600_000
+    }
+  ])('says when $what goes stale ($life)', async ({ endedAgo, missing, life, stale }) => {
+    season([race(11428, { endedAgo })]);
+    vi.mocked(assembleTimeline).mockResolvedValue({ timeline, missing });
+
+    expect(await getReplayTimeline(11428)).toMatchObject({ ok: true, staleAt: now + stale });
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith(life);
+  });
+
+  it.each([
+    { what: 'settling', endedAgo: days(1), life: 'minutes', stale: 60_000 },
+    { what: 'final', endedAgo: days(4), life: 'weeks', stale: days(7) }
+  ])('says when an unavailable answer goes stale ($what)', async ({ endedAgo, life, stale }) => {
+    season([race(11428, { endedAgo })]);
+    vi.mocked(assembleTimeline).mockRejectedValueOnce(new NotReplayableError(11428, ['thin']));
+
+    expect(await getReplayTimeline(11428)).toEqual({
+      ok: false,
+      reason: 'unavailable',
+      staleAt: now + stale
+    });
+    expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith(life);
+  });
+
+  it('matches Next’s default cacheLife profiles', async () => {
+    const { defaultConfig } = await import('next/dist/server/config-shared');
+    const { TIMELINE_REVALIDATE_S } = await import('./replay');
+    const profiles = defaultConfig.cacheLife as Record<string, { revalidate?: number }>;
+    for (const [life, seconds] of Object.entries(TIMELINE_REVALIDATE_S)) {
+      expect(profiles[life].revalidate).toBe(seconds);
+    }
+  });
+
   it('builds a finished race, settling only in its first 3 days', async () => {
     season([race(11428), race(11430, { endedAgo: days(1) })]);
 
-    expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline, partial: false });
+    expect(await getReplayTimeline(11428)).toMatchObject({ ok: true, timeline, partial: false });
     expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
       expect.objectContaining({ sessionKey: 11428, settling: false })
     );
@@ -81,7 +130,7 @@ describe('getReplayTimeline', () => {
       new NotReplayableError(11428, ['car 1: laps up to 3 of 57'])
     );
 
-    expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await getReplayTimeline(11428)).toMatchObject({ ok: false, reason: 'unavailable' });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('weeks');
   });
 
@@ -91,7 +140,7 @@ describe('getReplayTimeline', () => {
       new NotReplayableError(11430, ['car 1: laps up to 3 of 57'])
     );
 
-    expect(await getReplayTimeline(11430)).toEqual({ ok: false, reason: 'unavailable' });
+    expect(await getReplayTimeline(11430)).toMatchObject({ ok: false, reason: 'unavailable' });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('minutes');
   });
 
@@ -107,7 +156,7 @@ describe('getReplayTimeline', () => {
         new NotReplayableError(11430, ['car 1: laps up to 3 of 57'])
       );
 
-      expect(await getReplayTimeline(11430)).toEqual({ ok: false, reason: 'unavailable' });
+      expect(await getReplayTimeline(11430)).toMatchObject({ ok: false, reason: 'unavailable' });
       expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
         expect.objectContaining({ settling: life === 'minutes' })
       );
@@ -164,7 +213,11 @@ describe('getReplayTimeline', () => {
 
     for (const built of incomplete) {
       vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline: built, missing: [] });
-      expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: built, partial: false });
+      expect(await getReplayTimeline(11428)).toMatchObject({
+        ok: true,
+        timeline: built,
+        partial: false
+      });
       expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
     }
   });
@@ -180,7 +233,7 @@ describe('a timeline built without weather or pit stops', () => {
     season([race(11428)]);
     vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
 
-    expect(await getReplayTimeline(11428)).toEqual({
+    expect(await getReplayTimeline(11428)).toMatchObject({
       ok: true,
       timeline: partial.timeline,
       partial: true
@@ -195,7 +248,11 @@ describe('a timeline built without weather or pit stops', () => {
     for (const missing of [['pit stops'], ['pit stops', 'weather']] as OptionalData[][]) {
       for (const sessionKey of [11428, 11430]) {
         vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline, missing });
-        expect(await getReplayTimeline(sessionKey)).toEqual({ ok: true, timeline, partial: true });
+        expect(await getReplayTimeline(sessionKey)).toMatchObject({
+          ok: true,
+          timeline,
+          partial: true
+        });
         expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
         expect(vi.mocked(cacheLife)).not.toHaveBeenCalledWith('max');
         vi.mocked(cacheLife).mockClear();
