@@ -1,6 +1,6 @@
 # Cron skips failing races; padded replay keys 404
 
-Status: Approved
+Status: Built
 
 Audit items RB-01 and SV-09. Runs alongside the other audit PRs.
 
