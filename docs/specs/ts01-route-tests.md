@@ -1,6 +1,6 @@
 # TS-01: tests for the expensive behaviour
 
-Status: Approved
+Status: Built
 Branch: `chore/ts01-route-tests`
 
 ## Why
