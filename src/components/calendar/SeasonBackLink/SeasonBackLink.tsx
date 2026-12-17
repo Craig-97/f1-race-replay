@@ -4,14 +4,17 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { buttonVariants } from '~/components/ui';
 import { ROUTES } from '~/constants';
+import { seasonInUrl } from '~/lib/season';
 
 /*
- * On a not-found page under /races/[year]: back to that season when the year is one we show,
- * otherwise to the calendar. Not-found pages get no params, so this reads them on the client.
+ * On a not-found page under /races/[year]: back to the season of a race that isn't there,
+ * otherwise to the calendar. It works from the URL alone: loading the seasons we show would put
+ * their OpenF1 requests, and their lifetime, into every page under /races/[year], because Next
+ * renders the not-found boundary into them. Not-found pages get no params, so this reads them on
+ * the client.
  */
-export const SeasonBackLink = ({ years }: { years: number[] }) => {
-  const { year } = useParams<{ year: string }>();
-  const season = years.find(candidate => String(candidate) === year);
+export const SeasonBackLink = () => {
+  const season = seasonInUrl(useParams<{ year?: string; slug?: string }>());
   const className = buttonVariants({ variant: 'primary', size: 'lg' });
 
   return season === undefined ? (
