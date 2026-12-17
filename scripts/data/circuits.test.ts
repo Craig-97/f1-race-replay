@@ -30,7 +30,7 @@ const SAMPLES = 400;
 const AUSTIN = 10000;
 const raceOf = (sessionKey: number) => {
   const year = sessionKey % AUSTIN;
-  const endTime = Date.parse(`${year}-07-06T15:00:00Z`);
+  const endTime = year === justRaced ? NOW - 60 * 60 * 1000 : Date.parse(`${year}-07-06T15:00:00Z`);
   return {
     sessionKey,
     meetingKey: sessionKey,
@@ -56,6 +56,8 @@ let tracks: Record<number, Track> = {};
 const trackOf = (sessionKey: number): Track => tracks[sessionKey] ?? { bump: 0 };
 let sessionsDown: number[] = [];
 let resultsDown: number[] = [];
+/* A season whose races ended an hour ago, instead of in July */
+let justRaced: number | undefined;
 
 /* A circle of 800 m radius, sampled over a 90 s lap starting at `startTime` (decimetres) */
 const lapSamples = (startTime: number, bump: number) =>
@@ -102,6 +104,7 @@ beforeEach(() => {
   tracks = {};
   sessionsDown = [];
   resultsDown = [];
+  justRaced = undefined;
   vi.mocked(getSessions).mockImplementation(async ({ year }) =>
     sessionsDown.includes(year!) ? [] : [raceOf(year!), raceOf(year! + AUSTIN)]
   );
@@ -192,7 +195,8 @@ describe('scripts/data/circuits.mts', () => {
     'treats %s for a finished race as OpenF1 failing, not as data to skip',
     async fault => {
       tracks[2025] = fault;
-      const previous = { 7: [layout(2023, 'M0 0L1 1Z'), layout(2025, 'M0 0L2 2Z')] };
+      // 2025 starts no layout here, so only this check (not the dropped-start one) can catch it
+      const previous = { 7: [layout(2023, 'M0 0L1 1Z')] };
 
       expect((await runScript(previous))['7']).toEqual(previous[7]);
       expect(process.exitCode).toBe(1);
@@ -227,5 +231,23 @@ describe('scripts/data/circuits.mts', () => {
 
     expect((await runScript(previous))['7']).toEqual(previous[7]);
     expect(process.exitCode).toBe(1);
+  });
+
+  // OpenF1 has nothing for a season until it publishes its races, weeks into January
+  it('runs as normal while the current season has no races yet', async () => {
+    sessionsDown = [2026];
+
+    const written = await runScript();
+    expect(written['7'].map(({ from }) => from)).toEqual([2023]);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('runs as normal when races that ended within the day have no results yet', async () => {
+    justRaced = 2026;
+    resultsDown = [2026];
+
+    const written = await runScript();
+    expect(written['7'].map(({ from }) => from)).toEqual([2023]);
+    expect(process.exitCode).toBeUndefined();
   });
 });

@@ -9,7 +9,8 @@
  *
  * Only data that exists but can't be drawn (laps with none timed, sparse samples, an implausible
  * length) skips a season. An empty answer for data a finished race must have (no laps, no
- * location, no race sessions or results for a season) is OpenF1 failing, like an error. A circuit
+ * location, no race sessions for a past season, no results for races that ended over a day ago)
+ * is OpenF1 failing, like an error. A circuit
  * that fails keeps the layouts it had, and so does one whose new layouts would leave out a `from`
  * the file already has (to merge layouts on purpose, edit the file). Either way the run exits
  * non-zero; a season with no data at all stops it before anything is written.
@@ -43,8 +44,8 @@ type SeasonRace = Session & { year: number };
 
 /*
  * Finished race sessions from 2023 to now, oldest first, with their season. Throws when OpenF1
- * answers with no race sessions for a season, or no results while races ended over a day ago:
- * leaving a season out would drop it from every circuit.
+ * answers with no race sessions for a past season, or no results while races ended over a day
+ * ago: leaving a season out would drop it from every circuit.
  */
 const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
   const years = Array.from(
@@ -54,7 +55,10 @@ const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
   const seasons = await Promise.all(
     years.map(async year => {
       const sessions = await getSessions({ year, sessionName: 'Race' });
-      if (sessions.length === 0) throw new Error(`OpenF1 has no race sessions for ${year}`);
+      // The current season may not be published yet (early January): only a past one must have races
+      if (sessions.length === 0 && year < new Date(now).getUTCFullYear()) {
+        throw new Error(`OpenF1 has no race sessions for ${year}`);
+      }
       const ended = sessions.filter(session => !session.isCancelled && session.endTime <= now);
       const winners = await getSessionResults({
         sessionKey: ended.map(session => session.sessionKey),
