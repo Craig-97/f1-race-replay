@@ -361,6 +361,54 @@ describe('a fill’s request bounds', () => {
     expect(fetchMock).toHaveBeenCalledTimes(sent);
   });
 
+  describe.each([['phase-production-build'], ['phase-production-server'], [undefined]])(
+    'with NEXT_PHASE %s',
+    phase => {
+      afterEach(() => vi.unstubAllEnvs());
+
+      it('cancels a fill at 150 s, building or serving', async () => {
+        vi.stubEnv('NEXT_PHASE', phase);
+        vi.resetModules();
+        const usage = await import('./usage');
+        const client = await import('./client');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+        const fetchMock = vi.fn<typeof fetch>(async () =>
+          json({ detail: 'slow down' }, { status: 429, headers: { 'retry-after': '60' } })
+        );
+        const openf1Fetch = client.createOpenF1Fetch({ fetch: fetchMock, minGap: 0 });
+        let settled = false;
+
+        const outcome = usage
+          .measureOpenF1Usage(
+            async () => {
+              for (let key = 1; ; key++) {
+                await openf1Fetch('position', { session_key: key }).catch((error: Error) => {
+                  if (/cancelled/.test(error.message)) throw error;
+                });
+              }
+            },
+            { scope: 'timeline', key: 1 }
+          )
+          .catch((e: Error) => e)
+          .finally(() => (settled = true));
+        await vi.advanceTimersByTimeAsync(149_999);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(((await outcome) as Error & { cause: Error }).cause.message).toMatch(
+          /150 s deadline/
+        );
+      });
+    }
+  );
+
+  it('reads no env var in the fill code, so cached entries keep one key across phases', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('./usage.ts', import.meta.url), 'utf8');
+
+    expect(source).not.toMatch(/process\.env/);
+  });
+
   it('takes an explicit deadline over the default', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     const fetchMock = vi.fn<typeof fetch>(async () =>

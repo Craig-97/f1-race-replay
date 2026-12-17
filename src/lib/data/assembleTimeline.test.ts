@@ -309,6 +309,67 @@ describe('assembleTimeline', () => {
           expect.objectContaining({ message: 'OpenF1 responded 503' })
         );
       });
+
+      /* Rejects with OpenF1's cancellation when the current fill's signal aborts */
+      const untilCancelled = () => {
+        const signal = currentOpenF1Fill()?.signal;
+        return new Promise((_resolve, reject) =>
+          signal?.addEventListener('abort', () =>
+            reject(new OpenF1Error('OpenF1 request cancelled', { cause: signal.reason }))
+          )
+        );
+      };
+
+      it('stays quiet about weather and pit stops cancelled by the deadline', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        // A required request and both optional ones still running when the deadline passes
+        vi.mocked(openf1Fetch).mockImplementation(((
+          endpoint: string,
+          params?: Record<string, unknown>
+        ) =>
+          ['position', 'weather', 'pit'].includes(endpoint)
+            ? untilCancelled()
+            : answer(endpoint, params)) as typeof openf1Fetch);
+
+        const outcome = measureOpenF1Usage(build, {
+          scope: 'timeline',
+          key: 1,
+          deadline: 20
+        });
+
+        await expect(outcome).rejects.toThrow(/cancelled/);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect(warn).not.toHaveBeenCalledWith(
+          expect.stringMatching(/left out of the build/),
+          expect.anything()
+        );
+      });
+
+      it('says weather was left out when it failed before a required request did', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        vi.mocked(openf1Fetch).mockImplementation(((
+          endpoint: string,
+          params?: Record<string, unknown>
+        ) => {
+          if (endpoint === 'weather')
+            return Promise.reject(new OpenF1Error('OpenF1 responded 503', { status: 503 }));
+          if (endpoint === 'position')
+            // Fails a little later, once weather has already given up
+            return new Promise((_resolve, reject) =>
+              setTimeout(() => reject(new OpenF1Error('OpenF1 responded 500', { status: 500 })), 10)
+            );
+          return answer(endpoint, params);
+        }) as typeof openf1Fetch);
+
+        await expect(fill(12)).rejects.toThrow(/500/);
+
+        expect(warn).toHaveBeenCalledWith(
+          'Replay 1: weather left out of the build',
+          expect.objectContaining({ message: 'OpenF1 responded 503' })
+        );
+      });
     });
 
     it('does not warn for a clean build', async () => {

@@ -306,6 +306,33 @@ describe('prebuildReplays', () => {
       expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000]);
     });
 
+    it('sends no HTTP request of its own, to our origin or anywhere', async () => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal('fetch', fetchMock);
+      try {
+        const { now, sleep } = clock();
+        vi.mocked(getReplayTimeline).mockResolvedValue(built);
+        vi.mocked(openF1RequestCount).mockReturnValue(0);
+
+        await prebuildReplays({ sessionKeys: [1, 2, 3], deadline: 290_000, now, sleep });
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(vi.mocked(getReplayTimeline).mock.calls).toEqual([[1], [2], [3]]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('does nothing for an empty list of races', async () => {
+      const { now, sleep } = clock();
+
+      const summary = await prebuildReplays({ sessionKeys: [], deadline: 290_000, now, sleep });
+
+      expect(summary).toEqual({ built: [], cached: [], skipped: [] });
+      expect(getReplayTimeline).not.toHaveBeenCalled();
+      expect(sleep).not.toHaveBeenCalled();
+    });
+
     it('sorts the reasons a replay isn’t there', async () => {
       const { now, sleep } = clock();
       const answers: Record<number, ReplayResult> = {
