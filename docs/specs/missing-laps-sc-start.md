@@ -33,7 +33,12 @@ Out (not this time):
 - Track status: every race-control message is read in order, so a Safety Car or VSC
   open at lights out is carried from lights out; periods that end before it are dropped. A red
   flag still open at lights out is dropped (the race can't start under one, so its end was
-  missed). The chequered flag only counts once the race has started.
+  missed).
+- The real Safety Car start on record (2025 Belgium, session 9939) has no SafetyCar message:
+  race control sends Other "RACE WILL START BEHIND THE SAFETY CAR" before the start and
+  "ROLLING START" when it ends (lap 4), with "GREEN LIGHT - PIT EXIT OPEN" just before lights
+  out. So that announcement opens a Safety Car, "ROLLING START" / "STANDING START" closes it,
+  and a pre-start pit-exit green no longer closes a Safety Car. The chequered flag only counts once the race has started.
 
 ## Motion
 
@@ -60,6 +65,8 @@ None: the timeline payload keeps its shape (`REPLAY_VERSION` unchanged).
   lights out to its end; one never ended runs to the chequered flag.
 - **AC6** A period that ends before lights out is dropped; a VSC open at lights out is carried;
   a red flag open at lights out is dropped; a chequered flag before lights out is ignored.
+- **AC6b** 2025 Belgium's messages give a Safety Car from lights out to the rolling start.
+- **AC6c** A finisher's missing last lap is kept when the slow lap after the flag is listed.
 - **AC7** Existing behaviour is unchanged (tests stay green).
 
 ## QA notes
@@ -80,3 +87,5 @@ None.
 2026-12-17: `findDataProblems` is not changed here (another session owns `completeness.ts`);
 the gap is now harmless so it needn't be reported.
 2026-12-17: only a Safety Car or VSC carries over lights out, not a red flag (see How it works).
+2026-12-17 (review): handle the real Safety Car start wording from 2025 Belgium; QA: a
+missing last lap counts when a later lap (the slow lap after the flag) is listed.

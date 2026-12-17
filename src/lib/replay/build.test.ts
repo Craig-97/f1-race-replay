@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { buildReplayTimeline, ReplayInputs } from './build';
+import { decodeTimeline } from './decode';
+import { driverLapsAt } from './driverLaps';
 import { driverProgress } from './driverProgress';
 import { deltaDecode, deltaDecodeGaps } from './encode';
 import { Lap } from './inputs';
@@ -304,7 +306,7 @@ describe('buildReplayTimeline', () => {
     const blank = [null, null, null];
     const timed = [5000, 5000, 10000];
 
-    it('keeps the laps after a missing one, its start midway and its times blank', () => {
+    it('keeps the laps after a missing one, its start from the lap before and its times blank', () => {
       const race = raceOf(without(4));
 
       expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
@@ -337,6 +339,122 @@ describe('buildReplayTimeline', () => {
       expect(race.laps[1]).toEqual([0, 20, 40, 60].map(tenths));
       expect(race.sectors[1]).toHaveLength(12);
     });
+
+    // QA: the laps either side don't agree with a 20 s lap, so only interpolation gives these
+    it('puts a missing lap midway between its neighbours when the lap before has no time', () => {
+      const race = raceOf(
+        without(4)
+          .map(lap => (lap.lapNumber === 3 ? { ...lap, duration: null } : lap))
+          .map(lap => (lap.lapNumber >= 5 ? { ...lap, startTime: lap.startTime! + 4000 } : lap))
+      );
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 62, 84, 104].map(tenths));
+      expect(race.sectors[1].slice(9, 12)).toEqual(blank);
+    });
+
+    it('spaces two missing laps evenly when neither can be worked out from the lap before', () => {
+      const race = raceOf(
+        without(3, 4)
+          .map(lap => (lap.lapNumber === 2 ? { ...lap, duration: null } : lap))
+          .map(lap => (lap.lapNumber >= 5 ? { ...lap, startTime: lap.startTime! + 3000 } : lap))
+      );
+
+      expect(race.laps[1]).toEqual([0, 20, 41, 62, 83, 103].map(tenths));
+    });
+
+    it('starts a missing lap 1 at lights out, with blank times', () => {
+      const race = raceOf(without(1));
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1].slice(0, 3)).toEqual(blank);
+      expect(race.lapTimes[1]).toEqual([]);
+    });
+
+    it('stops at the race’s last lap, though OpenF1 lists the slow lap after the flag', () => {
+      const slowLap: Lap = {
+        ...sixLaps[5],
+        lapNumber: 7,
+        startTime: at(120),
+        duration: null,
+        sectors: [null, null, null]
+      };
+      const race = raceOf([...without(4), slowLap]);
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1]).toHaveLength(18);
+    });
+
+    // QA: the final lap is missing but the slow lap after the flag shows the car finished it
+    it('keeps a missing last lap when the slow lap after the flag is listed', () => {
+      const slowLap: Lap = {
+        ...sixLaps[5],
+        lapNumber: 7,
+        startTime: at(120),
+        duration: null,
+        sectors: [null, null, null]
+      };
+      const race = raceOf([...without(6), slowLap]);
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1].slice(15, 18)).toEqual(blank);
+    });
+
+    it('shows the missing lap as a blank row in the lap table, with its pit stop and the new tyre', () => {
+      const race = buildReplayTimeline({
+        ...inputs,
+        laps: [...laps.filter(lap => lap.driverNumber !== 1), ...without(4)],
+        results: results.map(result => (result.position === 1 ? { ...result, laps: 6 } : result)),
+        stints: [
+          ...stints.filter(stint => stint.driverNumber !== 1),
+          { ...stints[0], lapEnd: 4 },
+          { ...stints[0], stintNumber: 2, lapStart: 5, compound: 'hard', tyreAgeAtStart: 0 }
+        ],
+        // Into the lane 77 s after lights out, during lap 4 (60-80 s)
+        pits: [{ time: at(79), driverNumber: 1, lapNumber: 4, laneDuration: 2 }]
+      });
+      const decoded = decodeTimeline(race);
+      const { laps: rows, stints: tyres } = driverLapsAt(decoded, {
+        driver: 1,
+        shown: decoded.sectorEvents.length,
+        status: 'running',
+        started: true
+      });
+      const empty = { time: null, mark: null };
+
+      expect(rows.map(row => row.lap)).toEqual([6, 5, 4, 3, 2, 1]);
+      expect(rows[2]).toEqual({
+        lap: 4,
+        sectors: [empty, empty, empty],
+        time: empty,
+        pitted: true
+      });
+      expect(rows[1].time?.time).toBe(20);
+      expect(rows[0].sectors.map(cell => cell?.time)).toEqual([5, 5, 10]);
+      expect(tyres.map(tyre => [tyre.compound, tyre.firstLap])).toEqual([
+        ['medium', 1],
+        ['hard', 5]
+      ]);
+    });
+  });
+
+  it('marks a Safety Car deployed before a wet start from lights out', () => {
+    const race = buildReplayTimeline({
+      ...inputs,
+      raceControl: [
+        ...raceControl,
+        {
+          ...raceControl[1],
+          time: at(-300),
+          message: 'SAFETY CAR DEPLOYED'
+        },
+        { ...raceControl[0], time: at(15), message: 'GREEN FLAG' }
+      ]
+    });
+
+    expect(race.trackStatus).toEqual([
+      [tenths(0), tenths(15), 'sc'],
+      [tenths(20), tenths(30), 'vsc']
+    ]);
   });
 
   it('marks the VSC and orders the classification', () => {

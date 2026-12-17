@@ -75,8 +75,8 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
 };
 
 /*
- * Each lap's start (epoch ms), lap 1 first, up to the car's last listed lap that has a start (at
- * most the race's last lap: OpenF1 also lists the slow lap after the flag). A missing start is
+ * Each lap's start (epoch ms), lap 1 first, up to the last lap the car reached that has a start
+ * (at most the race's last lap: OpenF1 also lists the slow lap after the flag). A missing start is
  * the previous start plus its time; a lap that can't be worked out either way is spaced evenly
  * between the known starts either side, so one missing lap doesn't hide the later ones.
  */
@@ -97,9 +97,11 @@ const lapStarts = (
       byNumber.get(number)?.startTime ?? (number === 1 ? lightsOut : undefined) ?? previousEnd
     );
   }
-  // Up to the last lap OpenF1 lists with a start: nothing is invented after a car retires
+  // Up to the last lap with a start that the car reached (OpenF1 lists it or a later lap, such as
+  // the slow lap after the flag): nothing is invented after a car retires
+  const lastListed = Math.max(0, ...byNumber.keys());
   const count =
-    known.findLastIndex((start, index) => start !== undefined && byNumber.has(index + 1)) + 1;
+    known.findLastIndex((start, index) => start !== undefined && index < lastListed) + 1;
   const starts: number[] = [];
   for (let index = 0; index < count; index++) {
     if (known[index] !== undefined) {

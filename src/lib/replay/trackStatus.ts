@@ -14,13 +14,19 @@ const isTrackFlag = (message: RaceControlMessage, flags: string[]) =>
 // Race control wrote "VIRTUAL SAFETY CAR …" until 2025 and "VSC …" from 2026
 const VSC_DEPLOYED = /\b(VIRTUAL SAFETY CAR|VSC) DEPLOYED\b/;
 const VSC_ENDING = /\b(VIRTUAL SAFETY CAR|VSC) ENDING\b/;
+// A Safety Car start (2025 Belgium): announced before lights out, ended by the start itself
+const SAFETY_CAR_START = 'RACE WILL START BEHIND THE SAFETY CAR';
+const START_AFTER_SAFETY_CAR = /\b(ROLLING|STANDING) START\b/;
 
 /*
  * Safety Car, Virtual Safety Car and red-flag periods from race control, between lights out
  * and the chequered flag (which closes anything still open). A Safety Car or VSC already
  * open at lights out (deployed before a wet start) carries into the race from lights out.
  * - VSC: "VIRTUAL SAFETY CAR DEPLOYED" or "VSC DEPLOYED" until "… ENDING".
- * - SC: "SAFETY CAR DEPLOYED" until the next green or "TRACK CLEAR" flag for the whole track.
+ * - SC: "SAFETY CAR DEPLOYED" until the next green or "TRACK CLEAR" flag for the whole track
+ *   (but not the green for the pit exit opening before the start).
+ * - SC start: "RACE WILL START BEHIND THE SAFETY CAR" until "ROLLING START" (or "STANDING
+ *   START"), or a green or clear flag as for any Safety Car.
  * - Red: a red track flag until the next green / clear flag or "SESSION STARTED".
  * A new period closes the one before it (a red flag during a Safety Car, or a VSC upgraded to a
  * Safety Car without an ENDING message, like 2026 Kuala Lumpur's lap 43-45).
@@ -65,8 +71,14 @@ export const trackStatusPeriods = (
       if (open?.kind === 'vsc') close(message.time);
     } else if (message.category === 'SafetyCar' && text.includes('SAFETY CAR DEPLOYED')) {
       start(message.time, 'sc');
+    } else if (message.category === 'Other' && text.includes(SAFETY_CAR_START)) {
+      start(message.time, 'sc');
+    } else if (message.category === 'Other' && START_AFTER_SAFETY_CAR.test(text)) {
+      if (open?.kind === 'sc') close(message.time);
     } else if (isTrackFlag(message, ['GREEN', 'CLEAR'])) {
-      if (open?.kind === 'sc' || open?.kind === 'red') close(message.time);
+      // Before the start, "GREEN LIGHT - PIT EXIT OPEN" sends the cars out behind the Safety Car
+      const pitExit = message.time < lightsOut && text.includes('PIT EXIT');
+      if ((open?.kind === 'sc' && !pitExit) || open?.kind === 'red') close(message.time);
     } else if (message.category === 'SessionStatus' && text === 'SESSION STARTED') {
       if (open?.kind === 'red') close(message.time);
     }
