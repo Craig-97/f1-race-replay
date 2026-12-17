@@ -67,7 +67,8 @@
     "@vitest/coverage-v8": {
       "@vitest/istanbul-lib-coverage": "2.1.1",
       "@vitest/istanbul-lib-report": "2.1.1",
-      "ast-v8-to-istanbul": "1.0.8"
+      "ast-v8-to-istanbul": "1.0.8",
+      "js-tokens": "10.0.2"
     }
   }
 }

@@ -103,5 +103,13 @@ None left.
 - 2026-12-17: Pin actions by SHA: checkout v7.0.1 (2026-07-20), setup-node v7.2.0 (2026-12-02).
 - 2026-12-17: Keep the existing `test:coverage` script (it already existed); add `text-summary`
   so the summary is easy to paste.
+- 2026-12-17: A custom `LongestFirstSequencer` queues files longest first across both projects.
+  Vitest's default queues one project after the other, so the node project's slow files started
+  last and the split was no faster than one jsdom project. It drops the default's `groupOrder`
+  and per-project ordering, which this config doesn't use.
+- 2026-12-17: `overrides` pins four of coverage-v8's dependencies
+  (`@vitest/istanbul-lib-coverage` and `-report` 2.1.1, `ast-v8-to-istanbul` 1.0.8, `js-tokens`
+  10.0.2) to their newest releases over a week old. Drop the block once the next coverage-v8
+  upgrade is due and the newer releases are over a week old.
 - 2026-12-17: Guard against the network in the shared setup rather than auditing mocks file by
   file, so a future test can't slip through either.

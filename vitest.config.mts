@@ -6,8 +6,8 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 
 // Tests that need a DOM: components (.tsx), hooks (renderHook) and the preferences, which use
-// localStorage and storage events. Every other .test.ts (src and scripts) is pure logic and runs
-// in Node
+// localStorage and storage events. Every other .test.ts (src, and .ts or .mts in scripts) is pure
+// logic and runs in Node
 const DOM_TESTS = [
   'src/**/*.test.tsx',
   'src/hooks/**/*.test.ts',
@@ -29,9 +29,12 @@ class LongestFirstSequencer extends BaseSequencer {
       if (!result) return 1;
       return result.failed ? 0 : 2;
     };
-    const weight = (spec: TestSpecification) =>
-      results.get(spec)?.duration ?? statSync(spec.moduleId).size;
-    return [...files].sort((a, b) => rank(a) - rank(b) || weight(b) - weight(a));
+    const weights = new Map(
+      files.map(spec => [spec, results.get(spec)?.duration ?? statSync(spec.moduleId).size])
+    );
+    return [...files].sort(
+      (a, b) => rank(a) - rank(b) || (weights.get(b) ?? 0) - (weights.get(a) ?? 0)
+    );
   }
 }
 
@@ -65,7 +68,7 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.?(m)ts'],
           exclude: [...configDefaults.exclude, '.next/**', ...DOM_TESTS],
           setupFiles: ['./src/test/setup.ts']
         }
