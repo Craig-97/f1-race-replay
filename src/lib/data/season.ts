@@ -16,12 +16,11 @@ const currentYear = () => new Date().getUTCFullYear();
 
 /*
  * A season's races from OpenF1, in calendar order with status and winner (`loadSeason`, four
- * requests). "Now" is read here, so
- * it is frozen into the entry: `max` once every race is settled and no winner can change
- * (`seasonIsFinal`), `minutes` while a race is running or waiting to count as finished (see
- * `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race lookup reads it,
- * so a new instance (and a deploy, if the cache keeps entries across deployments) doesn't ask
- * OpenF1 for each season again.
+ * requests). "Now" is read here, so it is frozen into the entry: `max` once every race is settled
+ * and no winner can change (`seasonIsFinal`), `minutes` while a race is running or waiting to count
+ * as finished (see `isSettling`), `hours` otherwise. Kept in the shared remote cache: every race
+ * lookup reads it, so a new instance (and a deploy, if the cache keeps entries across deployments)
+ * doesn't ask OpenF1 for each season again.
  */
 const fetchSeason = async (year: number): Promise<Race[]> => {
   'use cache: remote';

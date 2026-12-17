@@ -13,17 +13,18 @@ import {
 } from '~/lib/openf1';
 
 /*
- * A race's raw drivers, laps, stints and results, shared by the timeline build, the race result
- * and the fastest laps so a build (or a cold race) asks OpenF1 for each once. One request each.
+ * A race's raw drivers, laps, stints and results, shared by the timeline build, the race result and
+ * the fastest laps so a build (or a cold race) asks OpenF1 for each once. One request each.
  *
  * `final` is `!resultMayChange(endsAt, now)` at the caller. It is part of the cache key, so an
- * entry read by a caller that counts the result as final was itself fetched after it became
- * final: a copy from before can't end up in a caller's entry kept for good. Final entries are kept
- * for `days`, not for good: an empty or incomplete answer (no laps, a missing tyre) must not be
- * pinned, so a caller that rechecks it (fastest laps without timed laps, a result without P1, an
- * unavailable replay) sees OpenF1's fixes within a day. Others are kept for 5 minutes (expiring
- * within the hour), so a settling race that is rechecked every few minutes sees fresh data. Kept in the shared remote cache, like the entries that read
- * them. Callers inside a cached function wrap failures with `rethrowFresh`.
+ * entry read by a caller that counts the result as final was itself fetched after it became final:
+ * a copy from before can't end up in a caller's entry kept for good. Final entries are kept for
+ * `days`, not for good: an empty or incomplete answer (no laps, a missing tyre) must not be pinned,
+ * so a caller that rechecks it (fastest laps without timed laps, a result without P1, an
+ * unavailable replay) sees OpenF1's fixes after about a day. Others are kept for 5 minutes
+ * (expiring within the hour), so a settling race that is rechecked every few minutes sees fresh
+ * data. Kept in the shared remote cache, like the entries that read them. Callers inside a cached
+ * function wrap failures with `rethrowFresh`.
  */
 interface RaceDataOptions {
   sessionKey: number;

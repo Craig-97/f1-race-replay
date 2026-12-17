@@ -51,8 +51,9 @@ const buildTimeline = async ({
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
         // OpenF1 may still fill it in while the result may change. Past that, rechecked weekly
-        // (`weeks`), not by every daily cron run; the shared race data it reads is at most a day
-        // old (`raceData`), so a gap OpenF1 fills is seen within about a week
+        // (`weeks`), not by every daily cron run. The shared race data it reads refreshes daily
+        // but may be served stale while it does (`raceData`), so a gap OpenF1 fills is seen
+        // within a week or two
         if (settling) cacheLife('minutes');
         else cacheLife('weeks');
         return { ok: false, reason: 'unavailable' };
