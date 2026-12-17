@@ -69,10 +69,10 @@ const buildTimeline = async ({
         const { timeline } = built;
         if (settling || partial) {
           cacheLife('hours');
-          return { ok: true, timeline, partial, staleAt: staleAfter('hours') };
+          return { ok: true, timeline, partial, builtAt: now, staleAt: staleAfter('hours') };
         }
         cacheLife('max');
-        return { ok: true, timeline, partial, staleAt: staleAfter('max') };
+        return { ok: true, timeline, partial, builtAt: now, staleAt: staleAfter('max') };
       } catch (error) {
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
@@ -82,10 +82,15 @@ const buildTimeline = async ({
         // within a week or two
         if (settling) {
           cacheLife('minutes');
-          return { ok: false, reason: 'unavailable', staleAt: staleAfter('minutes') };
+          return {
+            ok: false,
+            reason: 'unavailable',
+            builtAt: now,
+            staleAt: staleAfter('minutes')
+          };
         }
         cacheLife('weeks');
-        return { ok: false, reason: 'unavailable', staleAt: staleAfter('weeks') };
+        return { ok: false, reason: 'unavailable', builtAt: now, staleAt: staleAfter('weeks') };
       }
     },
     {
@@ -103,21 +108,21 @@ const buildTimeline = async ({
 };
 
 /*
- * staleAt (epoch ms), on an answer from the timeline's cache entry: just before the entry stops
- * being fresh. A read after that is served at once and rebuilt in the background
- * (`TIMELINE_REVALIDATE_S`). The cron counts such a read as a build and waits its usual gap
- * before the next race; a background rebuild that outlasts the gap still sends requests while the
- * next race is read, so a cached next race can then log as built (only the summary is wrong, and
- * it errs towards waiting).
+ * On an answer from the timeline's cache entry (epoch ms): builtAt, when the entry was made, and
+ * staleAt, just before it stops being fresh. A read after staleAt is served at once and rebuilt in
+ * the background (`TIMELINE_REVALIDATE_S`). The cron counts such a read as a build and waits its
+ * usual gap before the next race. builtAt tells it a race it built from one it read from the
+ * cache while an earlier race's background rebuild was still sending requests. Both are optional:
+ * an entry cached before they were added has neither.
  */
 export type ReplayResult =
   /* partial: built without weather or pit stops because their request failed (kept for hours) */
-  | { ok: true; timeline: ReplayTimeline; partial: boolean; staleAt?: number }
+  | { ok: true; timeline: ReplayTimeline; partial: boolean; builtAt?: number; staleAt?: number }
   /*
    * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes while the
    * result may change, weekly once it can't)
    */
-  | { ok: false; reason: 'unavailable'; staleAt?: number }
+  | { ok: false; reason: 'unavailable'; builtAt?: number; staleAt?: number }
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
    * failed: OpenF1 failed or was too slow this time; nothing was cached, so try again.

@@ -65,7 +65,8 @@ const findSessionKey = (racePath: string) => {
 
 /*
  * The race's `date_end` from the committed seasons; else an estimate from its own built replay's
- * timeline (t0 plus its duration: the last finisher plus 10 s); else unknown
+ * timeline (t0 plus its duration: the last finisher plus 10 s); else, or when those don't make a
+ * time, unknown
  */
 const findRaceEnd = (racePath: string, { replay }: { replay: string | null }): RaceEnd => {
   const race = committedRace(racePath);
@@ -76,22 +77,32 @@ const findRaceEnd = (racePath: string, { replay }: { replay: string | null }): R
   if (!fs.existsSync(body)) return null;
   try {
     const timeline = JSON.parse(fs.readFileSync(body, 'utf8')) as {
-      t0?: string;
-      duration?: number;
+      t0?: unknown;
+      duration?: unknown;
     };
-    if (!timeline.t0 || !timeline.duration) return null;
-    return { at: Date.parse(timeline.t0) + timeline.duration * 1000, estimate: true };
+    const { t0, duration } = timeline;
+    if (typeof t0 !== 'string' || typeof duration !== 'number' || !(duration > 0)) return null;
+    const at = Date.parse(t0) + duration * 1000;
+    return Number.isFinite(at) ? { at, estimate: true } : null;
   } catch {
     return null;
   }
 };
 
-const { errors, warnings, notes } = checkLifetimes({
-  manifest: manifest!,
-  sessionKey: findSessionKey,
-  end: findRaceEnd,
-  now: Date.now()
-});
+// A malformed manifest (a route entry that isn't an object) fails with the skip hint too
+let result: ReturnType<typeof checkLifetimes>;
+try {
+  result = checkLifetimes({
+    manifest: manifest!,
+    sessionKey: findSessionKey,
+    end: findRaceEnd,
+    now: Date.now()
+  });
+} catch (error) {
+  console.log('Route lifetimes');
+  fail(`Can't check ${path.join(NEXT, 'prerender-manifest.json')}: ${String(error)}`);
+}
+const { errors, warnings, notes } = result!;
 
 console.log('Route lifetimes');
 for (const note of notes) console.log(`  ✓ ${note}`);

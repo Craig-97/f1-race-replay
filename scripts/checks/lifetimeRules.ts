@@ -151,7 +151,9 @@ export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
     const raceEnd = switched ? null : end(race, { replay });
     const phase = phaseOf(raceEnd, now);
     if (!raceEnd && !switched) {
-      warnings.push(`${race}: its end time is unknown, so either lifetime passes`);
+      // Without a key, Next may have changed how the page's HTML holds it
+      const why = key === null ? "couldn't read its session key from its HTML, so " : '';
+      warnings.push(`${race}: ${why}its end time is unknown, so either lifetime passes`);
     }
     const settling = phase === 'settling' && !switched;
     const checks = [

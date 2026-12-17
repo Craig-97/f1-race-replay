@@ -1,4 +1,4 @@
-import { TyreCompound } from '~/lib/replay';
+import { FinishStatus, TyreCompound } from '~/lib/replay';
 
 /* Only finished races are linked, replayable and can be the latest race */
 export type RaceStatus = 'cancelled' | 'upcoming' | 'pending' | 'finished';
@@ -36,8 +36,6 @@ export interface Race {
   winner?: Winner;
 }
 
-export type ResultStatus = 'finished' | 'dnf' | 'dns' | 'dsq';
-
 /* One row of a race's official classification */
 export interface ClassificationRow {
   /* null for unclassified cars */
@@ -52,7 +50,7 @@ export interface ClassificationRow {
   teamColour: string;
   laps: number;
   points: number;
-  status: ResultStatus;
+  status: FinishStatus;
   /* Race time in seconds; the winner only */
   duration: number | null;
   /* Seconds behind the winner, whole laps behind, or null (winner, DNF, DNS, DSQ) */

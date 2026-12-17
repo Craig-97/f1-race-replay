@@ -27,23 +27,29 @@ const built: ReplayResult = { ok: true, timeline: {} as ReplayTimeline, partial:
 
 /*
  * Answers per session key: why there's no replay (none: there is one), how many OpenF1 requests
- * it sent (none: served from the cache), how long it took, and when its cache entry goes stale.
- * A race not listed is a cold build: 14 requests in 20 s.
+ * it sent (none: served from the cache), how long it took, and when its cache entry was made and
+ * goes stale. A race not listed is a cold build: 14 requests in 20 s.
  */
-const replays = (
-  answers: Record<number, { reason?: Reason; requests?: number; ms?: number; staleAt?: number }>,
-  advance: (ms: number) => void
-) =>
+interface Answer {
+  reason?: Reason;
+  requests?: number;
+  ms?: number;
+  builtAt?: number;
+  staleAt?: number;
+}
+
+const replays = (answers: Record<number, Answer>, advance: (ms: number) => void) =>
   vi.fn(async (sessionKey: number) => {
     const {
       reason,
       requests = 14,
       ms = requests > 0 ? 20_000 : 50,
+      builtAt,
       staleAt
     } = answers[sessionKey] ?? {};
     advance(ms);
     const result = (
-      reason ? { ok: false, reason, staleAt } : { ...built, staleAt }
+      reason ? { ok: false, reason, builtAt, staleAt } : { ...built, builtAt, staleAt }
     ) as ReplayResult;
     return { result, requests };
   });
@@ -168,6 +174,41 @@ describe('prebuildReplays', () => {
       });
 
       expect(summary.built).toEqual([1]);
+    });
+  });
+
+  // A background rebuild of race 1 still sending requests while race 2 is read from the cache
+  describe('requests from an earlier race’s background rebuild', () => {
+    const stale = { requests: 0, builtAt: -86_400_000, staleAt: 10_000 };
+    const freshDuringRebuild = { requests: 3, ms: 50, builtAt: 5_000, staleAt: 86_400_000 };
+
+    it('leave a race read from the cache counted as cached, still waiting the gap', async () => {
+      const { now, sleep, advance } = clock();
+      const summary = await prebuildReplays({
+        sessionKeys: [1, 2, 3],
+        deadline: 1_000_000,
+        replay: replays({ 1: stale, 2: freshDuringRebuild, 3: cached }, advance),
+        now,
+        sleep
+      });
+
+      expect(summary).toEqual({ built: [1], cached: [2, 3], skipped: [] });
+      // Race 3 waits too: the requests during race 2 cost OpenF1 all the same
+      expect(sleep.mock.calls.map(([ms]) => ms)).toEqual([40_000, 39_950, 39_950]);
+    });
+
+    it('still count a race built by its read as built', async () => {
+      const { now, sleep, advance } = clock();
+      const summary = await prebuildReplays({
+        sessionKeys: [1, 2],
+        deadline: 1_000_000,
+        // Race 2 is read at 80 s and built then
+        replay: replays({ 1: stale, 2: { builtAt: 80_000, staleAt: 86_400_000 } }, advance),
+        now,
+        sleep
+      });
+
+      expect(summary).toEqual({ built: [1, 2], cached: [], skipped: [] });
     });
   });
 

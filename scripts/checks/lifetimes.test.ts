@@ -148,6 +148,75 @@ describe('the lifetime check CLI', () => {
     expect(run().status).toBe(0);
   });
 
+  // The season boundary: the pages are the new season's first race, not committed yet; the route
+  // still the last committed race (Abu Dhabi 2025)
+  it("doesn't date a new season's race by the last committed race's replay", () => {
+    writeBuild({
+      race: '/races/2099/nowhere',
+      seconds: HOUR,
+      key: '9839',
+      pageKey: '99999',
+      body: endedDaysAgo(10)
+    });
+
+    const { status, output } = run();
+
+    expect(status).toBe(0);
+    expect(output).toContain('is session 99999, the replay route /api/replays/9839');
+    expect(output).not.toContain('expected 2592000 s');
+  });
+
+  it("says why when it can't find the race page's session key", () => {
+    const race = '/races/2099/nowhere';
+    writeBuild({ race, seconds: HOUR, key: '99999', body: endedDaysAgo(10) });
+    fs.writeFileSync(path.join(dir, 'server/app', `${race}.html`), '<html></html>');
+
+    const { status, output } = run();
+
+    expect(status).toBe(0);
+    expect(output).toContain("couldn't read its session key from its HTML");
+  });
+
+  it("treats a timeline body that doesn't make a time as an unknown end", () => {
+    const race = '/races/2099/nowhere';
+    writeBuild({ race, seconds: HOUR, key: '99999', body: { t0: 'soon', duration: 5400 } });
+
+    const { status, output } = run();
+
+    expect(status).toBe(0);
+    expect(output).toContain('its end time is unknown');
+  });
+
+  // A t0 ten days back: read as a time, the race would be final and an hour would fail
+  it.each([
+    ['a null duration', { duration: null }],
+    ['no duration', { duration: undefined }],
+    ['a zero duration', { duration: 0 }],
+    ['a text duration', { duration: 'long' }],
+    ['a null t0', { t0: null }]
+  ])('treats a timeline body with %s as an unknown end', (_, fields) => {
+    const race = '/races/2099/nowhere';
+    writeBuild({ race, seconds: HOUR, key: '99999', body: { ...endedDaysAgo(10), ...fields } });
+
+    const { status, output } = run();
+
+    expect(output).toContain('its end time is unknown');
+    expect(status).toBe(0);
+  });
+
+  it('fails with the skip hint when a manifest route is malformed', () => {
+    fs.writeFileSync(
+      path.join(dir, 'prerender-manifest.json'),
+      JSON.stringify({ routes: { '/_not-found': route('/_not-found', false), '/broken': null } })
+    );
+
+    const { status, output } = run();
+
+    expect(status).toBe(1);
+    expect(output).toContain("Can't check");
+    expect(output).toContain('SKIP_LIFETIME_CHECK=1 skips this check');
+  });
+
   it("fails with the skip hint when the build's manifest can't be read", () => {
     const { status, output } = run();
 

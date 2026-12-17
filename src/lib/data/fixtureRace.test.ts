@@ -6,8 +6,8 @@ import { raceInvariantProblems } from '~/test/raceInvariants';
 
 /*
  * The real-race check (TS-01) over a timeline built end to end: the synthetic replay race served
- * as raw OpenF1 rows, through the real client, Zod, the shared getters and the builder. The
- * fixtures hold no red-flagged race, so DC-04 still needs a recorded one.
+ * as raw OpenF1 rows, through the real client, Zod, the shared getters and the builder. A
+ * recorded red-flagged race runs the same check in `redFlagRace.test.ts` (DC-04).
  */
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 // The app's 30-a-minute throttle would make each build wait

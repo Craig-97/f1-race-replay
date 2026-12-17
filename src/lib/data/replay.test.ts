@@ -70,6 +70,7 @@ describe('getReplayTimeline', () => {
 
     expect(await getReplayTimeline(11428)).toMatchObject({
       ok: true,
+      builtAt: now,
       // A second before Next counts it stale
       staleAt: now + stale - 1000
     });
@@ -86,6 +87,7 @@ describe('getReplayTimeline', () => {
     expect(await getReplayTimeline(11428)).toEqual({
       ok: false,
       reason: 'unavailable',
+      builtAt: now,
       staleAt: now + stale - 1000
     });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith(life);
