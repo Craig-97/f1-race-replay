@@ -1,18 +1,6 @@
 import { Driver, SessionResult } from '~/lib/openf1';
-import {
-  ClassificationRow,
-  driverName,
-  driverSurname,
-  FALLBACK_TEAM_COLOUR,
-  ResultStatus
-} from '~/lib/season';
-
-const resultStatus = (result: SessionResult): ResultStatus => {
-  if (result.dsq) return 'dsq';
-  if (result.dns) return 'dns';
-  if (result.dnf) return 'dnf';
-  return 'finished';
-};
+import { resultStatus } from '~/lib/replay';
+import { ClassificationRow, driverName, driverSurname, FALLBACK_TEAM_COLOUR } from '~/lib/season';
 
 /* A race's classification in finishing order; unclassified cars last, in OpenF1's order */
 export const buildClassification = ({

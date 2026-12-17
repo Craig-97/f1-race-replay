@@ -1,6 +1,6 @@
 import {
   byPreviousPosition,
-  formatGap,
+  formatResultGap,
   formatLapGap,
   formatLapTime,
   formatPoints,
@@ -119,15 +119,15 @@ describe('standingChange', () => {
   });
 });
 
-describe('formatGap', () => {
+describe('formatResultGap', () => {
   it('writes seconds with three decimals', () => {
-    expect(formatGap(12.594)).toBe('+12.594s');
-    expect(formatGap(0.7)).toBe('+0.700s');
+    expect(formatResultGap(12.594)).toBe('+12.594s');
+    expect(formatResultGap(0.7)).toBe('+0.700s');
   });
 
   it('writes laps down', () => {
-    expect(formatGap({ laps: 1 })).toBe('+1 Lap');
-    expect(formatGap({ laps: 2 })).toBe('+2 Laps');
+    expect(formatResultGap({ laps: 1 })).toBe('+1 Lap');
+    expect(formatResultGap({ laps: 2 })).toBe('+2 Laps');
   });
 });
 

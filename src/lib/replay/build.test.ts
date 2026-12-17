@@ -292,7 +292,6 @@ describe('buildReplayTimeline', () => {
       startTime: at(index * 20),
       duration: 20,
       sectors: [5, 5, 10],
-      speeds: { i1: null, i2: null, trap: null },
       isPitOutLap: false
     }));
     const raceOf = (carOne: Lap[]) =>

@@ -73,6 +73,21 @@ describe('OpenF1 schemas', () => {
     expect(missingColour.teamColour).toBeNull();
   });
 
+  it('parses a driver without a broadcast name, and leaves it out', () => {
+    const { broadcast_name: _, ...rest } = drivers[0];
+    const [driver] = parse('drivers', [rest]);
+
+    expect(driver.code).toBe('VER');
+    expect(driver).not.toHaveProperty('broadcastName');
+  });
+
+  it('parses a driver whose broadcast name is null', () => {
+    const [driver] = parse('drivers', [{ ...drivers[0], broadcast_name: null }]);
+
+    expect(driver.code).toBe('VER');
+    expect(driver).not.toHaveProperty('broadcastName');
+  });
+
   it('parses laps, including a lap with no start time or duration', () => {
     const rows = parse('laps', laps);
 
@@ -82,18 +97,24 @@ describe('OpenF1 schemas', () => {
       startTime: Date.parse('2025-12-07T13:03:27.584Z'),
       duration: 91.994,
       sectors: [21.142, 38.489, 32.363],
-      speeds: { i1: 284, i2: 293, trap: 307 },
       isPitOutLap: false
     });
     expect(rows[3]).toMatchObject({ startTime: null, duration: null, isPitOutLap: false });
   });
 
-  it('keeps a missing or null sector time or speed as null', () => {
-    const { duration_sector_1: _, i1_speed: __, ...partial } = laps[0];
-    const [lap] = parse('laps', [{ ...partial, duration_sector_3: null, st_speed: null }]);
+  it('keeps a missing or null sector time as null', () => {
+    const { duration_sector_1: _, ...partial } = laps[0];
+    const [lap] = parse('laps', [{ ...partial, duration_sector_3: null }]);
 
     expect(lap.sectors).toEqual([null, 38.489, null]);
-    expect(lap.speeds).toEqual({ i1: null, i2: 293, trap: null });
+  });
+
+  it('parses a lap without speeds, and leaves them out', () => {
+    const { i1_speed: _, i2_speed: __, st_speed: ___, ...rest } = laps[0];
+    const [lap] = parse('laps', [rest]);
+
+    expect(lap.duration).toBe(91.994);
+    expect(lap).not.toHaveProperty('speeds');
   });
 
   it('parses location samples', () => {
@@ -101,8 +122,18 @@ describe('OpenF1 schemas', () => {
       time: Date.parse('2025-12-07T13:03:27.154Z'),
       driverNumber: 1,
       x: 1525,
-      y: 2190,
-      z: -240
+      y: 2190
+    });
+  });
+
+  it('parses a location sample without a height', () => {
+    const { z: _, ...rest } = location[0];
+
+    expect(parse('location', [rest])[0]).toEqual({
+      time: Date.parse('2025-12-07T13:03:27.154Z'),
+      driverNumber: 1,
+      x: 1525,
+      y: 2190
     });
   });
 

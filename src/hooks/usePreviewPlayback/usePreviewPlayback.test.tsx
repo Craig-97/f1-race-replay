@@ -1,4 +1,5 @@
 import { Activity, useEffect } from 'react';
+import { renderToString } from 'react-dom/server';
 import { act, render, screen } from '@testing-library/react';
 import { decodeTimeline, openingLapExcerpt, towerAt } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
@@ -349,6 +350,21 @@ describe('usePreviewPlayback', () => {
     preview.hide();
     preview.show();
     expect(time()).toBeCloseTo(28, 0);
+  });
+
+  it('hydrates server HTML as not paused with reduced motion, then pauses', async () => {
+    motionState.reduce = true;
+    const mismatch = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(tree({}));
+    expect(container).toHaveTextContent(/^not paused$/);
+
+    render(tree({}), { container, hydrate: true });
+    await act(async () => undefined);
+
+    expect(screen.getByTestId('stage')).toHaveTextContent(/^paused$/);
+    expect(mismatch).not.toHaveBeenCalled();
+    container.remove();
   });
 
   it('plays when asked to with reduced motion', async () => {

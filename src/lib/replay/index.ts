@@ -9,6 +9,7 @@ export * from './forSpeed';
 export * from './format';
 export * from './interpolate';
 export * from './quality';
+export * from './resultStatus';
 export * from './startLights';
 export * from './status';
 export * from './tower';

@@ -68,7 +68,11 @@ describe('getReplayTimeline', () => {
     season([race(11428, { endedAgo })]);
     vi.mocked(assembleTimeline).mockResolvedValue({ timeline, missing });
 
-    expect(await getReplayTimeline(11428)).toMatchObject({ ok: true, staleAt: now + stale });
+    expect(await getReplayTimeline(11428)).toMatchObject({
+      ok: true,
+      // A second before Next counts it stale
+      staleAt: now + stale - 1000
+    });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith(life);
   });
 
@@ -82,7 +86,7 @@ describe('getReplayTimeline', () => {
     expect(await getReplayTimeline(11428)).toEqual({
       ok: false,
       reason: 'unavailable',
-      staleAt: now + stale
+      staleAt: now + stale - 1000
     });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith(life);
   });
