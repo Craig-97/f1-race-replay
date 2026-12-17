@@ -32,7 +32,7 @@ export default async function HomePage() {
       year={year}
       hero={
         latest ? (
-          <LatestRaceHero race={latest} outline={getCircuitOutline(latest.circuitKey)} />
+          <LatestRaceHero race={latest} outline={getCircuitOutline(latest)} />
         ) : null
       }
     />

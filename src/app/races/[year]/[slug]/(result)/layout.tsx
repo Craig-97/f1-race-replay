@@ -28,7 +28,7 @@ export const generateStaticParams = async () => {
 const Hero = async ({ params }: { params: Params }) => {
   const race = await raceFrom(params);
   if (!race) notFound();
-  return <RaceHero race={race} outline={getCircuitOutline(race.circuitKey)} />;
+  return <RaceHero race={race} outline={getCircuitOutline(race)} />;
 };
 
 // Below `navigation()`: a card's per-link prefetch renders only the hero (no OpenF1 calls for a

@@ -44,7 +44,7 @@ const Replay = async ({ params }: { params: Params }) => {
       sessionKey={race.sessionKey}
       raceName={race.name}
       header={<ReplayHeader race={race} slug={race.slug} />}
-      outline={getCircuitOutline(race.circuitKey)}
+      outline={getCircuitOutline(race)}
     />
   );
 };
