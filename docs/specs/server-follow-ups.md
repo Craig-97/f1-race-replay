@@ -168,14 +168,19 @@ None left: settled below.
      not an OpenF1 build.
    - The build runs inside the cron's own invocation, so one still running at the run's end is
      lost. `COLD_BUILD_ALLOWANCE_MS` stays at 60 s: a cold build normally takes about 20 s.
+   - Each run reads every cached race's timeline (0.5-0.7 MB each) from the Runtime Cache into
+     the cron function, where the old CDN or ISR hit was cancelled unread. That's tens of MB a
+     day, well inside the run's time.
 3. **Cached vs built: counted with a process-wide counter of OpenF1 requests sent**
    (`openF1RequestCount()`), not timed. A visitor's build running in the same instance at the
    same moment can make a cached race look cold. That only adds a 40 s wait, which errs on the
-   safe side. A stale remote-cache entry that rebuilds in the background after it's served can
+   safe side. In the other direction, a page filling the same timeline at that moment (Next
+   shares in-flight fills, and pages count in their own copy of the counter) can make a race the
+   cron waited on look cached, so the gap is skipped. A stale remote-cache entry that rebuilds in the background after it's served can
    look cached (the old `STALE` header counted it as built). The next race may then start
    without the gap, but both still go through the process-wide 30-a-minute throttle.
-5. **A rejected replay isn't caught by the cron.** `getReplayTimeline` turns every failure into
+4. **A rejected replay isn't caught by the cron.** `getReplayTimeline` turns every failure into
    `failed` except Next's control-flow errors, which it rethrows on purpose. The cron route is
    never prerendered, so none should arrive there.
-4. **The optional requests' retries are not bounded at all beyond the client's 3 per request.**
+5. **The optional requests' retries are not bounded at all beyond the client's 3 per request.**
    There are only two such requests, so the worst case is 6 retries more than today.

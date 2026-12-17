@@ -37,7 +37,7 @@ export interface PrebuildSummary {
 }
 
 /* One race's replay, and how many OpenF1 requests the process sent while it ran */
-export interface ReplayAttempt {
+interface ReplayAttempt {
   result: ReplayResult;
   requests: number;
 }

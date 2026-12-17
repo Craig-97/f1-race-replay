@@ -59,9 +59,10 @@ interface MeasureOptions<T> {
 const storage = new AsyncLocalStorage<FillContext>();
 
 /*
- * Every OpenF1 request sent through this copy of the module (each try counts; Next bundles a copy
- * per route, and a route's own requests all go through its copy). The cron reads it before and
- * after a replay to tell one served from the cache from one that was built.
+ * Every OpenF1 request sent through this copy of the module (each try counts). Next bundles one
+ * copy for the route handlers and one for the pages, so the cron's count includes other route
+ * handlers' requests but not the pages'. The cron reads it before and after a replay to tell one
+ * served from the cache from one that was built.
  */
 let requestsSent = 0;
 export const openF1RequestCount = () => requestsSent;
