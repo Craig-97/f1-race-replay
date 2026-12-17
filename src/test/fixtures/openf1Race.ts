@@ -57,7 +57,8 @@ const driverRow = (
   name_acronym: driver.code,
   full_name: driver.fullName,
   last_name: driver.lastName,
-  broadcast_name: driver.broadcastName,
+  // Sent by OpenF1, not parsed
+  broadcast_name: driver.code,
   team_name: driver.teamName,
   team_colour: driver.teamColour?.slice(1) ?? null
 });
@@ -70,9 +71,10 @@ const lapRow = (lap: Lap, iso: (time: number) => string): Row => ({
   duration_sector_1: lap.sectors[0],
   duration_sector_2: lap.sectors[1],
   duration_sector_3: lap.sectors[2],
-  i1_speed: lap.speeds.i1,
-  i2_speed: lap.speeds.i2,
-  st_speed: lap.speeds.trap,
+  // Sent by OpenF1, not parsed
+  i1_speed: null,
+  i2_speed: null,
+  st_speed: null,
   is_pit_out_lap: lap.isPitOutLap
 });
 
@@ -113,7 +115,8 @@ export const openF1RaceRows = ({ race, previous }: Options) => {
       driver_number: sample.driverNumber,
       x: sample.x,
       y: sample.y,
-      z: sample.z
+      // Sent by OpenF1, not parsed
+      z: 0
     })),
     position: positions.map(change => ({
       date: iso(change.time),
