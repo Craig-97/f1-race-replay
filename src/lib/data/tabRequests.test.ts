@@ -122,6 +122,21 @@ describe('the OpenF1 requests of each results tab', () => {
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['hours'], ['max']]);
   });
 
+  // A new error makes the remote fill fail in a build too, so no entry holds the nested one
+  it('fails the fastest laps with a new error when the race result it reads fails', async () => {
+    const nested = new Error('OpenF1 rate limit (429)');
+    vi.mocked(getRaceResult).mockRejectedValueOnce(nested);
+
+    const error = await getFastestLaps(abuDhabi2025).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({
+      message: 'Fastest laps 9839: race result failed',
+      cause: nested
+    });
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
   it('waits a day past the 3 days before keeping complete standings for good', async () => {
     vi.mocked(getRaceResult).mockResolvedValue(classified(10, 50, 43, 20, 3, 2));
     const endingAgo = (hours: number) => [

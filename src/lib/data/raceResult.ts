@@ -17,7 +17,7 @@ export const getRaceResult = async ({
   /* The race's end (ISO) */
   endsAt: string;
 }): Promise<ClassificationRow[]> => {
-  'use cache';
+  'use cache: remote';
   if (resultMayChange(endsAt, Date.now())) cacheLife('hours');
   else cacheLife('max');
   cacheTag(`race-${sessionKey}`);

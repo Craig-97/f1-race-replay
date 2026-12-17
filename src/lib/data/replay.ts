@@ -16,6 +16,9 @@ import { getRaceBySessionKey } from './season';
  * failed is kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete
  * to replay is an answer too, kept for a few minutes (it may still be filling in); anything else
  * (OpenF1 failing or rate-limiting, a build too slow for the cache) throws and caches nothing.
+ * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
+ * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
+ * the Runtime Cache's 2 MB item limit.
  */
 const buildTimeline = async ({
   sessionKey,
@@ -29,7 +32,7 @@ const buildTimeline = async ({
   endsAt: string;
   circuitKey: number;
 }): Promise<ReplayResult> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`replay-${sessionKey}`);
 
   const settling = resultMayChange(endsAt, Date.now());

@@ -4,6 +4,7 @@ import { getLaps, getStints, measureOpenF1Usage } from '~/lib/openf1';
 import { cachedResultMayChange, FastestLapRow } from '~/lib/season';
 import { buildFastestLaps } from './buildFastestLaps';
 import { getRaceResult } from './raceResult';
+import { rethrowFresh } from './rethrowFresh';
 
 /*
  * Every classified driver's quickest lap of a finished race. Two OpenF1 requests (laps and stints)
@@ -19,7 +20,7 @@ export const getFastestLaps = async ({
   /* The race's end (ISO) */
   endsAt: string;
 }): Promise<FastestLapRow[]> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
   const [laps, stints, classification] = await measureOpenF1Usage(
@@ -27,7 +28,10 @@ export const getFastestLaps = async ({
       Promise.all([
         getLaps({ sessionKey }),
         getStints({ sessionKey }),
-        getRaceResult({ sessionKey, endsAt })
+        // A new error, so this entry isn't stored holding the nested one (`rethrowFresh`)
+        getRaceResult({ sessionKey, endsAt }).catch(error =>
+          rethrowFresh(`Fastest laps ${sessionKey}: race result`, error)
+        )
       ]),
     { scope: 'fastest-laps', key: sessionKey }
   );

@@ -10,6 +10,7 @@ import {
 import { cachedResultMayChange, RaceStandings } from '~/lib/season';
 import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
 import { getRaceResult } from './raceResult';
+import { rethrowFresh } from './rethrowFresh';
 import { getSeason } from './season';
 
 /*
@@ -46,10 +47,14 @@ export const getRaceStandings = async ({
   year: number;
   sessionKey: number;
 }): Promise<RaceStandings> => {
-  'use cache';
+  'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
-  const season = await getSeason(year);
+  // Nested cached reads fail with a new error, so this entry isn't stored holding theirs
+  // (`rethrowFresh`)
+  const season = await getSeason(year).catch(error =>
+    rethrowFresh(`Standings ${sessionKey}: season ${year}`, error)
+  );
   const race = season.find(candidate => candidate.sessionKey === sessionKey);
   if (!race?.round) throw new Error(`No race ${sessionKey} in ${year}`);
   const { round } = race;
@@ -63,7 +68,9 @@ export const getRaceStandings = async ({
       const [driverRows, teamRows, classification] = await Promise.all([
         getDriverStandings({ meetingKey }),
         getTeamStandings({ meetingKey }),
-        getRaceResult({ sessionKey, endsAt: race.endsAt })
+        getRaceResult({ sessionKey, endsAt: race.endsAt }).catch(error =>
+          rethrowFresh(`Standings ${sessionKey}: race result`, error)
+        )
       ]);
       const absentDrivers = await findAbsentDrivers({
         driverNumbers: absentDriverNumbers({

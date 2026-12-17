@@ -173,4 +173,46 @@ describe('getRaceStandings', () => {
 
     await expect(saoPaulo()).rejects.toThrow('OpenF1 is down');
   });
+
+  // The 429 inside the race result read by the standings: a new error (`rethrowFresh`), so the
+  // remote fill fails in a build too and no entry holds the nested failure; no lifetime is set
+  it('throws a new error when the classification it reads fails, setting no lifetime', async () => {
+    const nested = new Error('OpenF1 rate limit (429)');
+    vi.mocked(getRaceResult).mockRejectedValue(nested);
+
+    await expect(saoPaulo()).rejects.toMatchObject({
+      message: `Standings 9636: race result failed`,
+      cause: nested
+    });
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  it('throws a new error when the season it reads fails', async () => {
+    const nested = new Error('OpenF1 rate limit (429)');
+    vi.mocked(getSeason).mockRejectedValue(nested);
+
+    await expect(saoPaulo()).rejects.toMatchObject({
+      message: `Standings 9636: season 2024 failed`,
+      cause: nested
+    });
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+
+  // The race result it reads may be a day-old copy from before the result was final
+  it('rechecks hourly until a day after the result can no longer change', async () => {
+    const endsAt = Date.parse('2024-11-03T17:30:00Z');
+    const day = 24 * 60 * 60 * 1000;
+    vi.useFakeTimers({ now: endsAt + 4 * day - 1, toFake: ['Date'] });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+
+    await saoPaulo();
+    expect(lifetime()).toEqual(['hours']);
+
+    vi.mocked(cacheLife).mockClear();
+    vi.setSystemTime(endsAt + 4 * day);
+    await saoPaulo();
+    expect(lifetime()).toEqual(['max']);
+  });
 });
