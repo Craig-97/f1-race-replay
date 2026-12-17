@@ -5,6 +5,7 @@ import { getDrivers, getDriverStandings, getTeamStandings } from '~/lib/openf1';
 import championshipDrivers from '~/lib/openf1/fixtures/championship_drivers.json';
 import championshipTeams from '~/lib/openf1/fixtures/championship_teams.json';
 import { ENDPOINT_SCHEMAS } from '~/lib/openf1/schemas';
+import { currentOpenF1Fill } from '~/lib/openf1/usage';
 import { ClassificationRow, Race } from '~/lib/season';
 import { getRaceResult } from './raceResult';
 import { getRaceStandings } from './raceStandings';
@@ -86,6 +87,18 @@ describe('getRaceStandings', () => {
       driverNumber: [20, 3, 2],
       meetingKey: { gte: 1229, lte: 1249 }
     });
+  });
+
+  it('looks the season up inside its measured fill, so the deadline covers it', async () => {
+    let insideFill: boolean | undefined;
+    vi.mocked(getSeason).mockImplementation(async () => {
+      insideFill = currentOpenF1Fill() !== undefined;
+      return season;
+    });
+
+    await saoPaulo();
+
+    expect(insideFill).toBe(true);
   });
 
   it("names a sprint-only driver from this weekend's entry", async () => {
