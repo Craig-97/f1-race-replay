@@ -29,6 +29,9 @@ import { getRaceLocation } from './raceLocation';
 
 type TimedLap = Lap & { startTime: number; duration: number };
 
+/* What a replay can be built without, when its request fails */
+export type OptionalData = 'pit stops' | 'weather';
+
 /* Each driver's quickest lap that is timed and not a pit out-lap, quickest first */
 const bestLaps = (laps: Lap[]) => {
   const seen = new Set<number>();
@@ -47,13 +50,13 @@ const bestLaps = (laps: Lap[]) => {
  */
 const optional = async <T>(
   request: Promise<T>,
-  { sessionKey, name }: { sessionKey: number; name: string }
+  { sessionKey, name }: { sessionKey: number; name: OptionalData }
 ): Promise<T | null> => {
   try {
     return await request;
   } catch (error) {
     unstable_rethrow(error);
-    console.warn(`Replay ${sessionKey}: ${name} request failed, building without it`, error);
+    console.warn(`Replay ${sessionKey}: ${name} left out of the build`, error);
     return null;
   }
 };
@@ -79,7 +82,7 @@ export const assembleTimeline = async ({
    * missing location data, or a tyre not known yet
    */
   settling: boolean;
-}): Promise<{ timeline: ReplayTimeline; missing: string[] }> => {
+}): Promise<{ timeline: ReplayTimeline; missing: OptionalData[] }> => {
   const [drivers, laps, positions, intervals, stints, pitStops, raceControl, results, weatherRows] =
     await Promise.all([
       getDrivers({ sessionKey }),
@@ -94,9 +97,10 @@ export const assembleTimeline = async ({
     ]);
   const pits = pitStops ?? [];
   const weather = weatherRows ?? [];
-  const missing = [pitStops ? null : 'pit stops', weatherRows ? null : 'weather'].filter(
-    name => name !== null
-  );
+  const missing = [
+    pitStops ? null : ('pit stops' as const),
+    weatherRows ? null : ('weather' as const)
+  ].filter(name => name !== null);
   const window = replayWindow({ laps, positions, sessionStart });
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);

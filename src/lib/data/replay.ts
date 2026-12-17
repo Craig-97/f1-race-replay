@@ -41,7 +41,7 @@ const buildTimeline = async ({
         partial = built.missing.length > 0;
         if (settling || partial) cacheLife('hours');
         else cacheLife('max');
-        return { ok: true, timeline: built.timeline };
+        return { ok: true, timeline: built.timeline, partial };
       } catch (error) {
         // Checked here: errors thrown out of a cache scope lose their class
         if (!(error instanceof NotReplayableError)) throw error;
@@ -64,7 +64,8 @@ const buildTimeline = async ({
 };
 
 export type ReplayResult =
-  | { ok: true; timeline: ReplayTimeline }
+  /* partial: built without weather or pit stops because their request failed (kept for hours) */
+  | { ok: true; timeline: ReplayTimeline; partial: boolean }
   /*
    * not-found: no such race session. not-finished: the race isn't finished (see Statuses).
    * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes).

@@ -3,7 +3,7 @@ import { cacheLife } from 'next/cache';
 import { recordOpenF1Attempt } from '~/lib/openf1/usage';
 import { NotReplayableError, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
-import { assembleTimeline } from './assembleTimeline';
+import { assembleTimeline, OptionalData } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
 import { getRaceBySessionKey } from './season';
 
@@ -48,7 +48,7 @@ describe('getReplayTimeline', () => {
   it('builds a finished race, settling only in its first 3 days', async () => {
     season([race(11428), race(11430, { endedAgo: days(1) })]);
 
-    expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline });
+    expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline, partial: false });
     expect(vi.mocked(assembleTimeline)).toHaveBeenLastCalledWith(
       expect.objectContaining({ sessionKey: 11428, settling: false })
     );
@@ -142,20 +142,27 @@ describe('getReplayTimeline', () => {
 
     for (const built of incomplete) {
       vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline: built, missing: [] });
-      expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: built });
+      expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: built, partial: false });
       expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('max');
     }
   });
 });
 
 describe('a timeline built without weather or pit stops', () => {
-  const partial = { timeline: { ...timeline, weather: [] }, missing: ['weather'] };
+  const partial = {
+    timeline: { ...timeline, weather: [] },
+    missing: ['weather'] as OptionalData[]
+  };
 
   it('is kept for hours even once the result is final', async () => {
     season([race(11428)]);
     vi.mocked(assembleTimeline).mockResolvedValueOnce(partial);
 
-    expect(await getReplayTimeline(11428)).toEqual({ ok: true, timeline: partial.timeline });
+    expect(await getReplayTimeline(11428)).toEqual({
+      ok: true,
+      timeline: partial.timeline,
+      partial: true
+    });
     expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
   });
 
@@ -163,10 +170,10 @@ describe('a timeline built without weather or pit stops', () => {
   it('is kept for hours whatever was left out, settling or not', async () => {
     season([race(11428), race(11430, { endedAgo: days(1) })]);
 
-    for (const missing of [['pit stops'], ['pit stops', 'weather']]) {
+    for (const missing of [['pit stops'], ['pit stops', 'weather']] as OptionalData[][]) {
       for (const sessionKey of [11428, 11430]) {
         vi.mocked(assembleTimeline).mockResolvedValueOnce({ timeline, missing });
-        expect(await getReplayTimeline(sessionKey)).toEqual({ ok: true, timeline });
+        expect(await getReplayTimeline(sessionKey)).toEqual({ ok: true, timeline, partial: true });
         expect(vi.mocked(cacheLife)).toHaveBeenLastCalledWith('hours');
         expect(vi.mocked(cacheLife)).not.toHaveBeenCalledWith('max');
         vi.mocked(cacheLife).mockClear();
@@ -198,7 +205,7 @@ describe('OpenF1 usage of a build', () => {
   let log: ReturnType<typeof vi.spyOn>;
 
   /* A build that sends two requests to OpenF1, then gives `result` */
-  const build = (result: () => Promise<{ timeline: ReplayTimeline; missing: string[] }>) =>
+  const build = (result: () => Promise<{ timeline: ReplayTimeline; missing: OptionalData[] }>) =>
     vi.mocked(assembleTimeline).mockImplementationOnce(async () => {
       recordOpenF1Attempt({ endpoint: 'laps', attempt: 0, status: 200, bytes: 100 });
       recordOpenF1Attempt({ endpoint: 'laps', attempt: 1, status: 200, bytes: 100 });
