@@ -1,7 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { buildQuery, QueryParams } from './query';
-import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, SKIP_BAD_ROWS } from './schemas';
+import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, MAX_BAD_ROW_SHARE } from './schemas';
 import { createThrottle } from './throttle';
 import { recordOpenF1Attempt } from './usage';
 
@@ -90,23 +90,54 @@ const parseOrThrow = <T extends z.ZodType>(
   });
 };
 
-/* Parses each row on its own, keeping the ones that match and warning about the rest */
+/*
+ * How many of `total` rows may be bad: `share` of them rounded down, at least one, but never all
+ * of them unless the share is 1 (all bad is a format change, not a stray row)
+ */
+const badRowAllowance = (total: number, share: number) =>
+  share >= 1 ? total : Math.min(Math.max(1, Math.floor(total * share)), total - 1);
+
+interface GoodRowsOptions {
+  rows: unknown[];
+  url: string;
+  maxBadShare: number;
+}
+
+/*
+ * Parses each row on its own, keeping the ones that match and warning about the rest. Throws
+ * when more rows are bad than `maxBadShare` allows.
+ */
 const parseGoodRows = <E extends Endpoint>(
   endpoint: E,
-  { rows, url }: { rows: unknown[]; url: string }
+  { rows, url, maxBadShare }: GoodRowsOptions
 ) => {
   const parsed: EndpointRow<E>[] = [];
-  const skipped: string[] = [];
+  // Only the first three bad rows are described: a format change can make every row bad
+  const firstIssues: string[] = [];
+  let skipped = 0;
+  let firstError: z.ZodError | undefined;
   rows.forEach((row, index) => {
     const result = ENDPOINT_SCHEMAS[endpoint].safeParse(row);
-    if (result.success) parsed.push(result.data as EndpointRow<E>);
-    else skipped.push(`${index}: ${describeIssues(result.error)}`);
+    if (result.success) {
+      parsed.push(result.data as EndpointRow<E>);
+      return;
+    }
+    skipped++;
+    firstError ??= result.error;
+    if (firstIssues.length < 3) firstIssues.push(`${index}: ${describeIssues(result.error)}`);
   });
-  if (skipped.length > 0) {
-    console.warn(
-      `Skipped ${skipped.length} of ${rows.length} OpenF1 ${endpoint} rows from ${url} (${skipped.slice(0, 3).join('; ')})`
+  if (skipped === 0) return parsed;
+
+  const issues = firstIssues.join('; ');
+  if (skipped > badRowAllowance(rows.length, maxBadShare)) {
+    throw new OpenF1Error(
+      `Unexpected OpenF1 ${endpoint} data: ${skipped} of ${rows.length} rows bad (${issues})`,
+      { cause: firstError }
     );
   }
+  console.warn(
+    `Skipped ${skipped} of ${rows.length} OpenF1 ${endpoint} rows from ${url} (${issues})`
+  );
   return parsed;
 };
 
@@ -180,9 +211,10 @@ export const createOpenF1Fetch = ({
     }
 
     const body = parseJson(response.body, url);
-    if (SKIP_BAD_ROWS.has(endpoint)) {
+    const maxBadShare = MAX_BAD_ROW_SHARE[endpoint];
+    if (maxBadShare !== undefined) {
       const rows = parseOrThrow(z.array(z.unknown()), { body, endpoint });
-      return parseGoodRows(endpoint, { rows, url });
+      return parseGoodRows(endpoint, { rows, url, maxBadShare });
     }
     return parseOrThrow(z.array(ENDPOINT_SCHEMAS[endpoint]), {
       body,

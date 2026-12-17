@@ -333,9 +333,19 @@ export type Endpoint = keyof typeof ENDPOINT_SCHEMAS;
 
 /*
  * Endpoints whose rows are parsed one by one, a bad row skipped (with a warning) instead of
- * failing the whole response: a missing weather figure mustn't stop a replay being built
+ * failing the whole response, and the share of a response's rows that may be bad. One odd sample
+ * among a race's ~450,000 locations mustn't stop a replay being built, but more than 1% bad
+ * means the format changed, so that still fails. Weather is optional: any number may be bad.
+ * Endpoints left out are strict: one bad row fails the response.
  */
-export const SKIP_BAD_ROWS: ReadonlySet<Endpoint> = new Set(['weather']);
+export const MAX_BAD_ROW_SHARE: Partial<Record<Endpoint, number>> = {
+  location: 0.01,
+  intervals: 0.01,
+  position: 0.01,
+  race_control: 0.01,
+  pit: 0.01,
+  weather: 1
+};
 export type EndpointRow<E extends Endpoint> = z.output<(typeof ENDPOINT_SCHEMAS)[E]>;
 
 export type Session = EndpointRow<'sessions'>;
