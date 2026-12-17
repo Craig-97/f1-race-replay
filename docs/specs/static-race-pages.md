@@ -1,6 +1,6 @@
 # Static finished race pages (audit SV-02 + SV-03)
 
-Status: Approved
+Status: Built
 Branch: `fix/static-race-pages`
 
 ## Why
@@ -29,11 +29,12 @@ Out (not this time):
 
 ## How it works
 
-**Not-found under `/races/[year]`** (unknown season, unknown race, unknown race tab): same
+**Not-found under `/races/[year]`** (unknown season or race; a URL that matches no route, such as
+`/races/2025/abu-dhabi/nonsense`, gets the root not-found, as on master): same
 message, same button styles, the way back is worked out from the URL alone on the client
 (`SeasonBackLink`, which already reads the params there):
 
-- Below a season (`/races/2025/not-a-race`, `/races/2025/abu-dhabi/nonsense`) with a year from
+- Below a season (`/races/2025/not-a-race`, `/races/2025/not-a-race/replay`) with a year from
   2023 (`FIRST_SEASON`) on, written as a plain 4-digit number: **All 2025 races** →
   `/races/2025`.
 - On the season page itself (`/races/2022`, `/races/abc`), or for any other year: **Go to the
@@ -102,7 +103,7 @@ None.
 
 ## QA notes
 
-- Not-found at `/races/2025/not-a-race`, `/races/2025/abu-dhabi/nonsense`, `/races/2022`,
+- Not-found at `/races/2025/not-a-race`, `/races/2025/not-a-race/replay`, `/races/2022`,
   `/races/abc`, `/races/2025/abu-dhabi/replay` for an unknown race; desktop and 375px; focus ring
   on the button.
 - An upcoming race's page still has no tabs and its tab URLs still redirect.
@@ -113,13 +114,13 @@ None.
 
 The not-found button can change label on some URLs; the race tabs look the same.
 
-| Shot                    | Route                         | Viewport | Motion | Steps |
-| ----------------------- | ----------------------------- | -------- | ------ | ----- |
-| not-found-race-desktop  | `/races/2025/not-a-race`      | desktop  | off    | none  |
-| not-found-race-mobile   | `/races/2025/not-a-race`      | mobile   | off    | none  |
-| not-found-season-mobile | `/races/2022`                 | mobile   | off    | none  |
-| race-tabs-desktop       | `/races/2024/qatar`           | desktop  | off    | none  |
-| race-tabs-mobile        | `/races/2024/qatar`           | mobile   | off    | none  |
+| Shot                    | Route                    | Viewport | Motion | Steps |
+| ----------------------- | ------------------------ | -------- | ------ | ----- |
+| not-found-race-desktop  | `/races/2025/not-a-race` | desktop  | off    | none  |
+| not-found-race-mobile   | `/races/2025/not-a-race` | mobile   | off    | none  |
+| not-found-season-mobile | `/races/2022`            | mobile   | off    | none  |
+| race-tabs-desktop       | `/races/2024/qatar`      | desktop  | off    | none  |
+| race-tabs-mobile        | `/races/2024/qatar`      | mobile   | off    | none  |
 
 ## Open questions
 

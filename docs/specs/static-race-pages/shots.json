@@ -1,0 +1,19 @@
+{
+  "out": "docs/specs/static-race-pages/screenshots",
+  "baseUrl": "http://localhost:3003",
+  "shots": [
+    { "name": "not-found-race-desktop", "path": "/races/2025/not-a-race", "viewport": "desktop" },
+    { "name": "not-found-race-mobile", "path": "/races/2025/not-a-race", "viewport": "mobile" },
+    { "name": "not-found-season-mobile", "path": "/races/2022", "viewport": "mobile" },
+    { "name": "race-tabs-desktop", "path": "/races/2024/qatar", "viewport": "desktop" },
+    { "name": "race-tabs-mobile", "path": "/races/2024/qatar", "viewport": "mobile", "fullPage": true },
+    { "name": "not-found-season-desktop", "path": "/races/2022", "viewport": "desktop" },
+    { "name": "not-found-race-tab-mobile", "path": "/races/2025/abu-dhabi/nonsense", "viewport": "mobile" },
+    { "name": "not-found-season-abc-mobile", "path": "/races/abc", "viewport": "mobile" },
+    { "name": "not-found-future-race-mobile", "path": "/races/2099/x", "viewport": "mobile" },
+    { "name": "not-found-race-focus-desktop", "path": "/races/2025/not-a-race", "viewport": "desktop",
+      "steps": [{ "press": "Tab" }, { "press": "Tab" }, { "press": "Tab" }] },
+    { "name": "race-tabs-fastest-laps-desktop", "path": "/races/2024/qatar/fastest-laps", "viewport": "desktop" },
+    { "name": "race-tabs-championship-mobile", "path": "/races/2024/qatar/championship", "viewport": "mobile", "fullPage": true }
+  ]
+}
