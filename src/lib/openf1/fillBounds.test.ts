@@ -8,6 +8,7 @@ import { measureOpenF1Usage } from './usage';
 const json = (body: unknown, init: ResponseInit = {}) =>
   new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' }, ...init });
 
+const noWait = () => Promise.resolve();
 const unavailable = () => json({}, { status: 503 });
 
 /* The `OpenF1 usage` lines logged so far, parsed */
@@ -37,7 +38,7 @@ describe('a fill’s request bounds', () => {
   describe('retry budget', () => {
     it('shares 8 retries between every request of a fill', async () => {
       const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
-      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: async () => {}, minGap: 0 });
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
 
       const outcome = await fill(() =>
         Promise.allSettled(
@@ -55,7 +56,7 @@ describe('a fill’s request bounds', () => {
 
     it('still retries one request at most 3 times', async () => {
       const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
-      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: async () => {}, minGap: 0 });
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
 
       const error = await fill(() => openf1Fetch('position', { session_key: 1 })).catch(e => e);
 
@@ -68,7 +69,7 @@ describe('a fill’s request bounds', () => {
       const fetchMock = vi.fn<typeof fetch>(async () => {
         throw new TypeError('fetch failed');
       });
-      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: async () => {}, minGap: 0 });
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
 
       const error = await fill(() => openf1Fetch('position', { session_key: 1 }), {
         retryBudget: 0
@@ -81,7 +82,7 @@ describe('a fill’s request bounds', () => {
 
     it('gives each fill, nested or not, a budget of its own', async () => {
       const fetchMock = vi.fn<typeof fetch>(async () => unavailable());
-      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: async () => {}, minGap: 0 });
+      const openf1Fetch = createOpenF1Fetch({ fetch: fetchMock, sleep: noWait, minGap: 0 });
 
       await fill(
         async () => {

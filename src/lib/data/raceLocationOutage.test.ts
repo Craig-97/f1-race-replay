@@ -1,0 +1,68 @@
+// @vitest-environment node
+
+/*
+ * A total location outage through the real client and the app's throttle: every location request
+ * fails. The number of requests a build sends must stay small, and nothing may be sent once the
+ * build has given up.
+ */
+
+const DRIVERS = Array.from({ length: 22 }, (_, index) => index + 1);
+const MINUTE = 60_000;
+
+const fails = (status: number) =>
+  vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ detail: 'busy' }), { status }));
+
+/*
+ * Fills a timeline's location under one measured fill. Resolves with how it ended and how many
+ * requests had been sent by then, once it has settled.
+ */
+const fillLocation = async (fetchMock: ReturnType<typeof fails>) => {
+  // A fresh client and throttle: the app's is held on globalThis across tests
+  delete (globalThis as { openf1Schedule?: unknown }).openf1Schedule;
+  vi.resetModules();
+  vi.stubGlobal('fetch', fetchMock);
+  const { measureOpenF1Usage } = await import('~/lib/openf1');
+  const { getRaceLocation } = await import('./raceLocation');
+  const outcome = measureOpenF1Usage(
+    () => getRaceLocation({ sessionKey: 9839, driverNumbers: DRIVERS, from: 0, to: 1 }),
+    { scope: 'timeline', key: 9839 }
+  ).then(
+    () => ({ ended: 'built', sent: fetchMock.mock.calls.length }),
+    () => ({ ended: 'failed', sent: fetchMock.mock.calls.length })
+  );
+  // Long enough for every retry wait and the 30-a-minute limit to play out
+  await vi.advanceTimersByTimeAsync(5 * MINUTE);
+  return outcome;
+};
+
+describe('a total location outage (22 cars, five batches)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  // Before SV-08 both sent 128: each batch tried twice and then each car alone, 4 tries apiece
+  it.each([
+    // Five batches and the fill's eight retries; nothing is split
+    [503, 13],
+    // The same, plus one batch's five cars alone before the first of them fails
+    [422, 18]
+  ])('sends at most a handful of requests when every one answers %i', async (status, most) => {
+    const fetchMock = fails(status);
+
+    const { ended, sent } = await fillLocation(fetchMock);
+
+    expect(ended).toBe('failed');
+    expect(sent).toBeLessThanOrEqual(most);
+    // Nothing more once the fill has given up
+    await vi.advanceTimersByTimeAsync(30 * MINUTE);
+    expect(fetchMock).toHaveBeenCalledTimes(sent);
+  });
+});
