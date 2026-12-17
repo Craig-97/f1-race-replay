@@ -14,7 +14,8 @@ vi.mock('~/data/circuits.json', () => {
     default: {
       // Reshaped for 2025
       '7': [layout(2023, 'M0 0L1 1Z'), layout(2025, 'M0 0L2 2Z')],
-      '10': [layout(2024, 'M0 0L3 3Z')]
+      '10': [layout(2024, 'M0 0L3 3Z')],
+      '11': []
     }
   };
 });
@@ -41,7 +42,8 @@ describe('getCircuitOutline', () => {
     });
   });
 
-  it('is undefined for a circuit not in the file', () => {
+  it('is undefined for a circuit not in the file, or with no layouts', () => {
     expect(getCircuitOutline({ circuitKey: 99999, year: 2024 })).toBeUndefined();
+    expect(getCircuitOutline({ circuitKey: 11, year: 2024 })).toBeUndefined();
   });
 });

@@ -24,7 +24,7 @@ export const getCircuitOutline = ({
   year: number;
 }): CircuitOutline | undefined => {
   const known = layouts[circuitKey];
-  if (!known) return undefined;
+  if (!known?.length) return undefined;
   const layout = known.findLast(candidate => candidate.from <= year) ?? known[0];
   const { from: _from, ...outline } = layout;
   return outline;

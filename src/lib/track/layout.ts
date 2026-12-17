@@ -46,3 +46,32 @@ export const layoutDistance = (
   const pointsB = centred(toMetres(b));
   return Math.max(furthest(pointsA, pointsB), furthest(pointsB, pointsA));
 };
+
+type Comparable = Pick<Outline, 'points' | 'frame'>;
+
+/* One season's outline of a circuit, and what to store for it (the script's drawn layout) */
+interface Season<T> {
+  year: number;
+  outline: Comparable;
+  drawn: T;
+}
+
+/*
+ * A circuit's seasons, oldest first, grouped into layouts. Each season is compared with the first
+ * outline of the current layout (so small differences can't add up over the years): more than
+ * `SAME_LAYOUT_MAX_METRES` apart starts a new layout from that season. Otherwise the layout keeps
+ * its first season (`from`) and is drawn from this newer season, the latest data. `comparisons`
+ * says what was decided for each season, for the script's log.
+ */
+export const groupLayouts = <T>(seasons: Season<T>[]) => {
+  const layouts: { from: number; base: Comparable; drawn: T }[] = [];
+  const comparisons = seasons.map(({ year, outline, drawn }) => {
+    const current = layouts.at(-1);
+    const distance = current ? layoutDistance(current.base, outline) : null;
+    const changed = distance === null || distance > SAME_LAYOUT_MAX_METRES;
+    if (changed) layouts.push({ from: year, base: outline, drawn });
+    else current!.drawn = drawn;
+    return { year, comparedWith: current?.from ?? null, distance, changed };
+  });
+  return { layouts: layouts.map(({ from, drawn }) => ({ from, drawn })), comparisons };
+};

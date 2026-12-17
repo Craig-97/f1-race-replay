@@ -3,8 +3,9 @@
  * the season cards, race hero and replay loader. A circuit gets one outline per layout: every
  * season it was raced is drawn from that season's race (its fastest lap, using only that lap's
  * location samples for one driver), and a season starts a new entry only when its track differs
- * from the one before by more than `SAME_LAYOUT_MAX_METRES` (`layoutDistance`). Each entry holds
- * `from`, the first season it is drawn for.
+ * from that layout's first season by more than `SAME_LAYOUT_MAX_METRES` (`groupLayouts`). Each
+ * entry holds `from`, the first season it is drawn for, and is drawn from its newest season. A
+ * circuit OpenF1 fails on keeps the layouts it had, and the run exits non-zero.
  *
  *   npm run data:circuits
  *
@@ -14,12 +15,13 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { MissingDataError } from '../../src/lib/errors';
 import { getLaps, getLocation, getSessionResults, getSessions } from '../../src/lib/openf1/getters';
 import { lapPositionRate, MIN_POSITION_RATE } from '../../src/lib/replay/completeness';
 import { FIRST_SEASON } from '../../src/lib/season/constants';
 import { raceStatus } from '../../src/lib/season/status';
 import { CircuitLayout } from '../../src/lib/track/circuits';
-import { layoutDistance, SAME_LAYOUT_MAX_METRES } from '../../src/lib/track/layout';
+import { groupLayouts } from '../../src/lib/track/layout';
 import { buildOutline, fastestLap, outlinePath } from '../../src/lib/track/outline';
 import { Outline } from '../../src/lib/track/types';
 
@@ -61,7 +63,7 @@ const finishedRaces = async (now: number): Promise<SeasonRace[]> => {
 
 const outlineFor = async (session: Session): Promise<Outline> => {
   const lap = fastestLap(await getLaps({ sessionKey: session.sessionKey }));
-  if (!lap) throw new Error('no timed lap');
+  if (!lap) throw new MissingDataError('no timed lap');
   const samples = await getLocation({
     sessionKey: session.sessionKey,
     driverNumber: lap.driverNumber,
@@ -72,17 +74,18 @@ const outlineFor = async (session: Session): Promise<Outline> => {
   });
   const rate = lapPositionRate(samples, lap);
   if (rate < MIN_POSITION_RATE) {
-    throw new Error(`only ${rate.toFixed(1)} distinct positions a second in its fastest lap`);
+    throw new MissingDataError(
+      `only ${rate.toFixed(1)} distinct positions a second in its fastest lap`
+    );
   }
   const outline = buildOutline(samples, { ...lap, circuitKey: session.circuitKey });
   if (outline.length < 2500 || outline.length > 7500) {
-    throw new Error(`implausible lap length ${outline.length} m`);
+    throw new MissingDataError(`implausible lap length ${outline.length} m`);
   }
   return outline;
 };
 
-const toLayout = (session: SeasonRace, outline: Outline): CircuitLayout => ({
-  from: session.year,
+const toLayout = (session: SeasonRace, outline: Outline): Omit<CircuitLayout, 'from'> => ({
   name: session.circuitShortName,
   path: outlinePath(outline.points, { maxPoints: MAX_PATH_POINTS, decimals: 0 }),
   viewBox: outline.viewBox,
@@ -91,37 +94,31 @@ const toLayout = (session: SeasonRace, outline: Outline): CircuitLayout => ({
 });
 
 /*
- * A circuit's layouts, oldest first. Each season's outline is compared with the first outline of
- * the layout before it: a new layout starts where they differ, and otherwise the layout is drawn
- * from this newer race (the latest data, as the cards had before layouts were kept per season). A
- * season whose outline fails is skipped (the layout before covers it). Null when no season could
- * be drawn.
+ * A circuit's layouts, oldest first (`groupLayouts`), or null when no season could be drawn. A
+ * season whose data can't be drawn (MissingDataError: no timed lap, too few positions, an
+ * implausible length) is skipped, and the layout before covers it. Anything else (OpenF1 failing,
+ * a bug) throws, so the circuit keeps the layouts it had rather than losing a season's boundary.
  */
-const layoutsFor = async (sessions: SeasonRace[]) => {
+const layoutsFor = async (sessions: SeasonRace[]): Promise<CircuitLayout[] | null> => {
   const label = `${sessions[0].circuitKey} ${sessions.at(-1)!.circuitShortName}`;
-  const layouts: { layout: CircuitLayout; outline: Outline }[] = [];
+  const seasons = [];
   for (const session of sessions) {
-    let outline: Outline;
     try {
-      outline = await outlineFor(session);
+      const outline = await outlineFor(session);
+      seasons.push({ year: session.year, outline, drawn: toLayout(session, outline) });
     } catch (error) {
-      const reason = (error as Error).message;
-      console.warn(`  ${label} ${session.year}: session ${session.sessionKey} failed (${reason})`);
-      continue;
+      if (!(error instanceof MissingDataError)) throw error;
+      console.warn(
+        `  ${label} ${session.year}: session ${session.sessionKey} skipped (${error.message})`
+      );
     }
-    const current = layouts.at(-1);
-    const distance = current ? layoutDistance(current.outline, outline) : undefined;
-    const changed = distance === undefined || distance > SAME_LAYOUT_MAX_METRES;
-    const compared =
-      distance === undefined ? 'first' : `${distance.toFixed(1)} m from ${current!.layout.from}`;
-    const verdict = changed ? 'new layout' : 'same layout';
-    console.log(
-      `  ${label} ${session.year}: session ${session.sessionKey}, ${compared}, ${verdict}`
-    );
-    if (changed) layouts.push({ layout: toLayout(session, outline), outline });
-    else current!.layout = { ...toLayout(session, outline), from: current!.layout.from };
   }
-  return layouts.length > 0 ? layouts.map(({ layout }) => layout) : null;
+  const { layouts, comparisons } = groupLayouts(seasons);
+  for (const { year, comparedWith, distance, changed } of comparisons) {
+    const compared = distance === null ? 'first' : `${distance.toFixed(1)} m from ${comparedWith}`;
+    console.log(`  ${label} ${year}: ${compared}, ${changed ? 'new layout' : 'same layout'}`);
+  }
+  return layouts.length > 0 ? layouts.map(({ from, drawn }) => ({ from, ...drawn })) : null;
 };
 
 const started = performance.now();
@@ -133,23 +130,21 @@ const failures: string[] = [];
 // One circuit at a time, its seasons in order: the throttle paces the requests anyway
 const entries: [string, CircuitLayout[]][] = [];
 for (const [circuitKey, sessions] of byCircuit) {
-  const layouts = await layoutsFor(sessions);
-  if (layouts) entries.push([String(circuitKey), layouts]);
-  else failures.push(`${circuitKey} ${sessions.at(-1)!.circuitShortName}`);
+  const label = `${circuitKey} ${sessions.at(-1)!.circuitShortName}`;
+  try {
+    const layouts = await layoutsFor(sessions);
+    if (layouts) entries.push([String(circuitKey), layouts]);
+    else failures.push(label);
+  } catch (error) {
+    console.warn(`  ${label}: failed (${(error as Error).message})`);
+    failures.push(label);
+  }
 }
 
 // A circuit that fails this time keeps the layouts it had, so a bad run never empties the file
-// (a file from before layouts were kept per season holds one outline per circuit: it covers all)
-const previous = Object.fromEntries(
-  Object.entries(
-    fs.existsSync(OUT_FILE)
-      ? (JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) as Record<
-          string,
-          CircuitLayout[] | Omit<CircuitLayout, 'from'>
-        >)
-      : {}
-  ).map(([key, value]) => [key, Array.isArray(value) ? value : [{ from: FIRST_SEASON, ...value }]])
-);
+const previous = fs.existsSync(OUT_FILE)
+  ? (JSON.parse(fs.readFileSync(OUT_FILE, 'utf8')) as Record<string, CircuitLayout[]>)
+  : {};
 const circuits = Object.fromEntries(
   Object.entries({ ...previous, ...Object.fromEntries(entries) }).toSorted(
     ([a], [b]) => Number(a) - Number(b)
