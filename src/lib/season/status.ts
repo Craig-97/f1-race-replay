@@ -45,12 +45,12 @@ export const resultMayChange = (endsAt: string, now: number) =>
   now < Date.parse(endsAt) + RESULT_FINAL_AFTER_MS;
 
 /*
- * Whether no race of a season can change any more at `now`: it has races, and each is cancelled
- * or finished with a result past `resultMayChange`. Such a season is kept for good, and the
- * seasons script commits it as data.
+ * Whether no race of a season can change any more at `now`: at least one race was run, and each
+ * is cancelled or finished with a result past `resultMayChange`. Such a season is kept for good,
+ * and the seasons script commits it as data.
  */
 export const seasonIsFinal = (races: Race[], now: number) =>
-  races.length > 0 &&
+  races.some(race => race.status === 'finished') &&
   races.every(
     race =>
       race.status === 'cancelled' ||

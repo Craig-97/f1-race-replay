@@ -1,0 +1,82 @@
+# Commits a season to src/data/seasons.json once it is over (`npm run data:seasons`), so the app
+# stops asking OpenF1 for it. Runs daily through December and January, when the last race's result
+# becomes final, and on demand. When the file differs from master's (and from an open pull
+# request's) it opens or updates a pull request; otherwise it does nothing. Needs "Allow GitHub
+# Actions to create and approve pull requests" in the repository's Actions settings.
+name: Commit finished seasons
+
+on:
+  schedule:
+    - cron: '0 6 * 12,1 *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: seasons-data
+  cancel-in-progress: false
+
+jobs:
+  seasons:
+    # Always from master: a manual run from another branch would carry that branch's commits
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      BRANCH: chore/seasons-data
+    steps:
+      # No token in .git/config while dependencies install and run; only the push step gets it
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run data:seasons
+
+      - name: Open or update a pull request when the file changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data/seasons.json; then
+            echo "src/data/seasons.json matches master"
+            exit 0
+          fi
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          open="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          # An open pull request that already holds this file needs nothing
+          if [ -n "$open" ] && git fetch --quiet "$remote" "$BRANCH" \
+            && git diff --quiet FETCH_HEAD -- src/data/seasons.json; then
+            echo "Pull request #$open already has this file"
+            exit 0
+          fi
+          stat="$(git diff --stat -- src/data/seasons.json)"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git commit -m 'chore: Update the committed seasons' -- src/data/seasons.json
+          git push --force "$remote" "$BRANCH"
+          if [ -n "$open" ]; then
+            echo "Updated pull request #$open"
+            exit 0
+          fi
+          body="$(cat <<EOF
+          \`npm run data:seasons\` changed \`src/data/seasons.json\`: it adds a season once every race in it is cancelled or finished with a final result, and drops one that no longer is.
+
+          \`\`\`
+          $stat
+          \`\`\`
+
+          This pull request was opened with the workflow's token, so it triggers no other workflows: close and reopen it to run CI. Before merging, check that typecheck, lint, format, tests and the build pass.
+          EOF
+          )"
+          gh pr create --base master --head "$BRANCH" \
+            --title 'chore: Update the committed seasons' --body "$body"

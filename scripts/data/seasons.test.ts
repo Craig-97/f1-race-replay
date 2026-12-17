@@ -81,6 +81,14 @@ beforeEach(() => {
     2025: {
       sessions: [session(9839, { endTime: Date.parse('2025-12-07T15:00:00Z') })],
       winners: []
+    },
+    // The current season, not over: its last race is still to come
+    2026: {
+      sessions: [
+        session(11428, { endTime: Date.parse('2026-11-29T18:00:00Z') }),
+        session(11436, { endTime: Date.parse('2026-12-20T15:00:00Z') })
+      ],
+      winners: [11428]
     }
   };
   vi.mocked(getSessions).mockImplementation(async ({ year }) => {
@@ -124,7 +132,7 @@ afterEach(() => {
 });
 
 describe('scripts/data/seasons.mts', () => {
-  it('asks OpenF1 only for the years from 2023 to before the current UTC year', async () => {
+  it('asks OpenF1 only for the years from 2023 to the current UTC year', async () => {
     await runScript();
 
     expect(
@@ -132,7 +140,26 @@ describe('scripts/data/seasons.mts', () => {
         .mocked(getSessions)
         .mock.calls.map(([{ year }]) => year)
         .toSorted()
-    ).toEqual([2023, 2024, 2025]);
+    ).toEqual([2023, 2024, 2025, 2026]);
+  });
+
+  it('leaves the current season out while a race is still to come', async () => {
+    const written = await runScript();
+
+    expect(Object.keys(written)).not.toContain('2026');
+  });
+
+  it('writes the current season once its last race’s result is final (3 days after)', async () => {
+    const lastEnd = Date.parse('2026-12-06T15:00:00Z');
+    openf1[2026].sessions[1] = session(11436, { endTime: lastEnd });
+    openf1[2026].winners.push(11436);
+
+    vi.setSystemTime(lastEnd + hours(72) - 1);
+    expect(Object.keys(await runScript())).not.toContain('2026');
+
+    vi.mocked(fs.writeFileSync).mockClear();
+    vi.setSystemTime(lastEnd + hours(72));
+    expect((await runScript())['2026'].map(race => race.status)).toEqual(['finished', 'finished']);
   });
 
   it('writes a final season (finished and cancelled races) and leaves a pending one out', async () => {

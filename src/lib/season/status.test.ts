@@ -113,4 +113,8 @@ describe('seasonIsFinal', () => {
     expect(seasonIsFinal([...season, race('upcoming', lastEnd)], afterFinal)).toBe(false);
     expect(seasonIsFinal([], afterFinal)).toBe(false);
   });
+
+  it('is not final with only cancelled races, none run', () => {
+    expect(seasonIsFinal([race('cancelled', lastEnd)], afterFinal)).toBe(false);
+  });
 });

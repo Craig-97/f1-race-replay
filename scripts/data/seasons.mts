@@ -1,13 +1,14 @@
 /*
  * Writes src/data/seasons.json: the races of every finished season, so the app and its build
- * don't ask OpenF1 for seasons that can't change. A season is written when its year is before the
- * current UTC year and every race in it is cancelled or finished with a final result
- * (`seasonIsFinal`). It's built by `loadSeason`, as `getSeason` builds it.
+ * don't ask OpenF1 for seasons that can't change. A season is written once every race in it is
+ * cancelled or finished with a final result (`seasonIsFinal`): the current one too, from 3 days
+ * after its last race. It's built by `loadSeason`, as `getSeason` builds it.
  *
  *   npm run data:seasons
  *
- * Re-run it once a season is over (early January, a few days after its last race), and whenever
- * `buildSeason` or the `Race` shape changes. Until then the app reads that season from OpenF1.
+ * The "Commit finished seasons" GitHub workflow runs it daily in December and January and opens a
+ * pull request when the file changes. Run it by hand whenever `buildSeason` or the `Race` shape
+ * changes. Until a season is in the file the app reads it from OpenF1.
  * OpenF1 calls go through src/lib/openf1, so they're throttled and retried like the app's.
  */
 import fs from 'node:fs';
@@ -22,7 +23,7 @@ const OUT_FILE = path.join(import.meta.dirname, '../../src/data/seasons.json');
 const started = performance.now();
 const now = Date.now();
 const years = Array.from(
-  { length: new Date(now).getUTCFullYear() - FIRST_SEASON },
+  { length: new Date(now).getUTCFullYear() - FIRST_SEASON + 1 },
   (_, index) => FIRST_SEASON + index
 );
 
