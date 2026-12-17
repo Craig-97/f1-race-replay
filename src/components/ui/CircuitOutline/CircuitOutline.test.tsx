@@ -1,3 +1,4 @@
+import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, render } from '@testing-library/react';
 import { motionValue } from 'motion/react';
@@ -69,10 +70,18 @@ describe('CircuitOutline', () => {
     expect(html.split(squareOutline.path)).toHaveLength(2);
     expect(html).not.toContain('offset-path');
 
-    const { container } = render(outline);
+    const container = document.createElement('div');
+    container.innerHTML = html;
+    document.body.append(container);
     const dot = container.querySelector<SVGGElement>('g')!;
+    expect(dot.style.offsetPath).toBe('');
+
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    act(() => void (root = hydrateRoot(container, outline)));
     // jsdom spaces the path out as it parses it
     expect(dot.style.offsetPath).toMatch(/^path\("M ?100 400/);
+    act(() => root?.unmount());
+    container.remove();
   });
 
   it('only morphs for a card navigation, in a box of the circuit’s own shape', () => {
