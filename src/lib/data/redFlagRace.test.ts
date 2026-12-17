@@ -73,6 +73,44 @@ describe('the real-race check over a red-flagged race', () => {
     }
   });
 
+  it('builds from the recorded session only, without reaching OpenF1', async () => {
+    const stub = stubRecordedRace(race);
+    vi.stubGlobal('fetch', stub.fetch);
+
+    await built();
+
+    expect(stub.urls.length).toBeGreaterThan(0);
+    for (const url of stub.urls) expect(url).toContain(`session_key=${race.sessionKey}`);
+  });
+
+  // Albon stopped at turn 1 on lap 1: he never reaches the line again, nor the restart
+  it('ends the lap-1 retirement on lap 1, before the restart', async () => {
+    const { progress, trackStatus, laps } = decodeTimeline(await built());
+    const { to } = trackStatus.find(span => span.kind === 'red')!;
+    const albon = progress[LAP_ONE_RETIREMENT];
+
+    expect(laps[LAP_ONE_RETIREMENT]).toHaveLength(1);
+    expect(albon.length).toBeLessThan(to);
+    // Interlagos is 4.3 km
+    expect(Math.max(...albon.filter(Number.isFinite))).toBeLessThan(4309);
+  });
+
+  it("answers OpenF1's No results found for anything but the recorded race", async () => {
+    const { fetch } = stubRecordedRace(race);
+    const base = 'https://api.openf1.org/v1';
+
+    for (const url of [
+      `${base}/laps?session_key=${race.sessionKey + 1}`,
+      `${base}/sessions?session_key=${race.sessionKey}`,
+      `${base}/laps?meeting_key=1`
+    ]) {
+      const response = await fetch(url);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ detail: 'No results found.' });
+    }
+    await expect(fetch('https://example.com/laps')).rejects.toThrow('Not OpenF1');
+  });
+
   it('starts lap 1 at lights out for cars OpenF1 lists from the restart', async () => {
     const { laps, lightsOut, progress } = decodeTimeline(await built());
 

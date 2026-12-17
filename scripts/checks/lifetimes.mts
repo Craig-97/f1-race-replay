@@ -80,7 +80,9 @@ const findRaceEnd = (racePath: string, { replay }: { replay: string | null }): R
       t0?: unknown;
       duration?: unknown;
     };
-    const at = Date.parse(String(timeline.t0)) + Number(timeline.duration) * 1000;
+    const { t0, duration } = timeline;
+    if (typeof t0 !== 'string' || typeof duration !== 'number' || !(duration > 0)) return null;
+    const at = Date.parse(t0) + duration * 1000;
     return Number.isFinite(at) ? { at, estimate: true } : null;
   } catch {
     return null;
