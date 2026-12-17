@@ -18,6 +18,7 @@ const VSC_ENDING = /\b(VIRTUAL SAFETY CAR|VSC) ENDING\b/;
 const SAFETY_CAR_START = 'RACE WILL START BEHIND THE SAFETY CAR';
 // The whole message: "RACE WILL RESUME AT 14:06 - ROLLING START PROCEDURE" only announces it
 const START_AFTER_SAFETY_CAR = /^(ROLLING|STANDING) START$/;
+const SAFETY_CAR_IN = 'SAFETY CAR IN THIS LAP';
 
 /*
  * Safety Car, Virtual Safety Car and red-flag periods from race control, between lights out
@@ -28,6 +29,8 @@ const START_AFTER_SAFETY_CAR = /^(ROLLING|STANDING) START$/;
  *   (but not the green for the pit exit opening before the start).
  * - SC start: "RACE WILL START BEHIND THE SAFETY CAR" until "ROLLING START" (or "STANDING
  *   START"), or a green or clear flag as for any Safety Car.
+ * - SC into a standing start: "SAFETY CAR IN THIS LAP" before lights out ends a Safety Car open
+ *   then at lights out, so the race gets none. After lights out the message changes nothing.
  * - Red: a red track flag until the next green / clear flag or "SESSION STARTED".
  * A new period closes the one before it (a red flag during a Safety Car, or a VSC upgraded to a
  * Safety Car without an ENDING message, like 2026 Kuala Lumpur's lap 43-45).
@@ -38,6 +41,8 @@ export const trackStatusPeriods = (
 ) => {
   const periods: TrackStatusPeriod[] = [];
   let open: { from: number; kind: TrackStatusKind } | undefined;
+  // The open Safety Car was called in before lights out: the race takes a standing start
+  let inBeforeStart = false;
   let chequered: number | undefined;
 
   const close = (time: number) => {
@@ -45,10 +50,12 @@ export const trackStatusPeriods = (
     // the race doesn't start under one, so its end was missed
     const carried = open !== undefined && open.from < lightsOut;
     const from = Math.max(open?.from ?? Infinity, lightsOut);
-    if (open && time > from && !(carried && open.kind === 'red')) {
-      periods.push({ ...open, from, to: time });
+    const to = inBeforeStart ? Math.min(time, lightsOut) : time;
+    if (open && to > from && !(carried && open.kind === 'red')) {
+      periods.push({ ...open, from, to });
     }
     open = undefined;
+    inBeforeStart = false;
   };
   const start = (time: number, kind: TrackStatusKind) => {
     close(time);
@@ -72,6 +79,8 @@ export const trackStatusPeriods = (
       if (open?.kind === 'vsc') close(message.time);
     } else if (message.category === 'SafetyCar' && text.includes('SAFETY CAR DEPLOYED')) {
       start(message.time, 'sc');
+    } else if (message.category === 'SafetyCar' && text.includes(SAFETY_CAR_IN)) {
+      if (open?.kind === 'sc' && message.time < lightsOut) inBeforeStart = true;
     } else if (message.category === 'Other' && text.includes(SAFETY_CAR_START)) {
       start(message.time, 'sc');
     } else if (message.category === 'Other' && START_AFTER_SAFETY_CAR.test(text.trim())) {

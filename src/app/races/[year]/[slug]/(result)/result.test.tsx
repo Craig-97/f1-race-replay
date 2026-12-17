@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
 import { cacheLife, navigation } from 'next/cache';
@@ -78,7 +78,7 @@ describe('the race page and its tabs', () => {
     vi.mocked(getRaceStandings).mockReset().mockResolvedValue(sampleStandings);
     vi.mocked(getRace).mockClear();
     vi.mocked(getLatestRace).mockReset().mockResolvedValue(null);
-    vi.mocked(cacheLife).mockClear();
+    vi.mocked(cacheLife).mockReset();
     vi.mocked(navigation).mockReset().mockResolvedValue(undefined);
     givenRace();
   });
@@ -180,15 +180,24 @@ describe('the race page and its tabs', () => {
     expect(getLatestRace).not.toHaveBeenCalled();
   });
 
-  // The hourly latest race may only be read inside the long-lived built race cache
-  it('reads the latest race only through the built race', () => {
-    const source = readFileSync(path.join(import.meta.dirname, 'layout.tsx'), 'utf8');
-    const calls = source.match(/getLatestRace\(\)/g) ?? [];
-    expect(calls).toHaveLength(1);
-    expect(source).toMatch(
-      /const getBuiltRace = async \(\) => \{\s*'use cache';\s*cacheLife\('max'\);\s*return getLatestRace\(\);\s*\};/
-    );
-    expect(source.match(/getBuiltRace\(\)/g)).toHaveLength(2);
+  // The hourly latest race may only be read inside the long-lived built race cache: each read
+  // comes straight after a `cacheLife('max')`, which it uses up
+  it('reads the latest race only through the built race', async () => {
+    let lifetime: unknown;
+    const lifetimes: unknown[] = [];
+    vi.mocked(cacheLife).mockImplementation(profile => {
+      lifetime = profile;
+    });
+    vi.mocked(getLatestRace).mockImplementation(async () => {
+      lifetimes.push(lifetime);
+      lifetime = undefined;
+      return makeRace({ year: 2025, slug: 'abu-dhabi' });
+    });
+
+    await renderTab('classification');
+    await generateStaticParams();
+
+    expect(lifetimes).toEqual(['max', 'max']);
   });
 
   it('shows an unfinished race with its hero only', async () => {
