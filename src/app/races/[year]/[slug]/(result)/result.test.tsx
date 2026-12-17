@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { cloneElement, isValidElement, ReactElement, ReactNode } from 'react';
-import { navigation } from 'next/cache';
+import { cacheLife, navigation } from 'next/cache';
 import { useSelectedLayoutSegment } from 'next/navigation';
 import { render, renderHook, screen } from '@testing-library/react';
 import { getFastestLaps } from '~/lib/data/fastestLaps';
@@ -11,20 +11,23 @@ import { getLatestRace, getRace } from '~/lib/data/season';
 import { Race } from '~/lib/season';
 import ChampionshipPage, { generateMetadata as championshipMetadata } from './championship/page';
 import FastestLapsPage, { generateMetadata as fastestLapsMetadata } from './fastest-laps/page';
-import ResultLayout from './layout';
+import ResultLayout, { generateStaticParams } from './layout';
 import RacePage, { generateMetadata as raceMetadata } from './page';
 import { withQueryClient } from '~/test/queryClient';
 import { makeRace, sampleClassification } from '~/test/races';
 import { sampleStandings } from '~/test/standings';
 
+const router = vi.hoisted(() => ({ prefetch: vi.fn() }));
+
 vi.mock('next/navigation', async importActual => ({
   ...(await importActual<object>()),
   useSelectedLayoutSegment: vi.fn(),
-  useRouter: () => ({ prefetch: vi.fn() })
+  useRouter: () => router
 }));
 vi.mock('next/cache', async importActual => ({
   ...(await importActual<object>()),
-  navigation: vi.fn()
+  navigation: vi.fn(),
+  cacheLife: vi.fn()
 }));
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
@@ -74,7 +77,8 @@ describe('the race page and its tabs', () => {
     vi.mocked(getRaceResult).mockReset().mockResolvedValue(sampleClassification);
     vi.mocked(getRaceStandings).mockReset().mockResolvedValue(sampleStandings);
     vi.mocked(getRace).mockClear();
-    vi.mocked(getLatestRace).mockClear();
+    vi.mocked(getLatestRace).mockReset().mockResolvedValue(null);
+    vi.mocked(cacheLife).mockClear();
     vi.mocked(navigation).mockReset().mockResolvedValue(undefined);
     givenRace();
   });
@@ -127,6 +131,64 @@ describe('the race page and its tabs', () => {
     await renderTab('championship');
     const { year, sessionKey } = makeRace();
     expect(getRaceStandings).toHaveBeenCalledExactlyOnceWith({ year, sessionKey });
+  });
+
+  // The latest race is hourly: read straight, it would make every race page hourly too
+  it('reads the built race through a cache that outlasts the hourly latest race', async () => {
+    vi.mocked(getLatestRace).mockResolvedValue(makeRace({ year: 2026, slug: 'abu-dhabi' }));
+    await renderTab('classification');
+    expect(getLatestRace).toHaveBeenCalledOnce();
+    expect(cacheLife).toHaveBeenCalledExactlyOnceWith('max');
+  });
+
+  it('builds the latest race ahead, and nothing when there is none', async () => {
+    vi.mocked(getLatestRace).mockResolvedValue(makeRace({ year: 2026, slug: 'abu-dhabi' }));
+    expect(await generateStaticParams()).toEqual([{ year: '2026', slug: 'abu-dhabi' }]);
+    expect(cacheLife).toHaveBeenCalledWith('max');
+
+    vi.mocked(getLatestRace).mockResolvedValue(null);
+    expect(await generateStaticParams()).toEqual([]);
+  });
+
+  // The built race's data tabs give every other race's tabs their skeletons
+  it.each([
+    {
+      race: 'another race',
+      slug: 'qatar',
+      shells: ['/races/2025/abu-dhabi/fastest-laps', '/races/2025/abu-dhabi/championship']
+    },
+    { race: 'the built race', slug: 'abu-dhabi', shells: [] },
+    { race: 'a race when none was built', slug: 'qatar', shells: [], built: null }
+  ])('asks the built race for the skeletons of $race', async ({ slug, shells, built }) => {
+    vi.mocked(getLatestRace).mockResolvedValue(
+      built === null ? null : makeRace({ year: 2025, slug: 'abu-dhabi' })
+    );
+    givenRace({ slug });
+    vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
+    router.prefetch.mockClear();
+    const tree = call(() =>
+      ResultLayout({ params: params(slug), children: RacePage({ params: params(slug) } as never) })
+    );
+    render(await resolve(tree), { wrapper: withQueryClient() });
+    expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual(shells);
+  });
+
+  // No tabs, so no built race to read
+  it('looks up no built race for an unfinished race', async () => {
+    givenRace({ status: 'upcoming', winner: undefined });
+    await renderTab('classification');
+    expect(getLatestRace).not.toHaveBeenCalled();
+  });
+
+  // The hourly latest race may only be read inside the long-lived built race cache
+  it('reads the latest race only through the built race', () => {
+    const source = readFileSync(path.join(import.meta.dirname, 'layout.tsx'), 'utf8');
+    const calls = source.match(/getLatestRace\(\)/g) ?? [];
+    expect(calls).toHaveLength(1);
+    expect(source).toMatch(
+      /const getBuiltRace = async \(\) => \{\s*'use cache';\s*cacheLife\('max'\);\s*return getLatestRace\(\);\s*\};/
+    );
+    expect(source.match(/getBuiltRace\(\)/g)).toHaveLength(2);
   });
 
   it('shows an unfinished race with its hero only', async () => {

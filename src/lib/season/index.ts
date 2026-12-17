@@ -4,6 +4,7 @@ export * from './latest';
 export * from './localDate';
 export * from './resultTime';
 export * from './round';
+export * from './seasonInUrl';
 export * from './slug';
 export * from './status';
 export * from './types';
