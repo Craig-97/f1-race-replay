@@ -3,6 +3,7 @@ import { FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { buildReplayTimeline, ReplayInputs } from './build';
 import { driverProgress } from './driverProgress';
 import { deltaDecode, deltaDecodeGaps } from './encode';
+import { Lap } from './inputs';
 import { REPLAY_VERSION } from './types';
 import { replayWindow } from './window';
 import {
@@ -279,6 +280,63 @@ describe('buildReplayTimeline', () => {
       buildReplayTimeline({ ...inputs, weather: later }).weather.map(([time]) => time)
     ).toEqual([tenths(50)]);
     expect(buildReplayTimeline({ ...inputs, weather: [] }).weather).toEqual([]);
+  });
+
+  describe('with laps OpenF1 doesn’t list', () => {
+    // Car 1 runs six 20 s laps, each sector 5 s, 5 s and 10 s
+    const sixLaps = Array.from({ length: 6 }, (_, index): Lap => ({
+      driverNumber: 1,
+      lapNumber: index + 1,
+      startTime: at(index * 20),
+      duration: 20,
+      sectors: [5, 5, 10],
+      speeds: { i1: null, i2: null, trap: null },
+      isPitOutLap: false
+    }));
+    const raceOf = (carOne: Lap[]) =>
+      buildReplayTimeline({
+        ...inputs,
+        laps: [...laps.filter(lap => lap.driverNumber !== 1), ...carOne],
+        results: results.map(result => (result.position === 1 ? { ...result, laps: 6 } : result))
+      });
+    const without = (...missing: number[]) =>
+      sixLaps.filter(lap => !missing.includes(lap.lapNumber));
+    const blank = [null, null, null];
+    const timed = [5000, 5000, 10000];
+
+    it('keeps the laps after a missing one, its start midway and its times blank', () => {
+      const race = raceOf(without(4));
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1]).toEqual([...timed, ...timed, ...timed, ...blank, ...timed, ...timed]);
+      expect(race.lapTimes[1]).toEqual([]);
+    });
+
+    it('spaces two missing laps in a row evenly', () => {
+      const race = raceOf(without(3, 4));
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1].slice(6, 12)).toEqual([...blank, ...blank]);
+    });
+
+    it('estimates a listed lap without a start or a time before it from the laps either side', () => {
+      const race = raceOf(
+        sixLaps.map(lap => {
+          if (lap.lapNumber === 3) return { ...lap, duration: null };
+          return lap.lapNumber === 4 ? { ...lap, startTime: null } : lap;
+        })
+      );
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60, 80, 100].map(tenths));
+      expect(race.sectors[1].slice(9, 12)).toEqual(timed);
+    });
+
+    it('adds nothing after the last listed lap, as for a car that retired', () => {
+      const race = raceOf(without(5, 6));
+
+      expect(race.laps[1]).toEqual([0, 20, 40, 60].map(tenths));
+      expect(race.sectors[1]).toHaveLength(12);
+    });
   });
 
   it('marks the VSC and orders the classification', () => {
