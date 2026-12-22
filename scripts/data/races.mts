@@ -1,15 +1,18 @@
 /*
- * Writes src/data/races: each finished race's replay timeline and results (classification, fastest
- * laps, championship), so the app never builds them from OpenF1 on a visit. Only what the app
- * itself would keep for good is written: a race still settling, or a part OpenF1 has gaps in, is
- * left out and the app asks OpenF1 for it as before.
+ * Writes src/data/races: the replay timeline and results (classification, fastest laps,
+ * championship) of each race in the last three finished seasons (`raceDataSeasons`), so the app
+ * doesn't build them from OpenF1 on a visit. Files of any other race, or of an older timeline
+ * version, are deleted: when a season ends it comes in and the oldest goes. Only what the app
+ * itself would keep for good is written: a part OpenF1 has gaps in is left out, and the app asks
+ * OpenF1 for it as before.
  *
  *   npm run data:races              only races with a missing file (safe to stop and rerun)
  *   npm run data:races -- 9839 ...  these session keys again, replacing what they have
  *
- * The "Commit finished seasons" GitHub workflow runs it after `data:seasons`. After changing how
- * timelines or results are built, delete the files to replace and run it: a race takes ~35 s at
- * OpenF1's 30 requests a minute. Built by the app's own data layer, throttled like the app.
+ * The "Commit finished seasons" GitHub workflow runs it after `data:seasons`. A race takes ~35 s
+ * at OpenF1's 30 requests a minute. After changing how timelines or results are built without a
+ * `REPLAY_VERSION` bump, delete the files to replace and run it. Built by the app's own data
+ * layer, throttled like the app.
  */
 import fs from 'node:fs';
 import { createRequire, registerHooks } from 'node:module';
@@ -18,7 +21,6 @@ import { pathToFileURL } from 'node:url';
 import { brotliCompressSync, constants } from 'node:zlib';
 import { createThrottle } from '../../src/lib/openf1/throttle';
 import { REPLAY_VERSION } from '../../src/lib/replay/types';
-import { FIRST_SEASON } from '../../src/lib/season/constants';
 import { Race } from '../../src/lib/season/types';
 
 const OUT_DIR = path.join(import.meta.dirname, '../../src/data/races');
@@ -73,7 +75,7 @@ const { getFastestLaps } = await import('../../src/lib/data/fastestLaps');
 const { getRaceResult } = await import('../../src/lib/data/raceResult');
 const { getRaceStandings } = await import('../../src/lib/data/raceStandings');
 const { getReplayTimeline } = await import('../../src/lib/data/replay');
-const { getSeason } = await import('../../src/lib/data/season');
+const { getFinishedSeason, raceDataSeasons } = await import('../../src/lib/data/finishedSeasons');
 
 /* What `load` resolves to if every lifetime it asked for is a final one, else undefined */
 const final = async <T,>(load: () => Promise<T>): Promise<T | undefined> => {
@@ -98,22 +100,26 @@ const part = async <T,>(label: string, load: () => Promise<T>) => {
 
 const started = performance.now();
 const asked = process.argv.slice(2).map(Number);
-const years = Array.from(
-  { length: new Date().getUTCFullYear() - FIRST_SEASON + 1 },
-  (_, index) => FIRST_SEASON + index
-);
-const seasons = await Promise.all(years.map(year => getSeason(year)));
-const races = seasons
-  .flat()
-  .filter((race: Race) => race.status === 'finished')
-  .filter(race => asked.length === 0 || asked.includes(race.sessionKey))
-  .toReversed();
+const kept = raceDataSeasons()
+  .flatMap(year => getFinishedSeason(year)!.toReversed())
+  .filter((race: Race) => race.status === 'finished');
+const replayName = (sessionKey: number) => `${sessionKey}.v${REPLAY_VERSION}.br`;
+const resultsName = (sessionKey: number) => `${sessionKey}.json`;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
+const wanted = new Set(
+  kept.flatMap(({ sessionKey }) => [replayName(sessionKey), resultsName(sessionKey)])
+);
+const dropped = fs.readdirSync(OUT_DIR).filter(file => !wanted.has(file));
+dropped.forEach(file => fs.rmSync(path.join(OUT_DIR, file)));
+if (dropped.length > 0)
+  console.log(`  Dropped ${dropped.length} files of older seasons or versions`);
+
+const races = kept.filter(race => asked.length === 0 || asked.includes(race.sessionKey));
 let written = 0;
 for (const { sessionKey, year, name, endsAt } of races) {
-  const replayFile = path.join(OUT_DIR, `${sessionKey}.v${REPLAY_VERSION}.br`);
-  const resultsFile = path.join(OUT_DIR, `${sessionKey}.json`);
+  const replayFile = path.join(OUT_DIR, replayName(sessionKey));
+  const resultsFile = path.join(OUT_DIR, resultsName(sessionKey));
   // Removed first, or the data layer would answer from them (git has the old ones)
   if (asked.length > 0) [replayFile, resultsFile].forEach(file => fs.rmSync(file, { force: true }));
   const label = `${year} ${name} (${sessionKey})`;
@@ -158,7 +164,9 @@ for (const { sessionKey, year, name, endsAt } of races) {
 }
 
 const minutes = ((performance.now() - started) / 60_000).toFixed(1);
-console.log(`${races.length} finished races, ${written} files written in ${minutes} min`);
+console.log(
+  `${races.length} races of ${raceDataSeasons().join(', ')}: ${written} files written in ${minutes} min`
+);
 if (failures.length > 0) {
   console.error(`Failed (run it again): ${failures.join('; ')}`);
   process.exitCode = 1;
