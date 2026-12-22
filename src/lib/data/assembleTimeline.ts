@@ -141,24 +141,30 @@ export const assembleTimeline = async ({
     rethrowFresh(`Replay ${sessionKey}: ${name}`, error);
   // The location is the slow part (~5 s a request) and only needs the window and the drivers, so
   // it is asked for as soon as those are known, ahead of the other quick requests
-  const [drivers, laps, positions] = await Promise.all([
+  const [drivers, laps, raceControl] = await Promise.all([
     getRaceDrivers(shared).catch(fresh('drivers')),
     getRaceLaps(shared).catch(fresh('laps')),
-    getPositions({ sessionKey })
+    getRaceControl({ sessionKey })
   ]);
-  const window = fromData(() => replayWindow({ laps, positions, sessionStart }), sessionKey);
+  // The window only needs the positions when no lap 1 has a start
+  const hasLapOne = laps.some(lap => lap.lapNumber === 1 && lap.startTime !== null);
+  const early = hasLapOne ? undefined : await getPositions({ sessionKey });
+  const window = fromData(
+    () => replayWindow({ laps, positions: early ?? [], raceControl, sessionStart }),
+    sessionKey
+  );
   const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
 
-  const [location, intervals, stints, pitStops, raceControl, results, weatherRows] =
+  const [location, positions, intervals, stints, pitStops, results, weatherRows] =
     await Promise.all([
       // Every car's (~2.5 MB each, in a few requests), so the outline can come from the quickest
       // lap with fresh data whoever drove it. Only the replay's window: the formation lap and the
       // drive to the grid aren't needed
       getRaceLocation({ sessionKey, driverNumbers: numbers, from: window.t0, to: window.end }),
+      early ?? getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
       getRaceStints(shared).catch(fresh('stints')),
       optional(() => getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
-      getRaceControl({ sessionKey }),
       getRaceResultRows(shared).catch(fresh('results')),
       optional(() => getWeather({ sessionKey }), { sessionKey, name: 'weather' })
     ]);

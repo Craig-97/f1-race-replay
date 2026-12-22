@@ -11,6 +11,7 @@ import { getRaceResult } from './raceResult';
 import { getRaceStandings } from './raceStandings';
 import { getReplayTimeline } from './replay';
 import seasons from '~/data/seasons.json';
+import { raceInvariantProblems } from '~/test/raceInvariants';
 
 /*
  * The committed races (src/data/races) and the getters that answer from them. `fetch` rejects in
@@ -64,6 +65,23 @@ describe('the committed races', () => {
       expect(replay.drivers.length).toBeGreaterThanOrEqual(18);
     }
   );
+
+  // OpenF1 dates their lap 1 from the restart. Built from that, every car followed the average lap
+  // pace instead of its own position
+  it.each([
+    ['Japan', 9496],
+    ['Monaco', 9523]
+  ])('replay 2024 %s from its start, through the lap-1 red flag', (_race, sessionKey) => {
+    const replay = getCommittedReplay(sessionKey)!;
+    const [[from, to, kind]] = replay.trackStatus;
+
+    expect(kind).toBe('red');
+    // Under a minute and a half after the start, for over 15 minutes (tenths of a second)
+    expect(from).toBeLessThan(900);
+    expect(to - from).toBeGreaterThan(9000);
+    expect(replay.positionQuality).toBe('good');
+    expect(raceInvariantProblems(replay)).toEqual([]);
+  });
 
   it('have nothing for a race without files', () => {
     expect(getCommittedReplay(1)).toBeUndefined();

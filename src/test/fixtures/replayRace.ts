@@ -217,7 +217,7 @@ export const samplesOf = (driver: number) =>
 export const lapsOf = (driver: number) => laps.filter(lap => lap.driverNumber === driver);
 export const resultOf = (driver: number) => results.find(r => r.driverNumber === driver);
 
-export const window = replayWindow({ laps, positions, sessionStart: at(-3600) });
+export const window = replayWindow({ laps, positions, raceControl, sessionStart: at(-3600) });
 
 // From car 1's second lap, as the builder would pick it
 const outlineLap = lapsOf(1)[1];

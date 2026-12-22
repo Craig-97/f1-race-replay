@@ -8,7 +8,8 @@ export interface TrackStatusPeriod {
   kind: TrackStatusKind;
 }
 
-const isTrackFlag = (message: RaceControlMessage, flags: string[]) =>
+/* A flag for the whole track, of one of the given colours */
+export const isTrackFlag = (message: RaceControlMessage, flags: string[]) =>
   message.category === 'Flag' && message.scope === 'Track' && flags.includes(message.flag ?? '');
 
 // Race control wrote "VIRTUAL SAFETY CAR …" until 2025 and "VSC …" from 2026
