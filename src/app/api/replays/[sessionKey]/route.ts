@@ -1,12 +1,14 @@
 import { connection } from 'next/server';
-import { getLatestRace, getReplayTimeline } from '~/lib/data';
+import { committedReplayKeys, getLatestRace, getReplayTimeline } from '~/lib/data';
 
 // A race's first build makes ~14 OpenF1 requests under a 30-a-minute limit: usually ~20 s,
 // over a minute when other builds share the budget
 export const maxDuration = 300;
 
 /*
- * The latest race's timeline is built during the build; others on their first request. The
+ * Every committed replay is prerendered (a file read, no OpenF1 request), so it is served like a
+ * static file. The latest race's timeline is built during the build too when it isn't committed
+ * yet; any other on its first request. The
  * build keeps a route handler's response only for a status under 400 or a 404: anything else
  * (a 409 or a failure) makes the whole route dynamic for the deployment. So the latest race is
  * listed only once its timeline has built (the prerender then reads it from the build's fetch
@@ -14,9 +16,11 @@ export const maxDuration = 300;
  * can't be looked up at all, the build fails like the pages do and the last deployment stays.
  */
 export const generateStaticParams = async () => {
+  const committed = committedReplayKeys();
   const latest = await getLatestRace();
   const built = latest !== null && (await getReplayTimeline(latest.sessionKey)).ok;
-  return [{ sessionKey: built ? String(latest.sessionKey) : '0' }];
+  const keys = new Set([...committed, built ? latest.sessionKey : 0]);
+  return [...keys].map(sessionKey => ({ sessionKey: String(sessionKey) }));
 };
 
 const MESSAGES = {

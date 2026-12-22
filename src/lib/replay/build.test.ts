@@ -78,12 +78,16 @@ describe('replayWindow', () => {
     const noLapOne = laps.filter(lap => lap.lapNumber > 1);
     const changes = [...positions, { time: at(-1), driverNumber: 1, position: 1 }];
 
-    expect(replayWindow({ laps: noLapOne, positions: changes, sessionStart: at(-2) })).toEqual({
+    expect(
+      replayWindow({ laps: noLapOne, positions: changes, raceControl: [], sessionStart: at(-2) })
+    ).toEqual({
       t0: at(-11),
       lightsOut: at(-1),
       end: at(92)
     });
-    expect(() => replayWindow({ laps: [], positions, sessionStart: at(-2) })).toThrow();
+    expect(() =>
+      replayWindow({ laps: [], positions, raceControl: [], sessionStart: at(-2) })
+    ).toThrow();
   });
 });
 

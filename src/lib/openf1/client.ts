@@ -6,6 +6,14 @@ import { ENDPOINT_SCHEMAS, Endpoint, EndpointRow, MAX_BAD_ROW_SHARE } from './sc
 import { createThrottle } from './throttle';
 import { currentOpenF1Fill, recordOpenF1Attempt } from './usage';
 
+/*
+ * OpenF1's free limits: 3 requests a second and 30 a minute. The 3 may go out together, so a page
+ * that needs two or three requests waits for the slowest, not for each in turn. OpenF1 doesn't
+ * limit how many are open: 8 at once lets all of one timeline's requests overlap (a location
+ * request takes ~5 s) and still bounds what a burst of builds holds in memory.
+ */
+const LIMITS = { concurrency: 8, perSecond: 3, perMinute: 30 };
+
 const BASE_URL = 'https://api.openf1.org/v1';
 const MAX_RETRIES = 3;
 const BACKOFF_MS = 1000;
@@ -25,8 +33,9 @@ interface ClientOptions {
   sleep?: (ms: number, options: { signal?: AbortSignal }) => Promise<void>;
   concurrency?: number;
   minGap?: number;
+  perSecond?: number;
   perMinute?: number;
-  /* A throttle to share with other clients, in place of the three limits above */
+  /* A throttle to share with other clients, in place of the limits above */
   schedule?: Schedule;
 }
 
@@ -161,10 +170,11 @@ const parseGoodRows = <E extends Endpoint>(
 export const createOpenF1Fetch = ({
   fetch: fetchImpl = (...args) => fetch(...args),
   sleep = wait,
-  concurrency = 3,
-  minGap = 350,
-  perMinute = 30,
-  schedule = createThrottle({ concurrency, minGap, perMinute })
+  concurrency = LIMITS.concurrency,
+  minGap = 0,
+  perSecond = LIMITS.perSecond,
+  perMinute = LIMITS.perMinute,
+  schedule = createThrottle({ concurrency, minGap, perSecond, perMinute })
 }: ClientOptions = {}) => {
   /*
    * One attempt. The body is read inside the throttled task, so a large download still counts as
@@ -279,14 +289,7 @@ export const createOpenF1Fetch = ({
  * and route handlers, and two copies counting apart would each allow 30 requests a minute
  */
 const shared = globalThis as typeof globalThis & { openf1Schedule?: Schedule };
-const appSchedule = (shared.openf1Schedule ??= createThrottle({
-  concurrency: 3,
-  minGap: 350,
-  perMinute: 30
-}));
+const appSchedule = (shared.openf1Schedule ??= createThrottle(LIMITS));
 
-/*
- * The app's OpenF1 fetcher, inside OpenF1's free limits (3 requests a second, 30 a minute): at
- * most 3 at once, starts at least 350 ms apart and no more than 30 in any minute
- */
+/* The app's OpenF1 fetcher, inside OpenF1's free limits (see `LIMITS`) */
 export const openf1Fetch = createOpenF1Fetch({ schedule: appSchedule });

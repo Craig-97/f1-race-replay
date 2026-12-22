@@ -1,0 +1,108 @@
+// @vitest-environment node
+import fs from 'node:fs';
+import path from 'node:path';
+import { cacheLife } from 'next/cache';
+import { REPLAY_VERSION } from '~/lib/replay';
+import { committedReplayKeys, getCommittedReplay, getCommittedResults } from './committedRaces';
+import { getFastestLaps } from './fastestLaps';
+import { getFinishedSeason, raceDataSeasons } from './finishedSeasons';
+import { getOpeningLap } from './openingLap';
+import { getRaceResult } from './raceResult';
+import { getRaceStandings } from './raceStandings';
+import { getReplayTimeline } from './replay';
+import seasons from '~/data/seasons.json';
+import { raceInvariantProblems } from '~/test/raceInvariants';
+
+/*
+ * The committed races (src/data/races) and the getters that answer from them. `fetch` rejects in
+ * tests, so an answer here is proof that no OpenF1 request was needed.
+ */
+vi.unmock('~/lib/data/committedRaces');
+vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
+
+const DIR = path.join(process.cwd(), 'src/data/races');
+const finished = raceDataSeasons()
+  .flatMap(year => getFinishedSeason(year)!)
+  .filter(race => race.status === 'finished');
+// Races OpenF1 has too little of to replay, so only their results are committed. 2026 Monaco: its
+// car positions stop 1 h 26 min before the race ends
+const NO_REPLAY = new Set([11299]);
+const replayable = finished.filter(race => !NO_REPLAY.has(race.sessionKey));
+const abuDhabi = finished.find(race => race.year === 2025 && race.slug === 'abu-dhabi')!;
+
+describe('the committed races', () => {
+  // `npm run data:races` writes what's missing. A `REPLAY_VERSION` bump fails this until it has
+  // run: without the new files every replay is a slow first build again
+  it('hold the replay of every finished race of the last three seasons', () => {
+    const newest = Object.keys(seasons).map(Number).toSorted().slice(-3);
+    expect(raceDataSeasons().toReversed()).toEqual(newest);
+
+    const keys = new Set(committedReplayKeys());
+    const missing = replayable.filter(race => !keys.has(race.sessionKey));
+    expect(missing.map(race => `${race.year} ${race.slug} ${race.sessionKey}`)).toEqual([]);
+  });
+
+  it('hold no other files: not an older version, nor a dropped season', () => {
+    const known = new Set(
+      finished.flatMap(({ sessionKey }) => [
+        `${sessionKey}.json`,
+        `${sessionKey}.v${REPLAY_VERSION}.br`
+      ])
+    );
+    expect(fs.readdirSync(DIR).filter(file => !known.has(file))).toEqual([]);
+  });
+
+  it.each(replayable.map(race => [`${race.year} ${race.slug}`, race] as const))(
+    'agree with the calendar about %s',
+    (_name, race) => {
+      const replay = getCommittedReplay(race.sessionKey)!;
+      const { classification } = getCommittedResults(race.sessionKey);
+
+      expect(replay).toMatchObject({ version: REPLAY_VERSION, sessionKey: race.sessionKey });
+      const [first] = classification!;
+      expect(first).toMatchObject({ position: 1, code: race.winner!.code });
+      expect(replay.classification[0]).toMatchObject({ driver: first.driverNumber, position: 1 });
+      expect(replay.drivers.length).toBeGreaterThanOrEqual(18);
+    }
+  );
+
+  // OpenF1 dates their lap 1 from the restart. Built from that, every car followed the average lap
+  // pace instead of its own position
+  it.each([
+    ['Japan', 9496],
+    ['Monaco', 9523]
+  ])('replay 2024 %s from its start, through the lap-1 red flag', (_race, sessionKey) => {
+    const replay = getCommittedReplay(sessionKey)!;
+    const [[from, to, kind]] = replay.trackStatus;
+
+    expect(kind).toBe('red');
+    // Under a minute and a half after the start, for over 15 minutes (tenths of a second)
+    expect(from).toBeLessThan(900);
+    expect(to - from).toBeGreaterThan(9000);
+    expect(replay.positionQuality).toBe('good');
+    expect(raceInvariantProblems(replay)).toEqual([]);
+  });
+
+  it('have nothing for a race without files', () => {
+    expect(getCommittedReplay(1)).toBeUndefined();
+    expect(getCommittedResults(1)).toEqual({});
+  });
+});
+
+describe('a committed race', () => {
+  it('is answered from its files alone, setting no cache lifetime', async () => {
+    const { sessionKey, year, endsAt } = abuDhabi;
+    const committed = getCommittedResults(sessionKey);
+
+    expect(await getReplayTimeline(sessionKey)).toEqual({
+      ok: true,
+      timeline: getCommittedReplay(sessionKey),
+      partial: false
+    });
+    expect((await getOpeningLap(sessionKey))?.sessionKey).toBe(sessionKey);
+    expect(await getRaceResult({ sessionKey, endsAt })).toEqual(committed.classification);
+    expect(await getFastestLaps({ sessionKey, endsAt })).toEqual(committed.fastestLaps);
+    expect(await getRaceStandings({ year, sessionKey })).toEqual(committed.standings);
+    expect(cacheLife).not.toHaveBeenCalled();
+  });
+});

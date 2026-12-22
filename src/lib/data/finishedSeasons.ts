@@ -12,3 +12,16 @@ const committed = seasons as unknown as Partial<Record<string, Race[]>>;
  * no cache.
  */
 export const getFinishedSeason = (year: number) => committed[year];
+
+// Older seasons' races are built from OpenF1 again, which bounds what the repository holds
+const RACE_DATA_SEASONS = 3;
+
+/*
+ * The seasons whose races are committed in src/data/races, newest first: the last three that are
+ * finished. A season that ends joins them and the oldest leaves (`npm run data:races`).
+ */
+export const raceDataSeasons = () =>
+  Object.keys(committed)
+    .map(Number)
+    .toSorted((a, b) => b - a)
+    .slice(0, RACE_DATA_SEASONS);

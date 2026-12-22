@@ -9,9 +9,15 @@ import {
 } from '~/lib/openf1';
 import { cachedResultMayChange, RaceStandings } from '~/lib/season';
 import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
+import { getCommittedResults } from './committedRaces';
 import { getRaceResult } from './raceResult';
 import { rethrowFresh } from './rethrowFresh';
 import { getSeason } from './season';
+
+interface StandingsOptions {
+  year: number;
+  sessionKey: number;
+}
 
 /*
  * This season's entries, up to and including this weekend (a sprint-only driver), of drivers in
@@ -36,9 +42,9 @@ const findAbsentDrivers = async ({
 /*
  * The race, the race before it and what both championships are built from: the season (cached),
  * the standings rows for both meetings, the race's classification (cached) and the names of
- * drivers who didn't race. Uncached: `getRaceStandings` caches what it builds from them.
+ * drivers who didn't race. Uncached: `fetchRaceStandings` caches what it builds from them.
  */
-const loadStandingsRows = async ({ year, sessionKey }: { year: number; sessionKey: number }) => {
+const loadStandingsRows = async ({ year, sessionKey }: StandingsOptions) => {
   // Nested cached reads fail with a new error, so the standings entry isn't stored holding theirs
   // (`rethrowFresh`)
   const season = await getSeason(year).catch(error =>
@@ -77,13 +83,10 @@ const loadStandingsRows = async ({ year, sessionKey }: { year: number; sessionKe
  * any more (`cachedResultMayChange`); rechecked hourly until then. Throws when OpenF1 fails on the
  * standings, so nothing is cached.
  */
-export const getRaceStandings = async ({
+const fetchRaceStandings = async ({
   year,
   sessionKey
-}: {
-  year: number;
-  sessionKey: number;
-}): Promise<RaceStandings> => {
+}: StandingsOptions): Promise<RaceStandings> => {
   'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
@@ -125,3 +128,7 @@ export const getRaceStandings = async ({
     teams
   };
 };
+
+/* Both championships after a finished race: committed (`committedRaces`), else from OpenF1 */
+export const getRaceStandings = async (race: StandingsOptions): Promise<RaceStandings> =>
+  getCommittedResults(race.sessionKey).standings ?? fetchRaceStandings(race);

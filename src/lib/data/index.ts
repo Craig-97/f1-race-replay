@@ -1,4 +1,5 @@
 export * from './builtRace';
+export { committedReplayKeys } from './committedRaces';
 export * from './fastestLaps';
 export * from './openingLap';
 export * from './raceParams';

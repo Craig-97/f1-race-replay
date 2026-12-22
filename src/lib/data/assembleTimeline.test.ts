@@ -355,7 +355,7 @@ describe('assembleTimeline', () => {
         ) => {
           if (endpoint === 'weather')
             return Promise.reject(new OpenF1Error('OpenF1 responded 503', { status: 503 }));
-          if (endpoint === 'position')
+          if (endpoint === 'intervals')
             // Fails a little later, once weather has already given up
             return new Promise((_resolve, reject) =>
               setTimeout(() => reject(new OpenF1Error('OpenF1 responded 500', { status: 500 })), 10)

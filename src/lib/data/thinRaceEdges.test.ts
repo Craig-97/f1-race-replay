@@ -71,6 +71,7 @@ describe('replayWindow at the edges', () => {
     const window = replayWindow({
       laps: laps.filter(lap => lap.lapNumber !== 1),
       positions,
+      raceControl: [],
       sessionStart: SESSION_START
     });
 
@@ -83,15 +84,16 @@ describe('replayWindow at the edges', () => {
       replayWindow({
         laps: laps.filter(lap => lap.lapNumber !== 1),
         positions: positions.map(change => ({ ...change, time: SESSION_START })),
+        raceControl: [],
         sessionStart: SESSION_START
       })
     ).toThrow(new MissingDataError('no lap or position data to find lights out'));
   });
 
   it('throws MissingDataError for no laps at all', () => {
-    expect(() => replayWindow({ laps: [], positions, sessionStart: SESSION_START })).toThrow(
-      MissingDataError
-    );
+    expect(() =>
+      replayWindow({ laps: [], positions, raceControl: [], sessionStart: SESSION_START })
+    ).toThrow(MissingDataError);
   });
 });
 

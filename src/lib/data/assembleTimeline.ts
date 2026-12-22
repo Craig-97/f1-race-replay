@@ -109,7 +109,7 @@ const fromData = <T>(step: () => T, sessionKey: number): T => {
 };
 
 /*
- * Fetches a race from OpenF1 (~14 requests: 9, then location 5 drivers at a time) and builds its
+ * Fetches a race from OpenF1 (~14 requests: 3, then 6 more beside the location, 5 drivers at a time) and builds its
  * replay timeline. Drivers, laps, stints and results come through the shared cached getters
  * (`raceData`), so the race result and fastest laps reuse them. Throws NotReplayableError when
  * the data is incomplete or too thin to build from. Weather and pit stops are optional: when
@@ -139,15 +139,32 @@ export const assembleTimeline = async ({
   const shared = { sessionKey, final: !settling };
   const fresh = (name: string) => (error: unknown) =>
     rethrowFresh(`Replay ${sessionKey}: ${name}`, error);
-  const [drivers, laps, positions, intervals, stints, pitStops, raceControl, results, weatherRows] =
+  // The location is the slow part (~5 s a request) and only needs the window and the drivers, so
+  // it is asked for as soon as those are known, ahead of the other quick requests
+  const [drivers, laps, raceControl] = await Promise.all([
+    getRaceDrivers(shared).catch(fresh('drivers')),
+    getRaceLaps(shared).catch(fresh('laps')),
+    getRaceControl({ sessionKey })
+  ]);
+  // The window only needs the positions when no lap 1 has a start
+  const hasLapOne = laps.some(lap => lap.lapNumber === 1 && lap.startTime !== null);
+  const early = hasLapOne ? undefined : await getPositions({ sessionKey });
+  const window = fromData(
+    () => replayWindow({ laps, positions: early ?? [], raceControl, sessionStart }),
+    sessionKey
+  );
+  const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
+
+  const [location, positions, intervals, stints, pitStops, results, weatherRows] =
     await Promise.all([
-      getRaceDrivers(shared).catch(fresh('drivers')),
-      getRaceLaps(shared).catch(fresh('laps')),
-      getPositions({ sessionKey }),
+      // Every car's (~2.5 MB each, in a few requests), so the outline can come from the quickest
+      // lap with fresh data whoever drove it. Only the replay's window: the formation lap and the
+      // drive to the grid aren't needed
+      getRaceLocation({ sessionKey, driverNumbers: numbers, from: window.t0, to: window.end }),
+      early ?? getPositions({ sessionKey }),
       getIntervals({ sessionKey }),
       getRaceStints(shared).catch(fresh('stints')),
       optional(() => getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
-      getRaceControl({ sessionKey }),
       getRaceResultRows(shared).catch(fresh('results')),
       optional(() => getWeather({ sessionKey }), { sessionKey, name: 'weather' })
     ]);
@@ -157,21 +174,10 @@ export const assembleTimeline = async ({
     pitStops ? null : ('pit stops' as const),
     weatherRows ? null : ('weather' as const)
   ].filter(name => name !== null);
-  const window = fromData(() => replayWindow({ laps, positions, sessionStart }), sessionKey);
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
   const resultsByDriver = new Map(results.map(result => [result.driverNumber, result]));
 
-  // All location first (~2.5 MB a car, in a few requests), so the outline can come from the
-  // quickest lap with fresh data whoever drove it
-  const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
-  const location = await getRaceLocation({
-    sessionKey,
-    driverNumbers: numbers,
-    // Only the replay's window: the formation lap and the drive to the grid aren't needed
-    from: window.t0,
-    to: window.end
-  });
   const samplesByDriver = Map.groupBy(location, sample => sample.driverNumber);
 
   const outline = fromData(

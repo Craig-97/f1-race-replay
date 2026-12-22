@@ -46,6 +46,9 @@ const nextConfig: NextConfig = {
   // for that wait: a page may take 3 minutes, and a 'use cache' fill 90% of it (default 54 s,
   // which a queued request can overrun)
   staticPageGenerationTimeout: 180,
+  // The committed races are read from disk (src/lib/data/committedRaces.ts), so each server
+  // function needs them beside it
+  outputFileTracingIncludes: { '/**': ['./src/data/races/*'] },
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
   experimental: {
     // Every route segment is prefetched as its own file. By default Next folds a small one into its

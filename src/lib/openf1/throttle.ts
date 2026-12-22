@@ -1,20 +1,29 @@
 const MINUTE = 60_000;
+// 100 ms over, as requests sent a second apart can arrive closer together than that
+const SECOND = 1100;
 
 interface ThrottleOptions {
   /* Most tasks running at once */
   concurrency: number;
   /* Least time between two task starts, in milliseconds */
-  minGap: number;
+  minGap?: number;
+  /* Most task starts in any second. They may start together: only the count is limited */
+  perSecond?: number;
   /* Most task starts in any 60 s */
   perMinute?: number;
 }
 
 /*
  * Returns a scheduler that runs async tasks in order, at most `concurrency` at once, at least
- * `minGap` ms apart and at most `perMinute` starts in any minute. Shared on purpose: it
+ * `minGap` ms apart and at most `perSecond` and `perMinute` starts in any second and minute. Shared on purpose: it
  * protects the API, not one request.
  */
-export const createThrottle = ({ concurrency, minGap, perMinute = Infinity }: ThrottleOptions) => {
+export const createThrottle = ({
+  concurrency,
+  minGap = 0,
+  perSecond = Infinity,
+  perMinute = Infinity
+}: ThrottleOptions) => {
   const queue: (() => void)[] = [];
   const starts: number[] = [];
   let running = 0;
@@ -27,6 +36,7 @@ export const createThrottle = ({ concurrency, minGap, perMinute = Infinity }: Th
     while (starts.length > 0 && starts[0] <= now - MINUTE) starts.shift();
     const wait = Math.max(
       lastStart + minGap - now,
+      starts.length >= perSecond ? starts[starts.length - perSecond] + SECOND - now : 0,
       starts.length >= perMinute ? starts[0] + MINUTE - now : 0
     );
     if (wait > 0) {

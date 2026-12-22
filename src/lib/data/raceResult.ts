@@ -2,23 +2,26 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { ClassificationRow, resultMayChange } from '~/lib/season';
 import { buildClassification } from './buildClassification';
+import { getCommittedResults } from './committedRaces';
 import { getRaceDrivers, getRaceResultRows } from './raceData';
 import { rethrowFresh } from './rethrowFresh';
 
+interface RaceResultOptions {
+  sessionKey: number;
+  /* The race's end (ISO) */
+  endsAt: string;
+}
+
 /*
- * A finished race's official classification. Two OpenF1 requests through the shared getters
+ * A finished race's official classification from OpenF1. Two OpenF1 requests through the shared getters
  * (`raceData`), which the timeline build reads too. Kept for good once the result
  * can't change (`resultMayChange`), for hours until then. Throws (and so caches nothing) when
  * OpenF1 has no P1 row yet; call it for finished races only.
  */
-export const getRaceResult = async ({
+const fetchRaceResult = async ({
   sessionKey,
   endsAt
-}: {
-  sessionKey: number;
-  /* The race's end (ISO) */
-  endsAt: string;
-}): Promise<ClassificationRow[]> => {
+}: RaceResultOptions): Promise<ClassificationRow[]> => {
   'use cache: remote';
   const final = !resultMayChange(endsAt, Date.now());
   if (final) cacheLife('max');
@@ -40,3 +43,7 @@ export const getRaceResult = async ({
   }
   return buildClassification({ results, drivers });
 };
+
+/* A finished race's official classification: committed (`committedRaces`), else from OpenF1 */
+export const getRaceResult = async (race: RaceResultOptions): Promise<ClassificationRow[]> =>
+  getCommittedResults(race.sessionKey).classification ?? fetchRaceResult(race);

@@ -1,13 +1,17 @@
 // @vitest-environment node
 import { connection } from 'next/server';
-import { getLatestRace, getReplayTimeline, ReplayResult } from '~/lib/data';
+import { committedReplayKeys, getLatestRace, getReplayTimeline, ReplayResult } from '~/lib/data';
 import { REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { Race } from '~/lib/season';
 import { GET, generateStaticParams } from './route';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 vi.mock('next/server', () => ({ connection: vi.fn() }));
-vi.mock('~/lib/data', () => ({ getLatestRace: vi.fn(), getReplayTimeline: vi.fn() }));
+vi.mock('~/lib/data', () => ({
+  committedReplayKeys: vi.fn(() => [] as number[]),
+  getLatestRace: vi.fn(),
+  getReplayTimeline: vi.fn()
+}));
 
 const get = (sessionKey: string) =>
   GET(new Request(`http://localhost/api/replays/${sessionKey}`), {
@@ -92,6 +96,14 @@ describe('generateStaticParams', () => {
 
     expect(await generateStaticParams()).toEqual([{ sessionKey: '11428' }]);
     expect(getReplayTimeline).toHaveBeenCalledWith(11428);
+  });
+
+  it('prerenders every committed replay, and the latest race once', async () => {
+    vi.mocked(committedReplayKeys).mockReturnValueOnce([9197, 11428]);
+    vi.mocked(getLatestRace).mockResolvedValueOnce({ sessionKey: 11428 } as Race);
+    answer({ ok: true, timeline: {} as ReplayTimeline, partial: false });
+
+    expect(await generateStaticParams()).toEqual([{ sessionKey: '9197' }, { sessionKey: '11428' }]);
   });
 
   it('falls back to a 404 key when the latest race can’t be built, or there is none', async () => {
