@@ -36,7 +36,8 @@ is built here. Where a skill's advice disagrees with CLAUDE.md, CLAUDE.md wins.
   Brazil 2024; Belgium 2025 (pre-start).
 - A build that fails on OpenF1 429s is rate limiting, not your change: wait a minute and retry.
 - A change to the replay timeline's shape bumps its version, so cached replays rebuild. The
-  committed ones (`src/data/races`) don't: delete them and run `npm run data:races`.
+  committed ones (`src/data/races`) don't until you run
+  `npm run data:races`.
 - Shape data for what the component shows, typed in one place, so the client side gets clean
   props.
 - Edit source files with Edit/Write, not PowerShell: `Set-Content` can garble non-ASCII text.

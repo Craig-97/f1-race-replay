@@ -11,8 +11,8 @@ happen, tyres, gaps, Safety Car periods, and playback with speed control and a s
 
 Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, Tailwind CSS 4,
 Motion, Zustand and TanStack Query, using data from [OpenF1](https://openf1.org). No database
-and no API keys: finished races are committed as data, and anything newer is fetched from OpenF1
-and cached by Next.js.
+and no API keys: the last three finished seasons' races are committed as data, and any other is
+fetched from OpenF1 and cached by Next.js.
 
 ## Screenshots
 
@@ -140,23 +140,24 @@ only listen while the page is shown.
 
 ## Committed races
 
-A finished race's data can't change, so its replay and results are committed under
-`src/data/races`: the timeline as brotli JSON (`<session key>.v<version>.br`) and the
-classification, fastest laps and championship as JSON. The app reads those files first
-(`src/lib/data/committedRaces.ts`), so nobody waits for a first build and a deploy starts with
-every one of those replays ready. OpenF1 is only asked about races that aren't committed yet.
+A finished race's data can't change, so the replays and results of the **last three finished
+seasons** are committed under `src/data/races`: the timeline as brotli JSON
+(`<session key>.v<version>.br`) and the classification, fastest laps and championship as JSON.
+The app reads those files first (`src/lib/data/committedRaces.ts`), so nobody waits for a first
+build and a deploy starts with every one of those replays ready. OpenF1 is only asked about
+other races: older seasons, and a season still running.
 
-`npm run data:races` writes the files that are missing, about 35 s a race at OpenF1's limits; the
-**Commit finished seasons** workflow runs it when a season ends. After raising `REPLAY_VERSION`,
-or changing how timelines or results are built, delete the files to replace and run it again:
-the app builds from OpenF1 until then.
+`npm run data:races` writes the files that are missing, about 35 s a race at OpenF1's limits, and
+deletes those of any other race or an older `REPLAY_VERSION`. When a season ends, the **Commit
+finished seasons** workflow runs it, and its pull request adds that season and drops the oldest.
+After raising `REPLAY_VERSION`, run it by hand: the app builds from OpenF1 until then.
 
 ## OpenF1 call budget
 
 OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go through one client
-(`src/lib/openf1`) that runs at most 3 at once, starts them at least 350 ms apart, keeps to 30
-in any minute, and retries 429s and server errors with backoff. Raw responses are never cached,
-only the processed results.
+(`src/lib/openf1`) that starts at most 3 in any second (together, when they're ready) and 30 in
+any minute, with at most 8 open at once, and retries 429s and server errors with backoff. Raw
+responses are never cached, only the processed results.
 
 - **Build:** none while the latest race and every season are committed. Otherwise about 4 requests
   per uncommitted season for the calendars, about 14 to build the latest race's replay and 2 for

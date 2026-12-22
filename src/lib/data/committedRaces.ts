@@ -6,8 +6,8 @@ import { REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 import { ClassificationRow, FastestLapRow, RaceStandings } from '~/lib/season';
 
 /*
- * Finished races from src/data/races, written by `npm run data:races` once a race's result is
- * final: its replay timeline (`<session key>.v<version>.br`, brotli JSON) and what its results
+ * The races of the last three finished seasons (`raceDataSeasons`) from src/data/races, written by
+ * `npm run data:races`: each one's replay timeline (`<session key>.v<version>.br`, brotli JSON) and what its results
  * tabs show (`<session key>.json`). They need no OpenF1 request and no cache, so nobody waits for
  * a first build. A race without a file is built from OpenF1, and so is every one after a
  * `REPLAY_VERSION` bump until the script has run again: older files no longer match the name.
