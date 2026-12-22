@@ -1,4 +1,4 @@
-import { nearestOnSegment, Point } from './geometry';
+import { Point } from './geometry';
 import { toView } from './outline';
 import { LocationPoint, Outline, Progress } from './types';
 
@@ -9,38 +9,42 @@ const MIN_AHEAD_METRES = 300;
 const BEHIND_METRES = 50;
 const MAX_SPEED_METRES_PER_SECOND = 100;
 
-/* Nearest outline position (metres from the line) to `target`, searching the given segments */
+/*
+ * Nearest outline position (metres from the line) to `target`, searching `total` segments from
+ * `first` on (wrapping, so it may be negative). Runs for ~30 segments of each of a race's
+ * ~400,000 samples, most of a timeline build's own time: plain numbers here, no arrays or
+ * iterators per segment.
+ */
 const nearestPosition = (
-  outline: Outline,
-  search: { target: Point; segments: Iterable<number> }
+  { points, length, step }: Outline,
+  { target: [x, y], first, total }: { target: Point; first: number; total: number }
 ) => {
-  const { points, length, step } = outline;
   const count = points.length / 2;
-  let best = { segment: 0, position: 0, distanceSquared: Infinity };
-  for (const segment of search.segments) {
-    const next = (segment + 1) % count;
-    const { t, distanceSquared } = nearestOnSegment(search.target, {
-      a: [points[segment * 2], points[segment * 2 + 1]],
-      b: [points[next * 2], points[next * 2 + 1]]
-    });
-    if (distanceSquared < best.distanceSquared) {
-      const segmentLength = segment === count - 1 ? length - segment * step : step;
-      best = { segment, position: segment * step + t * segmentLength, distanceSquared };
+  let segment = 0;
+  let position = 0;
+  let nearest = Infinity;
+  let index = ((first % count) + count) % count;
+  for (let searched = 0; searched < total; searched++) {
+    const next = index + 1 === count ? 0 : index + 1;
+    const ax = points[index * 2];
+    const ay = points[index * 2 + 1];
+    const dx = points[next * 2] - ax;
+    const dy = points[next * 2 + 1] - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    const along = lengthSquared === 0 ? 0 : ((x - ax) * dx + (y - ay) * dy) / lengthSquared;
+    const t = Math.min(1, Math.max(0, along));
+    const ex = ax + t * dx - x;
+    const ey = ay + t * dy - y;
+    const distanceSquared = ex * ex + ey * ey;
+    if (distanceSquared < nearest) {
+      nearest = distanceSquared;
+      segment = index;
+      position = index * step + t * (index === count - 1 ? length - index * step : step);
     }
+    index = next;
   }
-  return best;
+  return { segment, position };
 };
-
-/* Segment indices from `behind` before `center` to `ahead` after it, wrapping, each once */
-function* around(
-  center: number,
-  { behind, ahead, count }: { behind: number; ahead: number; count: number }
-) {
-  const span = Math.min(behind + ahead, count - 1);
-  for (let offset = -behind; offset <= span - behind; offset++) {
-    yield (((center + offset) % count) + count) % count;
-  }
-}
 
 /*
  * Places each location sample on the outline and unwraps it to cumulative distance: one track
@@ -62,14 +66,12 @@ export const projectSamples = (outline: Outline, samples: LocationPoint[]): Prog
           ((sample.time - previous.time) / 1000) * MAX_SPEED_METRES_PER_SECOND
         )
       : 0;
-    const segments = previous
-      ? around(previous.segment, {
-          behind: Math.ceil(BEHIND_METRES / step),
-          ahead: Math.ceil(ahead / step),
-          count
-        })
-      : Array.from({ length: count }, (_, index) => index);
-    const { segment, position } = nearestPosition(outline, { target, segments });
+    const behind = Math.ceil(BEHIND_METRES / step);
+    const { segment, position } = nearestPosition(outline, {
+      target,
+      first: previous ? previous.segment - behind : 0,
+      total: previous ? Math.min(behind + Math.ceil(ahead / step) + 1, count) : count
+    });
 
     if (!previous) {
       distance = position > length / 2 ? position - length : position;

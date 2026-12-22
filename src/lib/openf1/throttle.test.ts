@@ -33,6 +33,20 @@ describe('createThrottle', () => {
     expect(starts[2] - starts[1]).toBeGreaterThanOrEqual(350);
   });
 
+  it('starts up to `perSecond` tasks together, and the next once a second has passed', async () => {
+    const schedule = createThrottle({ concurrency: 10, perSecond: 3 });
+    const started: number[] = [];
+    const from = performance.now();
+    for (let index = 0; index < 7; index++) {
+      void schedule(async () => {
+        started.push(performance.now() - from);
+      });
+    }
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started).toEqual([0, 0, 0, 1100, 1100, 1100, 2200]);
+  });
+
   it('runs no more than `concurrency` tasks at once', async () => {
     const schedule = createThrottle({ concurrency: 2, minGap: 0 });
     const gates = [deferred(), deferred(), deferred()];
