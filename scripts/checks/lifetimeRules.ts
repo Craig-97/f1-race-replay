@@ -114,7 +114,9 @@ export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
     path => routes[path].srcRoute === '/api/replays/[sessionKey]'
   );
   const builtReplays = replays.filter(path => path !== '/api/replays/0');
-  if (replays.length > 0 && builtReplays.length === 0) {
+  // Listed in place of the latest race's replay, beside any committed ones
+  const latestUnbuilt = replays.includes('/api/replays/0');
+  if (latestUnbuilt) {
     warnings.push("The latest race's replay wasn't built: /api/replays/0 is listed instead");
   }
 
@@ -139,7 +141,8 @@ export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
     // The replay route for this race, if the build has one
     const replay =
       key === null ? null : (builtReplays.find(path => path === `/api/replays/${key}`) ?? null);
-    const replaySwitched = key !== null && builtReplays.length > 0 && replay === null;
+    const replaySwitched =
+      key !== null && builtReplays.length > 0 && replay === null && !latestUnbuilt;
     if (replaySwitched) {
       warnings.push(
         `The latest race changed during the build: ${race} is session ${key}, ` +
@@ -165,7 +168,9 @@ export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
     ];
     for (const { path, strict } of checks) {
       const seconds = lifetime(path);
-      if (fits(seconds, phase)) {
+      // A committed replay is a file in the build, so its route is static. Only a final race is
+      const committed = path === replay && seconds === false && phase !== 'settling';
+      if (committed || fits(seconds, phase)) {
         notes.push(`${path}: ${describe(seconds)}`);
         continue;
       }

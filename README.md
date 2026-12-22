@@ -11,7 +11,8 @@ happen, tyres, gaps, Safety Car periods, and playback with speed control and a s
 
 Built with Next.js 16 (App Router, Cache Components, React Compiler), React 19, Tailwind CSS 4,
 Motion, Zustand and TanStack Query, using data from [OpenF1](https://openf1.org). No database
-and no API keys: everything is fetched from OpenF1 and cached by Next.js.
+and no API keys: finished races are committed as data, and anything newer is fetched from OpenF1
+and cached by Next.js.
 
 ## Screenshots
 
@@ -76,7 +77,7 @@ behind `<Suspense>` with a skeleton the same shape as the content.
 | `/races/[year]`               | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                                                                  |
 | `/races/[year]/[slug]`        | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                                                                   |
 | `/races/[year]/[slug]/replay` | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the player starts that download with `preload()`, which is in the server HTML, so it doesn't wait for hydration.                                                                                                                |
-| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. The latest race's timeline is built during the build; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet.                                             |
+| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. Every committed race's timeline (`src/data/races`) is prerendered, so it is served as a static file. The latest race's is built during the build when it isn't committed yet; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet.                                             |
 | `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                                                                  |
 | `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                              |
 
@@ -137,6 +138,19 @@ Next.js keeps a visited page alive but hidden (React `<Activity>`). Leaving a re
 store and stops the clock, so coming back opens it paused on the grid. The keyboard shortcuts
 only listen while the page is shown.
 
+## Committed races
+
+A finished race's data can't change, so its replay and results are committed under
+`src/data/races`: the timeline as brotli JSON (`<session key>.v<version>.br`) and the
+classification, fastest laps and championship as JSON. The app reads those files first
+(`src/lib/data/committedRaces.ts`), so nobody waits for a first build and a deploy starts with
+every one of those replays ready. OpenF1 is only asked about races that aren't committed yet.
+
+`npm run data:races` writes the files that are missing, about 35 s a race at OpenF1's limits; the
+**Commit finished seasons** workflow runs it when a season ends. After raising `REPLAY_VERSION`,
+or changing how timelines or results are built, delete the files to replace and run it again:
+the app builds from OpenF1 until then.
+
 ## OpenF1 call budget
 
 OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go through one client
@@ -144,14 +158,16 @@ OpenF1's free tier allows 3 requests a second and 30 a minute. All calls go thro
 in any minute, and retries 429s and server errors with backoff. Raw responses are never cached,
 only the processed results.
 
-- **Build:** about 4 requests per season for the calendars, about 14 to build the latest race's
-  replay and 2 for its result: just over 30, so a clean build waits for the next minute and takes
-  a little over one. `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
+- **Build:** none while the latest race and every season are committed. Otherwise about 4 requests
+  per uncommitted season for the calendars, about 14 to build the latest race's replay and 2 for
+  its result: just over 30, so a clean build waits for the next minute and takes a little over one.
+  `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
   `experimental.cpus: 1` keeps the build to one worker, and the throttle is shared across the
   server bundles in it, so there is one budget.
-- **At runtime:** about 14 requests for each race replayed for the first time, which takes about
-  14–23 seconds on its own (longer when several first builds share the budget). After that the
-  replay is served from cache. The current season's data refreshes at most hourly and past
+- **At runtime:** none for a committed race. About 14 requests for any other race replayed for the
+  first time, which takes about 14–23 seconds on its own (longer when several first builds share
+  the budget). After that the replay is served from cache. The current season's data refreshes at
+  most hourly and past
   seasons' daily, and only when someone visits.
 
 ## Getting started
@@ -175,6 +191,7 @@ npm run dev        # http://localhost:3000
 | `npm run lint`          | ESLint                                                              |
 | `npm run format:check`  | Prettier                                                            |
 | `npm run shots`         | Screenshots for visual QA (`scripts/qa/shots.mts`)                  |
+| `npm run data:races`    | Writes finished races' replays and results (`src/data/races`)       |
 | `npm run data:circuits` | Rebuilds the calendar's circuit outlines (`src/data/circuits.json`) |
 
 ## Disclaimer

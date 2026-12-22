@@ -28,6 +28,9 @@ import { committedRace, stubOpenF1 } from '~/test/openf1Stub';
  *   lines) count once per year, which is what its entry is keyed on.
  * Every request must fall inside a measured fill, so none escapes the count.
  *
+ * No race is committed here (src/test/setup.ts), so these are the costs of a race that isn't yet;
+ * a committed one costs nothing (committedRaces.test.ts).
+ *
  * The clock is mid-December 2026: every season we show is committed (src/data/seasons.json), so
  * no route asks for a season. A real race adds a location request per 5 cars beyond the first
  * 5: a 20-car race costs 3 more than the fixture in each count that builds a replay.
@@ -109,10 +112,11 @@ const racePage = async (year: number, slug: string) => {
 // What the memoizing stands in for: each of these functions is cached in the app
 const CACHED = {
   'raceData.ts': ['getRaceDrivers', 'getRaceLaps', 'getRaceStints', 'getRaceResultRows'],
-  'raceResult.ts': ['getRaceResult'],
-  'fastestLaps.ts': ['getFastestLaps'],
-  'raceStandings.ts': ['getRaceStandings'],
-  'openingLap.ts': ['getOpeningLap'],
+  // The getters answer from committed races first; what they fall back to is cached
+  'raceResult.ts': ['fetchRaceResult'],
+  'fastestLaps.ts': ['fetchFastestLaps'],
+  'raceStandings.ts': ['fetchRaceStandings'],
+  'openingLap.ts': ['cutOpeningLap'],
   'builtRace.ts': ['getBuiltRace'],
   // `assembleTimeline` isn't cached itself: `buildTimeline`, which calls it, is
   'replay.ts': ['buildTimeline']

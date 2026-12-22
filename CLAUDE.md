@@ -67,6 +67,11 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
+- Finished races are committed in `src/data/races` and read before OpenF1
+  (`src/lib/data/committedRaces.ts`). A `REPLAY_VERSION` bump, or a change to how timelines or
+  results are built, needs those files deleted and `npm run data:races` run in the same PR (about
+  an hour for every race): without them each replay is a slow first build again. Tests see no
+  committed race unless they `vi.unmock('~/lib/data/committedRaces')`.
 - Never read `process.env` in code a `'use cache'` function reaches: Next hashes the values into
   the cache key, so entries filled at build time miss at runtime.
 - `cacheLife('max')` only for data that is final and complete. A partial, empty or still-settling

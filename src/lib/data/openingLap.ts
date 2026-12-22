@@ -2,13 +2,14 @@ import 'server-only';
 import { cacheLife, cacheTag } from 'next/cache';
 import { openingLapExcerpt, ReplayTimeline } from '~/lib/replay';
 import { cachedResultMayChange } from '~/lib/season';
+import { getCommittedReplay } from './committedRaces';
 import { getReplayTimeline } from './replay';
 import { rethrowFresh } from './rethrowFresh';
 import { getRaceBySessionKey } from './season';
 
 /*
- * The race's opening lap for the landing page's preview (`openingLapExcerpt`), or null when the
- * race has no replay. Kept in the shared remote cache, so a new instance (and a deploy, if the
+ * The opening lap cut from the race's timeline (`openingLapExcerpt`), or null when there is none.
+ * Kept in the shared remote cache, so a new instance (and a deploy, if the
  * cache keeps entries across deployments) doesn't build the whole timeline again for `/`. An
  * excerpt is kept for hours while the race's result may still change (`cachedResultMayChange`:
  * the timeline it was cut from may be a day-old copy of a settling build) or when that timeline
@@ -17,7 +18,7 @@ import { getRaceBySessionKey } from './season';
  * minutes, so `/` doesn't retry a full build on every regeneration while OpenF1 is busy (it
  * refreshes hourly anyway).
  */
-export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
+const cutOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
   'use cache: remote';
   cacheTag(`replay-${sessionKey}`);
 
@@ -35,4 +36,13 @@ export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline 
   if (result.partial || settling) cacheLife('hours');
   else cacheLife('max');
   return openingLapExcerpt(result.timeline);
+};
+
+/*
+ * The race's opening lap for the landing page's preview, or null when the race has no replay. Cut
+ * straight from a committed replay, so a regenerated one shows at once; cached otherwise
+ */
+export const getOpeningLap = async (sessionKey: number): Promise<ReplayTimeline | null> => {
+  const committed = getCommittedReplay(sessionKey);
+  return committed ? openingLapExcerpt(committed) : cutOpeningLap(sessionKey);
 };

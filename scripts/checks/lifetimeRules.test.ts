@@ -81,6 +81,26 @@ describe('the build lifetime check', () => {
   });
 
   // SV-02: the layout awaited the hourly latest race
+  it('passes a committed replay, whose route is static, but no static race page', () => {
+    const committed = check(manifestWith({ '/api/replays/11436': false }));
+    expect(committed).toMatchObject({ errors: [], warnings: [] });
+
+    expect(check(manifestWith({ [RACE]: false })).errors.join()).toContain(`${RACE} is static`);
+    const settling = check(manifestWith({ '/api/replays/11436': false }), { daysAfter: 1 });
+    expect(settling.errors.join()).toContain('/api/replays/11436 is static');
+  });
+
+  it("warns that the latest race's replay wasn't built beside committed ones", () => {
+    const manifest = manifestWith({}, { replay: '/api/replays/0' });
+    manifest.routes['/api/replays/9839'] = {
+      srcRoute: '/api/replays/[sessionKey]',
+      initialRevalidateSeconds: false
+    };
+    const { errors, warnings } = check(manifest);
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([expect.stringContaining("replay wasn't built")]);
+  });
+
   it('fails a final race page that refreshes hourly', () => {
     const { errors } = check(manifestWith({ [RACE]: HOUR }));
 
