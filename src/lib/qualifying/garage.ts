@@ -110,7 +110,7 @@ export const garageTimes = (
       (stoppedWhileRunning(series, final.from) || isStillWhileRunning(final));
     // Before anyone pushed it aside
     const stop = spans.find(
-      ({ from, to }) => final && series[final.from] - series[to] <= PUSHED_METRES
+      ({ to }) => final && series[final.from] - series[to] <= PUSHED_METRES
     );
     return {
       driver,
