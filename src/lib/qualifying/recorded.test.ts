@@ -157,7 +157,7 @@ describe('drivers without the usual data', () => {
     expect(without.results.find(([driver]) => driver === 27)).toEqual(own);
   });
 
-  it('keeps a car that broke down out in the next part, and one with no positions off the map', () => {
+  it('keeps a car that broke down out in the next part, and one that took no part in its garage', () => {
     const { timeline, qualifying } = load('british2026');
     const at = qualifying.parts[1].start / 10;
     const statusOf = (driver: number, own: typeof timeline) =>
@@ -168,7 +168,10 @@ describe('drivers without the usual data', () => {
     };
     expect(statusOf(12, stopped)).toBe('out');
     const unseen = { ...timeline, progress: { ...timeline.progress, 12: new Float32Array() } };
-    expect(statusOf(12, unseen)).toBe('garage');
+    const absent = { ...unseen, laps: { ...timeline.laps, 12: [] } };
+    expect(statusOf(12, absent)).toBe('garage');
+    // Only its positions are missing: it still sets times
+    expect(statusOf(12, { ...unseen, pits: {} })).toBe('running');
   });
 });
 

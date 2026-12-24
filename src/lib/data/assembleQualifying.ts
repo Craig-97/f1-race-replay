@@ -20,6 +20,8 @@ import { getRaceDrivers, getRaceLaps, getRaceResultRows, getRaceStints } from '.
 import { getRaceLocation } from './raceLocation';
 import { rethrowFresh } from './rethrowFresh';
 
+const PARTS = 3;
+
 interface Options {
   sessionKey: number;
   sprint: boolean;
@@ -53,6 +55,12 @@ export const assembleQualifying = async ({
   ]);
   const parts = qualifyingParts(raceControl, { sprint, year });
   const window = fromData(() => qualifyingWindow(parts, laps), sessionKey);
+  // With one missing, Q2 would play as Q1. Every session since 2023 has all three
+  if (parts.length !== PARTS) {
+    const problems = [`race control has ${parts.length} of ${PARTS} parts`];
+    console.warn(`Replay ${sessionKey} not built: ${problems.join('; ')}`);
+    throw new NotReplayableError(sessionKey, problems);
+  }
   const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
 
   const [location, stints, resultRows, weather, radio] = await Promise.all([

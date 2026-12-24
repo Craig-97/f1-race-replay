@@ -17,6 +17,9 @@ const recorded = recordedInputs('british2026');
 const laps = recorded.laps
   .filter(({ driverNumber }) => CARS.includes(driverNumber))
   .map(lap => ({ ...lap, sectors: [null, null, null] as const }));
+const isStart = ({ message }: { message: string }) => message.toUpperCase() === 'SESSION STARTED';
+const firstStart = recorded.raceControl.find(isStart);
+const lastStart = recorded.raceControl.findLastIndex(isStart);
 const LENGTH = 5000;
 const shape = circle(LENGTH);
 const START = recorded.raceControl[0].time;
@@ -136,6 +139,17 @@ describe('assembleQualifying', () => {
     );
   });
 
+  it('names a driver OpenF1 has a result for but doesn’t list', async () => {
+    answer({ drivers: ROWS.drivers.slice(1) });
+    const { timeline } = await assemble();
+    const { rows } = qualifyingTowerAt(decodeTimeline(timeline), timeline.duration);
+    expect(rows.map(({ driver }) => driver)).toEqual(CARS);
+    expect(timeline.drivers.find(({ number }) => number === CARS[0])).toMatchObject({
+      code: '12',
+      surname: 'Car 12'
+    });
+  });
+
   it('goes without weather and radio when their request fails, and says so', async () => {
     answer({ weather: new Error('503'), team_radio: new Error('503') });
     expect((await assemble()).missing).toEqual(['weather', 'team radio']);
@@ -143,6 +157,11 @@ describe('assembleQualifying', () => {
 
   it.each([
     ['race control has no session start', { race_control: [] }],
+    [
+      'race control leaves out the start of Q1',
+      { race_control: recorded.raceControl.filter(row => row !== firstStart) }
+    ],
+    ['race control ends in Q3', { race_control: recorded.raceControl.slice(0, lastStart + 1) }],
     ['there are no timed laps', { laps: laps.map(lap => ({ ...lap, duration: null })) }]
   ])('can’t be replayed when %s', async (_why, rows) => {
     answer(rows);

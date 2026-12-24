@@ -56,7 +56,9 @@ const groupByDriver = <T extends { driverNumber: number }>(rows: T[]) =>
  * One entry per car (OpenF1 can list a driver twice). Teammates share a colour, so the team's
  * higher car number gets a ring marker.
  */
-export const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
+export const replayDrivers = (
+  drivers: Omit<Driver, 'meetingKey' | 'sessionKey'>[]
+): ReplayDriver[] => {
   const sorted = [
     ...new Map(drivers.map(driver => [driver.driverNumber, driver])).values()
   ].toSorted((a, b) => a.driverNumber - b.driverNumber);

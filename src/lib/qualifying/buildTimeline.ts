@@ -97,7 +97,20 @@ export const buildQualifyingTimeline = ({
   const moved = <T extends { time: number }>(rows: T[]) =>
     rows.filter(({ time }) => cut.has(time)).map(row => ({ ...row, time: cut.at(row.time) }));
 
-  const replayDriverList = replayDrivers(drivers);
+  const listed = new Set(drivers.map(({ driverNumber }) => driverNumber));
+  // A driver OpenF1 has only a result for is still in the tower, as on the result page
+  const unlisted = results
+    .filter(({ driverNumber }) => !listed.has(driverNumber))
+    .map(({ driverNumber, code, name, surname, team, teamColour }) => ({
+      driverNumber,
+      code,
+      fullName: name,
+      lastName: surname,
+      teamName: team || null,
+      teamColour,
+      photo: null
+    }));
+  const replayDriverList = replayDrivers([...drivers, ...unlisted]);
   const numbers = replayDriverList.map(({ number }) => number);
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
   const perDriver = <T>(value: (driver: number) => T) =>

@@ -7,6 +7,8 @@ import { Stretch } from './replayTime';
 /* Each part starts this long before the pit exit opens, and ends this long after the last lap */
 const LEAD_IN_MS = 5000;
 const TAIL_MS = 8000;
+/* Race control's times are to the second, so a lap can seem to begin just after the flag */
+const FLAG_SLACK_MS = 1000;
 /* A lap this much slower than the part's best isn't a try at a time, but a lap back to the pits */
 const SLOW_LAP = 1.3;
 
@@ -24,7 +26,7 @@ export interface QualifyingWindow {
 const settledAt = ({ start, flag, chequered }: RawPart, laps: ReturnType<typeof timedLaps>) => {
   if (!chequered) return flag;
   const own = laps.filter(
-    ({ startTime, end }) => startTime >= start && startTime <= flag && end > start
+    ({ startTime, end }) => startTime >= start && startTime <= flag + FLAG_SLACK_MS && end > start
   );
   const quickest = Math.min(...own.map(({ ms }) => ms));
   return Math.max(flag, ...own.filter(({ ms }) => ms <= quickest * SLOW_LAP).map(({ end }) => end));

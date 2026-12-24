@@ -68,8 +68,8 @@ const statusAt = (
 ): CarStatus => {
   const { stopped } = qualifyingOf(timeline);
   if (stopped.some(([at, own]) => own === driver && at <= time * 10)) return 'out';
-  // Never seen on track: it took no part
-  if (!timeline.progress[driver]?.length) return 'garage';
+  // Neither seen on track nor timed: it took no part
+  if (!timeline.progress[driver]?.length && !timeline.laps[driver]?.length) return 'garage';
   const inGarage = timeline.pits[driver]?.some(pit => pit.from <= time && time <= pit.to);
   return inGarage ? 'garage' : 'running';
 };
