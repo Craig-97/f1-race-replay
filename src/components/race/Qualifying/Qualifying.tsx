@@ -5,7 +5,7 @@ import { formatLapGap, formatLapTime, QualifyingRow } from '~/lib/season';
 import { CELL, MAX_DELAY, ROW_STAGGER, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { QualifyingHead } from '../QualifyingHead';
 import { SessionDriver } from '../SessionDriver';
-import { DIVIDER, TIME_CELL } from './constants';
+import { DIVIDER, NO_TIME, TIME_CELL } from './constants';
 
 interface LapProps {
   time: number | null;
@@ -81,22 +81,36 @@ export const Qualifying = ({ rows, year, sprint = false }: QualifyingProps) => {
                       <th scope="row" className={cn(CELL, 'font-normal')}>
                         <SessionDriver driver={row} year={year} />
                       </th>
-                      {row.times.map((time, session) => (
-                        <td
-                          key={session}
-                          className={cn(TIME_CELL, WIDE_ONLY, session !== last && 'text-muted')}>
-                          <LapTime time={time} isFastest={row.fastest[session]} />
-                        </td>
-                      ))}
-                      <td className={cn(TIME_CELL, 'sm:hidden')}>
-                        <LapTime
-                          time={row.times[last] ?? null}
-                          isFastest={row.fastest[last] ?? false}
-                        />
-                      </td>
-                      <td className={cn(TIME_CELL, 'text-muted')}>
-                        {row.gap === null ? '–' : formatLapGap(row.gap)}
-                      </td>
+                      {last === -1 ? (
+                        <>
+                          <td colSpan={4} className={cn(NO_TIME, WIDE_ONLY)}>
+                            No time
+                          </td>
+                          <td colSpan={2} className={cn(NO_TIME, 'sm:hidden')}>
+                            No time
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          {row.times.map((time, session) => (
+                            <td
+                              key={session}
+                              className={cn(
+                                TIME_CELL,
+                                WIDE_ONLY,
+                                session !== last && 'text-muted'
+                              )}>
+                              <LapTime time={time} isFastest={row.fastest[session]} />
+                            </td>
+                          ))}
+                          <td className={cn(TIME_CELL, 'sm:hidden')}>
+                            <LapTime time={row.times[last]} isFastest={row.fastest[last]} />
+                          </td>
+                          <td className={cn(TIME_CELL, 'text-muted')}>
+                            {row.gap === null ? '–' : formatLapGap(row.gap)}
+                          </td>
+                        </>
+                      )}
                     </tr>
                   </Fragment>
                 );

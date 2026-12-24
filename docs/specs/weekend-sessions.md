@@ -173,3 +173,5 @@ While building part 1:
 6. **2026 Las Vegas, Practice 1:** the track was so wet that hardly anyone ran, and nobody set a
    time. The page says no lap times were recorded, and that weekend isn't committed.
 7. **The pill doesn't overshoot** as the tab underline does: it would leave the switcher's frame.
+8. **The switcher opts out of the React Compiler** (`'use no memo'`): it only renders again when the
+   page changes, and the compiler's caching took race pages past the 1 KB limit.

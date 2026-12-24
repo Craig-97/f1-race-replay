@@ -64,7 +64,7 @@ describe('Qualifying', () => {
     expect(rows[3]).toContain('1:25.169');
     expect(rows[3]).toContain('+1.059');
     expect(rows[4]).toBe('Out in Q1');
-    expect(rows[5]).toContain('–');
+    expect(rows[5]).toContain('No time');
   });
 
   it('says so when there is none', () => {

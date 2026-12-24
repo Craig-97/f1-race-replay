@@ -1,5 +1,7 @@
 import { ROUTES } from '~/constants';
+import { cn } from '~/lib/cn';
 import { formatLocalTime, newestSession, Race, SESSION_LABELS, SessionKind } from '~/lib/season';
+import { SESSION_CELL } from '../constants';
 import { SessionNav } from '../SessionNav';
 
 interface SessionsProps {
@@ -47,6 +49,11 @@ export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
         prefetches: isBuilt || (builtRace !== null && !lent.has(kind))
       }))}
       home={race.status === 'finished' ? 'race' : newest.kind}
+      pillLabels={race.sessions.map(({ kind }) => (
+        <span key={kind} className={cn(SESSION_CELL, 'text-bg')}>
+          {SESSION_LABELS[kind]}
+        </span>
+      ))}
       shellHrefs={isBuilt ? null : shellsFrom(builtRace)}
     />
   );

@@ -1,9 +1,9 @@
 'use client';
 
-import { FocusEvent } from 'react';
+import { FocusEvent, ReactNode } from 'react';
 import Link from 'next/link';
 import { useSelectedLayoutSegment } from 'next/navigation';
-import { m, useTransform } from 'motion/react';
+import { m, MotionStyle } from 'motion/react';
 import { PILL_SPRING } from '~/constants';
 import { useAppShellPrefetch, useScrolledIntoRow, useTabUnderline } from '~/hooks';
 import { cn } from '~/lib/cn';
@@ -34,6 +34,8 @@ interface SessionNavProps {
   // Null when this race's pages were built ahead. Otherwise these built pages of the same routes
   // provide the skeletons of links that don't prefetch (as in RaceTabNav)
   shellHrefs: string[] | null;
+  // The labels once more, for the pill: rendered on the server, to keep them out of its code
+  pillLabels: ReactNode;
 }
 
 const NO_SHELLS: string[] = [];
@@ -52,7 +54,10 @@ const showWhole = ({ currentTarget }: FocusEvent<HTMLElement>) => {
  * The weekend's sessions as links, in the order they're run, with a pill that slides to the one on
  * screen. One still to come is plain text with its start time.
  */
-export const SessionNav = ({ sessions, home, shellHrefs }: SessionNavProps) => {
+export const SessionNav = ({ sessions, home, shellHrefs, pillLabels }: SessionNavProps) => {
+  // It renders again only when the page changes, so the compiler's caching would just be weight on
+  // every race page
+  'use no memo';
   const segment = useSelectedLayoutSegment();
   // The race's own tabs are segments too
   const active = segment !== null && SESSION_SEGMENTS.has(segment) ? segment : home;
@@ -60,9 +65,6 @@ export const SessionNav = ({ sessions, home, shellHrefs }: SessionNavProps) => {
   const current = segment === null || segment === active ? 'page' : 'true';
   const keys = sessions.map(session => session.key);
   const { x, underlined, select } = useTabUnderline({ keys, active, spring: PILL_SPRING });
-  // The pill's own copy of the labels stays still as the pill moves. Both offsets are a share of
-  // the element's own width, and the copy is as wide as every pill together
-  const labelsX = useTransform(x, offset => `${-parseFloat(offset) / sessions.length}%`);
   const { scroller, list } = useScrolledIntoRow<HTMLElement, HTMLUListElement>(
     keys.indexOf(underlined)
   );
@@ -115,17 +117,17 @@ export const SessionNav = ({ sessions, home, shellHrefs }: SessionNavProps) => {
         */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-1">
           <m.div
-            style={{ x, width: `${100 / sessions.length}%` }}
-            className="h-full overflow-hidden rounded-md bg-text outline-offset-[-5px] outline-bg group-has-[[data-selected]:focus-visible]:outline-2">
-            <m.div
-              style={{ x: labelsX, width: `${sessions.length * 100}%` }}
+            style={{ '--x': x, width: `${100 / sessions.length}%` } as MotionStyle}
+            className="h-full translate-x-(--x) overflow-hidden rounded-md bg-text outline-offset-[-5px] outline-bg group-has-[[data-selected]:focus-visible]:outline-2">
+            {/* As wide as every pill together, so this share of its own width keeps it still */}
+            <div
+              style={{
+                width: `${sessions.length * 100}%`,
+                transform: `translateX(calc(var(--x) / -${sessions.length}))`
+              }}
               className={SESSION_LIST}>
-              {sessions.map(({ key, label }) => (
-                <span key={key} className={cn(SESSION_CELL, 'text-bg')}>
-                  {label}
-                </span>
-              ))}
-            </m.div>
+              {pillLabels}
+            </div>
           </m.div>
         </div>
       </div>
