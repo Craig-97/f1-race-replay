@@ -3,13 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cacheLife } from 'next/cache';
 import { REPLAY_VERSION } from '~/lib/replay';
+import { weekendRaces } from '~/lib/season';
 import { committedReplayKeys, getCommittedReplay, getCommittedResults } from './committedRaces';
 import { getFastestLaps } from './fastestLaps';
 import { getFinishedSeason, raceDataSeasons } from './finishedSeasons';
+import { getLapHistory } from './lapHistory';
 import { getOpeningLap } from './openingLap';
+import { getQualifying } from './qualifying';
 import { getRaceResult } from './raceResult';
 import { getRaceStandings } from './raceStandings';
 import { getReplayTimeline } from './replay';
+import { getSeasonStats } from './seasonStats';
 import seasons from '~/data/seasons.json';
 import { raceInvariantProblems } from '~/test/raceInvariants';
 
@@ -21,8 +25,10 @@ vi.unmock('~/lib/data/committedRaces');
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 
 const DIR = path.join(process.cwd(), 'src/data/races');
+// The Grands Prix and the sprints
 const finished = raceDataSeasons()
   .flatMap(year => getFinishedSeason(year)!)
+  .flatMap(weekendRaces)
   .filter(race => race.status === 'finished');
 // Races OpenF1 has too little of to replay, so only their results are committed. 2026 Monaco: its
 // car positions stop 1 h 26 min before the race ends
@@ -33,13 +39,13 @@ const abuDhabi = finished.find(race => race.year === 2025 && race.slug === 'abu-
 describe('the committed races', () => {
   // `npm run data:races` writes what's missing. A `REPLAY_VERSION` bump fails this until it has
   // run: without the new files every replay is a slow first build again
-  it('hold the replay of every finished race of the last three seasons', () => {
+  it('hold the replay of every finished race and sprint of the last three seasons', () => {
     const newest = Object.keys(seasons).map(Number).toSorted().slice(-3);
     expect(raceDataSeasons().toReversed()).toEqual(newest);
 
     const keys = new Set(committedReplayKeys());
     const missing = replayable.filter(race => !keys.has(race.sessionKey));
-    expect(missing.map(race => `${race.year} ${race.slug} ${race.sessionKey}`)).toEqual([]);
+    expect(missing.map(race => `${race.year} ${race.name} ${race.sessionKey}`)).toEqual([]);
   });
 
   it('hold no other files: not an older version, nor a dropped season', () => {
@@ -52,7 +58,7 @@ describe('the committed races', () => {
     expect(fs.readdirSync(DIR).filter(file => !known.has(file))).toEqual([]);
   });
 
-  it.each(replayable.map(race => [`${race.year} ${race.slug}`, race] as const))(
+  it.each(replayable.map(race => [`${race.year} ${race.name}`, race] as const))(
     'agree with the calendar about %s',
     (_name, race) => {
       const replay = getCommittedReplay(race.sessionKey)!;
@@ -107,6 +113,11 @@ describe('a committed race', () => {
       committed.fastestLaps
     );
     expect(await getRaceStandings({ year, sessionKey })).toEqual(committed.standings);
+    expect(await getQualifying({ sessionKey, endsAt, qualifyingKey: 1 })).toEqual(
+      committed.qualifying
+    );
+    expect(await getLapHistory({ sessionKey, endsAt, qualifyingKey: 1 })).toEqual(committed.laps);
+    expect((await getSeasonStats(year))?.rounds).toHaveLength(24);
     expect(cacheLife).not.toHaveBeenCalled();
   });
 });

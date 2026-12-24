@@ -104,7 +104,7 @@ export const CursorChart = ({
           aria-valuemax={steps - 1}
           aria-valuenow={cursor ?? 0}
           aria-valuetext={valueText(cursor ?? 0)}
-          className="absolute inset-x-0 -inset-y-2 cursor-crosshair touch-pan-y rounded-sm"
+          className="absolute inset-x-0 -top-2 bottom-0 cursor-crosshair touch-pan-y rounded-sm"
           onPointerMove={follow}
           onPointerDown={follow}
           onPointerLeave={event => {
