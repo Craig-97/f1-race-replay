@@ -4,18 +4,23 @@ import { ClassificationRow, LapHistory, LapStint } from '~/lib/season';
 
 /*
  * When the race started: the earliest lap-1 start, as after a red flag OpenF1 can move a car's own to
- * the restart. Where every lap 1 lacks its start (Miami 2025), the earliest lap 2 less lap 1's time.
+ * the restart. Where it moved every car's (Japan 2024) or has none, the earliest lap 2 less lap 1's
+ * time.
  */
 const raceStart = (laps: Lap[]) => {
-  const starts = (own: Lap[]) => own.flatMap(lap => lap.startTime ?? []);
-  const first = laps.filter(lap => lap.lapNumber === 1);
-  if (starts(first).length > 0) return Math.min(...starts(first));
-  const firstTimes = new Map(first.map(lap => [lap.driverNumber, lap.duration]));
+  const earliest = (lapNumber: number) =>
+    Math.min(...laps.flatMap(lap => (lap.lapNumber === lapNumber ? (lap.startTime ?? []) : [])));
+  const first = earliest(1);
+  if (first < earliest(2)) return first;
+  const firstTimes = new Map(
+    laps.filter(lap => lap.lapNumber === 1).map(lap => [lap.driverNumber, lap.duration])
+  );
   const worked = laps.flatMap(({ lapNumber, driverNumber, startTime }) => {
     const time = firstTimes.get(driverNumber);
     return lapNumber === 2 && startTime !== null && time != null ? [startTime - time * 1000] : [];
   });
-  return worked.length > 0 ? Math.min(...worked) : null;
+  const start = Math.min(first, ...worked);
+  return Number.isFinite(start) ? start : null;
 };
 
 /* The laps a car completed: OpenF1 gives none for one disqualified after the flag, so its own say */

@@ -55,7 +55,16 @@ describe('buildLapHistory', () => {
     ]);
   });
 
-  // 2025 Miami: every lap 1 has its time but no start, and the replay is built all the same
+  // Japan 2024: OpenF1 has every lap 1 starting at the restart, after lap 2's start
+  it('works out the start when every lap 1 was moved to a restart', () => {
+    const moved = laps.map(lap =>
+      lap.lapNumber === 1 ? { ...lap, startTime: LIGHTS_OUT + 1_800_000 } : lap
+    );
+    const own = buildLapHistory({ laps: moved, stints, classification })!;
+    expect(own.startedAt).toBe(LIGHTS_OUT);
+    expect(own.drivers).toEqual(history.drivers);
+  });
+
   it('works out the start when lap 1 has none', () => {
     const noStart = laps.map(lap => (lap.lapNumber === 1 ? { ...lap, startTime: null } : lap));
     const own = buildLapHistory({ laps: noStart, stints, classification });

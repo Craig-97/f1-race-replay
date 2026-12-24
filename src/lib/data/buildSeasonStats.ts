@@ -31,6 +31,26 @@ interface SeasonRows {
 
 type Standing = Pick<DriverStanding, 'sessionKey' | 'positionCurrent' | 'pointsCurrent'>;
 
+/* By place, first to last */
+const RACE_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+const SPRINT_POINTS = [8, 7, 6, 5, 4, 3, 2, 1];
+
+/*
+ * A result's points. OpenF1 lacks those of some 2023 scorers, so theirs come from their place, or
+ * from what the championship gained if that is more (a fastest lap's). Never from the championship
+ * alone: it can still count points that a disqualification took away.
+ */
+const pointsOf = (
+  row: SessionResult,
+  { standing, isSprint }: { standing: DriverStanding | undefined; isSprint: boolean }
+) => {
+  if (row.points > 0 || row.position === null || resultStatus(row) !== 'finished')
+    return row.points;
+  const byPlace = (isSprint ? SPRINT_POINTS : RACE_POINTS)[row.position - 1];
+  if (byPlace === undefined) return row.points;
+  return Math.max(byPlace, (standing?.pointsCurrent ?? 0) - (standing?.pointsStart ?? 0));
+};
+
 /* Championship points after each race, and where that left them after the last one */
 const overSeason = (races: Race[], standings: Standing[]) => {
   const bySession = new Map(standings.map(row => [row.sessionKey, row]));
@@ -87,18 +107,19 @@ export const buildSeasonStats = ({
   const seasonDrivers = [...numbers].map(([code, driverNumber]): SeasonDriver => {
     const bySession = new Map(resultsByCode.get(code)?.map(row => [row.sessionKey, row]));
     const standings = standingsByCode.get(code) ?? [];
-    const resultIn = (session: Pick<Race, 'sessionKey' | 'qualifyingKey'> | null) => {
+    const resultIn = (
+      session: Pick<Race, 'sessionKey' | 'qualifyingKey'> | null,
+      { isSprint = false } = {}
+    ) => {
       const row = session && bySession.get(session.sessionKey);
       if (!row) return null;
       const grid = gridOf.get(`${session.qualifyingKey}:${row.driverNumber}`) ?? null;
-      // OpenF1's results lack some of 2023's points, which the championship did count
       const standing = standings.find(({ sessionKey }) => sessionKey === session.sessionKey);
-      const gained = (standing?.pointsCurrent ?? 0) - (standing?.pointsStart ?? 0);
-      const points = row.points || Math.max(0, gained);
+      const points = pointsOf(row, { standing, isSprint });
       return { position: row.position, status: resultStatus(row), grid, points };
     };
     const { name, surname, team, teamColour } = entrant(driverNumber, latest.get(code));
-    const raceResults = races.map(resultIn);
+    const raceResults = races.map(race => resultIn(race));
     return {
       code,
       name,
@@ -110,7 +131,7 @@ export const buildSeasonStats = ({
       wins: countUpTo(raceResults, 1),
       podiums: countUpTo(raceResults, 3),
       results: raceResults,
-      sprints: races.map(race => resultIn(race.sprint))
+      sprints: races.map(race => resultIn(race.sprint, { isSprint: true }))
     };
   });
 

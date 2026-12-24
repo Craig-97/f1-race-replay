@@ -130,18 +130,27 @@ describe('buildSeasonStats', () => {
     ]);
   });
 
-  // The United States 2023: Norris is second with no points in the results
-  it('takes points the results lack from the championship', () => {
-    const results = season.results.map(row => ({ ...row, points: 0 }));
+  const pointsWith = (row: Partial<(typeof season.results)[number]>, gained: number) => {
     const { drivers } = buildSeasonStats({
       ...season,
-      results,
-      driverStandings: season.driverStandings.map(row =>
-        row.sessionKey === 22 && row.driverNumber === 1 ? { ...row, pointsStart: 8 } : row
-      )
+      results: [result(22, { driverNumber: 1, points: 0, position: 2, ...row })],
+      driverStandings: [
+        { ...standing(22, { driverNumber: 1, points: 30, position: 1 }), pointsStart: 30 - gained }
+      ]
     });
-    const ver = drivers.find(({ code }) => code === 'VER')!;
-    expect(ver.results.map(row => row?.points)).toEqual([0, 25]);
-    expect(ver.sprints[1]?.points).toBe(8);
+    return drivers[0].results[1]?.points;
+  };
+
+  // Saudi Arabia and the United States 2023
+  it('works out the points of a scorer that the results lack', () => {
+    expect(pointsWith({}, 15)).toBe(18);
+    // The fastest lap's point too
+    expect(pointsWith({}, 19)).toBe(19);
+  });
+
+  // Belgium 2024 and Las Vegas 2025: the championship rows still count what they lost
+  it('gives none to a disqualified car or one outside the points', () => {
+    expect(pointsWith({ position: null, dsq: true }, 25)).toBe(0);
+    expect(pointsWith({ position: 11 }, 5)).toBe(0);
   });
 });
