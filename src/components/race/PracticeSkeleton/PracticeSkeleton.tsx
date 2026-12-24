@@ -1,5 +1,6 @@
 import { Skeleton } from '~/components/ui';
-import { CELL, CODE, DRIVER, TABLE } from '../Classification/constants';
+import { cn } from '~/lib/cn';
+import { CELL, CODE, DRIVER, GRID_LINE, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { PracticeHead } from '../PracticeHead';
 import { TIME_CELL } from '../Qualifying/constants';
 
@@ -25,16 +26,19 @@ export const PracticeSkeleton = () => (
                   <span className={CODE}>
                     <Skeleton className="h-4 w-full" />
                   </span>
-                  <Skeleton className="h-lh w-16 sm:w-32" />
+                  <Skeleton className="h-lh w-20 sm:w-32" />
+                </span>
+                <span className={GRID_LINE}>
+                  <Skeleton className="h-lh w-10" />
                 </span>
               </td>
               <td className={TIME_CELL}>
                 <Skeleton className="ml-auto h-lh w-16" />
               </td>
-              <td className={TIME_CELL}>
+              <td className={cn(TIME_CELL, 'max-sm:pr-5')}>
                 <Skeleton className="ml-auto h-lh w-12" />
               </td>
-              <td className={TIME_CELL}>
+              <td className={cn(TIME_CELL, WIDE_ONLY)}>
                 <Skeleton className="ml-auto h-lh w-5" />
               </td>
             </tr>

@@ -37,7 +37,7 @@ export const RACE_TAB_WIDTH = 'w-27 text-base sm:w-36 sm:text-lg';
  */
 export const SESSION_BAR =
   'mt-12 -mx-4 [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:mt-16 sm:px-0';
-export const SESSION_ROW = 'relative w-fit rounded-lg border border-line bg-panel p-1';
+export const SESSION_ROW = 'relative w-max rounded-lg border border-line bg-panel p-1';
 export const SESSION_LIST = 'grid auto-cols-[1fr] grid-flow-col';
 export const SESSION_CELL =
   'flex h-11 flex-col items-center justify-center gap-1 rounded-md px-3.5 font-display text-sm leading-none font-semibold tracking-[0.06em] whitespace-nowrap uppercase sm:px-5';

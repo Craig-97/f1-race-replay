@@ -2,7 +2,14 @@ import { CSSProperties, useId } from 'react';
 import { ResultsNote } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { formatLapGap, formatLapTime, PracticeRow } from '~/lib/season';
-import { CELL, MAX_DELAY, ROW_STAGGER, TABLE } from '../Classification/constants';
+import {
+  CELL,
+  GRID_LINE,
+  MAX_DELAY,
+  ROW_STAGGER,
+  TABLE,
+  WIDE_ONLY
+} from '../Classification/constants';
 import { PracticeHead } from '../PracticeHead';
 import { TIME_CELL } from '../Qualifying/constants';
 import { SessionDriver } from '../SessionDriver';
@@ -16,7 +23,7 @@ interface PracticeProps {
 
 /*
  * A practice session: each driver's best time (the quickest in purple), gap to the quickest and
- * laps. The session switcher above is its visible title.
+ * laps (under the driver on phones). The session switcher above is its visible title.
  */
 export const Practice = ({ rows, year, title }: PracticeProps) => {
   // Next.js keeps visited races alive but hidden, so ids can't be fixed
@@ -48,9 +55,12 @@ export const Practice = ({ rows, year, title }: PracticeProps) => {
                   </td>
                   <th scope="row" className={cn(CELL, 'font-normal')}>
                     <SessionDriver driver={row} year={year} />
+                    <span className={cn(GRID_LINE, 'text-faint')}>
+                      <span className="num">{row.laps}</span> {row.laps === 1 ? 'lap' : 'laps'}
+                    </span>
                   </th>
                   {row.time === null ? (
-                    <td colSpan={2} className={cn(CELL, 'text-right text-faint')}>
+                    <td colSpan={2} className={cn(CELL, 'text-right text-faint max-sm:pr-5')}>
                       No time
                     </td>
                   ) : (
@@ -59,12 +69,12 @@ export const Practice = ({ rows, year, title }: PracticeProps) => {
                         {formatLapTime(row.time)}
                         {row.gap === null ? <span className="sr-only"> (fastest)</span> : null}
                       </td>
-                      <td className={cn(TIME_CELL, 'text-muted')}>
+                      <td className={cn(TIME_CELL, 'text-muted max-sm:pr-5')}>
                         {row.gap === null ? '–' : formatLapGap(row.gap)}
                       </td>
                     </>
                   )}
-                  <td className={cn(TIME_CELL, 'text-muted')}>{row.laps}</td>
+                  <td className={cn(TIME_CELL, WIDE_ONLY, 'text-muted')}>{row.laps}</td>
                 </tr>
               ))}
             </tbody>

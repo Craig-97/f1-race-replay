@@ -146,11 +146,11 @@ and 22 cars, cancelled weekends, weekends with one practice, scrubbing between p
 
 | Shot              | Route                                     | Viewport        | Motion | Steps               |
 | ----------------- | ----------------------------------------- | --------------- | ------ | ------------------- |
-| Switcher, race    | `/races/2026/china`                       | desktop, mobile | off    |                     |
-| Practice result   | `/races/2026/china/practice-1`            | desktop, mobile | off    |                     |
-| Sprint qualifying | `/races/2026/china/sprint-qualifying`     | desktop, mobile | off    |                     |
-| Qualifying replay | `/races/2026/china/qualifying/replay`     | desktop, mobile | on     | play in Q1, then Q3 |
-| Driver panel      | `/races/2026/china/qualifying/replay`     | desktop, mobile | off    | open a driver       |
+| Switcher, race    | `/races/2026/chinese`                     | desktop, mobile | off    |                     |
+| Practice result   | `/races/2026/chinese/practice-1`          | desktop, mobile | off    |                     |
+| Sprint qualifying | `/races/2026/chinese/sprint-qualifying`   | desktop, mobile | off    |                     |
+| Qualifying replay | `/races/2026/chinese/qualifying/replay`   | desktop, mobile | on     | play in Q1, then Q3 |
+| Driver panel      | `/races/2026/chinese/qualifying/replay`   | desktop, mobile | off    | open a driver       |
 | Red flag          | `/races/2026/abu-dhabi/qualifying/replay` | desktop         | off    | seek to Q2's flag   |
 
 ## Open questions
@@ -165,3 +165,10 @@ All 2026-12-24, by the user:
 2. **Delivery:** two pull requests, results (stages 1 to 3) first, then replays (stages 4 to 7).
 3. **Breaks between parts:** playback skips them.
 4. **Qualifying replays from the last three seasons:** committed, as for races.
+
+While building part 1:
+
+5. **Laps on phones:** under the driver's name, as the race table does with grid places, because a
+   fifth column doesn't fit at 375px.
+6. **2026 Las Vegas, Practice 1:** OpenF1 has no result (20 laps were run in all), so the page says
+   there are no times, and that weekend isn't committed.
