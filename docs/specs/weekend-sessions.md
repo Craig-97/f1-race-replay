@@ -1,6 +1,6 @@
 # Weekend sessions
 
-Status: Approved
+Status: Built
 Branch: `claude/practical-feynman-3vpjwi` (this cloud session's branch)
 
 ## Why
