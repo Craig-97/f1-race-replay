@@ -1,5 +1,14 @@
+import { ROUTES } from '~/constants';
 import { getQualifying, getRaceResult, getWeekendResults, resultOptions } from '~/lib/data';
-import { isPractice, Race, SESSION_LABELS, SessionKind, sprintRace } from '~/lib/season';
+import {
+  isPractice,
+  QualifyingKind,
+  qualifyingRace,
+  Race,
+  SESSION_LABELS,
+  SessionKind,
+  sprintRace
+} from '~/lib/season';
 import { Practice } from '../Practice';
 import { Qualifying } from '../Qualifying';
 import { SprintResult } from '../SprintResult';
@@ -14,12 +23,24 @@ interface SessionResultProps {
 /* The result of any session of a weekend but the race itself */
 export const SessionResult = async ({ race, slug, kind }: SessionResultProps) => {
   const { year } = race;
+  const replayOf = (own: QualifyingKind) => {
+    const session = qualifyingRace(race, own);
+    if (session?.status !== 'finished') return undefined;
+    const href = own === 'qualifying' ? ROUTES.qualifyingReplay : ROUTES.sprintQualifyingReplay;
+    return { sessionKey: session.sessionKey, href: href(year, slug) };
+  };
   if (kind === 'qualifying') {
-    return <Qualifying rows={await getQualifying(resultOptions(race))} year={year} />;
+    return (
+      <Qualifying
+        rows={await getQualifying(resultOptions(race))}
+        year={year}
+        replay={replayOf(kind)}
+      />
+    );
   }
   if (kind === 'sprint-qualifying') {
     const results = await getWeekendResults(race);
-    return <Qualifying rows={results[kind] ?? []} year={year} sprint />;
+    return <Qualifying rows={results[kind] ?? []} year={year} replay={replayOf(kind)} sprint />;
   }
   if (isPractice(kind)) {
     const results = await getWeekendResults(race);

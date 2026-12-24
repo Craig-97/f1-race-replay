@@ -1,7 +1,7 @@
 import { ShortcutList } from '../ShortcutList';
 
 /* The replay's keyboard shortcuts, folded away under the controls (phones and up to `lg`) */
-export const ShortcutsDisclosure = () => (
+export const ShortcutsDisclosure = ({ qualifying }: { qualifying?: boolean }) => (
   <details className="group text-sm">
     <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm text-muted transition-colors hover:text-text max-lg:scroll-mt-40 [&::-webkit-details-marker]:hidden">
       <span
@@ -11,6 +11,6 @@ export const ShortcutsDisclosure = () => (
       </span>
       Keyboard shortcuts
     </summary>
-    <ShortcutList className="flex-wrap pt-1 pb-1" />
+    <ShortcutList className="flex-wrap pt-1 pb-1" qualifying={qualifying} />
   </details>
 );

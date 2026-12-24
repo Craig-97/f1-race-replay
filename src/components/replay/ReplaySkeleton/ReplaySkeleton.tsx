@@ -6,7 +6,7 @@ import { LOADER_FRAME } from '../ReplayLoader/loaderFrame';
 import { TowerSkeleton } from '../TowerSkeleton';
 
 /* The replay screen while the race streams in (the page's static shell) */
-export const ReplaySkeleton = () => (
+export const ReplaySkeleton = ({ qualifying }: { qualifying?: boolean }) => (
   <div aria-busy="true" className="contents">
     <ReplayLayout
       header={
@@ -27,6 +27,7 @@ export const ReplaySkeleton = () => (
       }
       controls={<ControlsSkeleton />}
       tower={<TowerSkeleton />}
+      qualifying={qualifying}
     />
   </div>
 );

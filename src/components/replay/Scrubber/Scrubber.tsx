@@ -1,23 +1,27 @@
 'use client';
 
-import { KeyboardEvent, PointerEvent } from 'react';
+import { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { m, useTransform } from 'motion/react';
 import { cn } from '~/lib/cn';
-import { formatRaceClock } from '~/lib/replay';
 import { useReplayStore, useReplayStoreApi } from '~/state/replay';
 import { scrubKey } from './scrubKeys';
 
+interface ScrubberProps {
+  /* What the kind of session adds over the bar */
+  marks?: ReactNode;
+}
+
 /*
  * The replay's timeline: a native range slider over the whole race, drawn as a bar with a tick
- * at each of the leader's lap starts, yellow bands for Safety Car and VSC periods and red for red
+ * at each of the leader's lap starts (or each part of qualifying), yellow bands for Safety Car and VSC periods and red for red
  * flags, and marks above it for the key moments. Dragging or clicking seeks (playback carries on from there once the pointer lets go);
  * keys step 10 s, a lap, or to either end. The drawn playhead and played part follow the clock
  * motion value without React rendering. The slider's own value and value text ("Lap 23 of 58,
  * 0:41:07") hold still during playback, or a screen reader on it would never stop talking: they
  * update on a seek and on pause (the store's `reported` moment).
  */
-export const Scrubber = () => {
+export const Scrubber = ({ marks }: ScrubberProps) => {
   const store = useReplayStoreApi();
   const { clock, timeline, seek, grab, release, reported } = useReplayStore(
     useShallow(s => ({
@@ -29,7 +33,8 @@ export const Scrubber = () => {
       reported: s.reported
     }))
   );
-  const { duration, totalLaps, leaderLaps, trackStatus } = timeline;
+  const { duration, trackStatus } = timeline;
+  const ticks = useReplayStore(s => s.stops);
   const moments = useReplayStore(s => s.moments);
   const played = useTransform(clock, t => t / duration);
   // A share of the playhead layer's own width, which is the track's
@@ -67,7 +72,7 @@ export const Scrubber = () => {
             viewBox={`0 0 ${duration} 1`}
             preserveAspectRatio="none"
             className="absolute inset-0 size-full">
-            {leaderLaps.map(start => (
+            {ticks.map(start => (
               <line
                 key={start}
                 x1={start}
@@ -103,6 +108,7 @@ export const Scrubber = () => {
             className="absolute top-0 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-muted"
           />
         ))}
+        {marks}
         {/*
          * The playhead, drawn here rather than as the input's thumb, which holds still during
          * playback. Its layer slides across the track, so it is clipped (5px wider each side,
@@ -119,7 +125,7 @@ export const Scrubber = () => {
       <input
         type="range"
         aria-label="Timeline"
-        aria-valuetext={`Lap ${reported.lap} of ${totalLaps}, ${formatRaceClock(reported.clock)}`}
+        aria-valuetext={reported.text}
         min={0}
         max={duration}
         step="any"

@@ -17,3 +17,9 @@ export const NOTHING_YET: Record<FeedFilter, string> = {
   radio: 'No team radio yet.',
   track: 'No passes, stops or retirements yet.'
 };
+
+export const NOTHING_YET_QUALIFYING: Record<FeedFilter, string> = {
+  ...NOTHING_YET,
+  all: 'Nothing has happened yet. Press Play and it fills up as the session goes on.',
+  track: 'No fastest laps yet.'
+};

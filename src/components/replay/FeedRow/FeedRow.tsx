@@ -3,6 +3,7 @@
 import { m } from 'motion/react';
 import { DriverPhoto } from '~/components/ui';
 import { DRIVER_PANEL_FADE } from '~/constants';
+import { cn } from '~/lib/cn';
 import { FeedEvent, ReplayDriver } from '~/lib/replay';
 import { FeedMark } from '../FeedMark';
 import { RadioButton } from '../RadioButton';
@@ -22,8 +23,8 @@ export const FeedRow = ({ event, driver, arriving }: FeedRowProps) => (
     animate={{ opacity: 1, y: 0 }}
     transition={DRIVER_PANEL_FADE}
     className="flex min-h-11 items-center gap-3 border-b border-line py-1.5 text-sm last:border-b-0">
-    <span className="w-12 shrink-0 text-xs text-faint">
-      {event.lap === 0 ? 'Grid' : `Lap ${event.lap}`}
+    <span className={cn('shrink-0 text-xs text-faint', event.at ? 'w-16 tabular-nums' : 'w-12')}>
+      {event.at ?? (event.lap === 0 ? 'Grid' : `Lap ${event.lap}`)}
     </span>
     <FeedMark tone={event.tone} />
     {driver ? (

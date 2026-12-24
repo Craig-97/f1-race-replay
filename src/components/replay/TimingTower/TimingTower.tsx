@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedOption } from '~/components/ui';
 import { useHiddenCount } from '~/hooks';
 import { GapMode, useReplayStore } from '~/state/replay';
 import { TowerRow } from '../TowerRow';
+import { gapLabel } from '../TowerRow/gapLabel';
 
 const GAP_MODES: SegmentedOption<GapMode>[] = [
   { value: 'interval', label: 'Interval' },
@@ -59,8 +60,8 @@ export const TimingTower = () => {
               key={row.driver}
               row={row}
               driver={byNumber.get(row.driver)!}
-              mode={gapMode}
-              lap={lap}
+              timing={gapLabel(row, { mode: gapMode, lap })}
+              gone={row.status === 'out' || row.status === 'dsq'}
               highlighted={focus === row.driver}
               pinned={pinned === row.driver}
               animate={!jumped}

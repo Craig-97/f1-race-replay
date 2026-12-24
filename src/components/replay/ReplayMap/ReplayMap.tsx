@@ -11,13 +11,20 @@ import { StartLights } from '../StartLights';
 import { TrackMap } from '../TrackMap';
 import { WeatherChip } from '../WeatherChip';
 
+interface ReplayMapProps {
+  raceName: string;
+  /* False for a session that isn't started by them */
+  startLights?: boolean;
+}
+
 /*
  * What fills the map panel once the replay has loaded: the track map, the rain, the weather chip
  * (desktop), the note on a race with limited tracking data, the large Play button, the
  * event card and the race feed's button
  */
-export const ReplayMap = ({ raceName }: { raceName: string }) => {
+export const ReplayMap = ({ raceName, startLights = true }: ReplayMapProps) => {
   const approximate = useReplayStore(s => s.timeline.positionQuality === 'approximate');
+  const isQualifying = useReplayStore(s => s.timeline.qualifying !== undefined);
 
   return (
     <>
@@ -31,13 +38,13 @@ export const ReplayMap = ({ raceName }: { raceName: string }) => {
       <div className="pointer-events-none absolute top-3 left-3 max-lg:hidden sm:top-5 sm:left-5">
         <WeatherChip className="bg-black/70 backdrop-blur-sm" />
       </div>
-      <StartLights />
+      {startLights ? <StartLights /> : null}
       <PlayOverlay />
       {/* Over the bottom of the map: what just happened, and the race feed's button */}
       <div className="pointer-events-none absolute inset-x-2 bottom-2 flex items-end justify-between gap-3 sm:inset-x-3 sm:bottom-3">
         <div className="flex min-w-0 flex-col items-start gap-2 *:pointer-events-auto">
           <EventCard />
-          {approximate ? <ApproximateNote /> : null}
+          {approximate ? <ApproximateNote session={isQualifying ? 'session' : 'race'} /> : null}
         </div>
         <FeedButton />
       </div>

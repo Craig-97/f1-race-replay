@@ -1,5 +1,6 @@
 'use client';
 
+import { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { m, useReducedMotion } from 'motion/react';
 import { TyreBadge } from '~/components/ui';
@@ -7,18 +8,22 @@ import { TOWER_REORDER_SPRING } from '~/constants';
 import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
-import { GapMode, useReplayStore } from '~/state/replay';
+import { useReplayStore } from '~/state/replay';
 import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
 import { TeamDot } from '../TeamDot';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
-import { gapLabel, statusTagClass } from './gapLabel';
+import { statusTagClass, TimingLabel } from './gapLabel';
 
 interface TowerRowProps {
   row: Row;
   driver: ReplayDriver;
-  mode: GapMode;
-  lap: number;
+  /* The figure or tag in its timing column */
+  timing: TimingLabel;
+  /* At the row's end, in place of the tyre */
+  end?: ReactNode;
+  /* Out of it: retired, disqualified or knocked out */
+  gone: boolean;
   /* Under the pointer or focused, or pinned: the car is emphasised on the map */
   highlighted: boolean;
   /* Pinned: the car is emphasised and its driver panel is open */
@@ -53,8 +58,9 @@ const timingClass = ({
 export const TowerRow = ({
   row,
   driver,
-  mode,
-  lap,
+  timing,
+  end,
+  gone,
   highlighted,
   pinned,
   animate
@@ -63,9 +69,7 @@ export const TowerRow = ({
   const { highlight, togglePin } = useReplayStore(
     useShallow(s => ({ highlight: s.highlight, togglePin: s.togglePin }))
   );
-  const gone = row.status === 'out' || row.status === 'dsq';
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
-  const timing = gapLabel(row, { mode, lap });
 
   return (
     <m.li
@@ -127,7 +131,7 @@ export const TowerRow = ({
             timing.text
           )}
         </span>
-        <TyreBadge compound={row.compound} />
+        {end ?? <TyreBadge compound={row.compound} />}
       </button>
       {pinned ? (
         <span

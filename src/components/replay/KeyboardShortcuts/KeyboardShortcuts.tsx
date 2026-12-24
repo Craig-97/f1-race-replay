@@ -10,13 +10,13 @@ import { ShortcutList } from '../ShortcutList';
  * under it over the map. Closes on a second click, a click outside or Escape (which is taken
  * before the driver panel's own Escape). Fresh and closed after the page was hidden.
  */
-export const KeyboardShortcuts = () => {
+export const KeyboardShortcuts = ({ qualifying }: { qualifying?: boolean }) => {
   const hiddenCount = useHiddenCount();
 
-  return <ShortcutsPopover key={hiddenCount} />;
+  return <ShortcutsPopover key={hiddenCount} qualifying={qualifying} />;
 };
 
-const ShortcutsPopover = () => {
+const ShortcutsPopover = ({ qualifying }: { qualifying?: boolean }) => {
   const { open, toggle, ref } = usePopover();
   const listId = useId();
 
@@ -42,7 +42,7 @@ const ShortcutsPopover = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
           className="absolute top-full right-0 z-20 mt-2 w-max max-w-[calc(100vw-3rem)] rounded-xl border border-line bg-row p-4">
-          <ShortcutList className="flex-col" />
+          <ShortcutList className="flex-col" qualifying={qualifying} />
         </m.div>
       ) : null}
     </div>

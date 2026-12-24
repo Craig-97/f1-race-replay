@@ -1,6 +1,6 @@
-import { render, renderHook, screen } from '@testing-library/react';
+import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { getQualifying, getRaceResult, getWeekendResults } from '~/lib/data';
-import { QualifyingRow, SessionKind } from '~/lib/season';
+import { QualifyingRow, Race, SessionKind } from '~/lib/season';
 import { Qualifying } from '../Qualifying';
 import { SessionResult } from './SessionResult';
 import { makeRace, sampleClassification } from '~/test/races';
@@ -24,8 +24,17 @@ const quali = (fields: Partial<QualifyingRow> = {}): QualifyingRow => ({
   ...fields
 });
 
-const show = async (kind: SessionKind) => {
+const session = (kind: SessionKind, status: Race['status']) => ({
+  kind,
+  sessionKey: 7,
+  startsAt: '2025-12-06T13:00:00Z',
+  endsAt: '2025-12-06T14:00:00Z',
+  status
+});
+
+const show = async (kind: SessionKind, sessions: Race['sessions'] = []) => {
   const race = makeRace({
+    sessions,
     sprint: {
       sessionKey: 2,
       qualifyingKey: null,
@@ -62,6 +71,20 @@ describe('SessionResult', () => {
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
     expect(screen.getByRole('table')).toHaveTextContent(time);
   });
+});
+
+it.each([
+  ['qualifying', 'Watch qualifying replay'],
+  ['sprint-qualifying', 'Watch sprint qualifying replay']
+] as const)('links the replay of a finished %s only', async (kind, name) => {
+  await show(kind, [session(kind, 'finished')]);
+  expect(screen.getByRole('link', { name })).toHaveAttribute(
+    'href',
+    `/races/2025/abu-dhabi/${kind}/replay`
+  );
+  cleanup();
+  await show(kind, [session(kind, 'pending')]);
+  expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
 });
 
 // 2023 Belgium: Hulkenberg set no time in sprint qualifying

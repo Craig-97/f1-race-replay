@@ -19,8 +19,15 @@ const HALO_GAP = 3;
 
 const LABEL_SIZE = 12;
 
-// Running cars are solid; a car in the pit lane is dimmed; a retired one fades out
-const OPACITY: Record<CarStatus, number> = { running: 1, pit: 0.4, out: 0, dsq: 0 };
+// Running cars are solid; a car in the pit lane is dimmed; a retired one, or one parked in
+// its garage, fades out
+const OPACITY: Record<CarStatus, number> = {
+  running: 1,
+  pit: 0.4,
+  garage: 0,
+  out: 0,
+  dsq: 0
+};
 
 /* While one car is highlighted in the tower, it grows and the rest fade back */
 type Emphasis = 'focused' | 'dimmed' | 'normal';
@@ -45,7 +52,7 @@ export const CarMarker = ({ driver, unit }: CarMarkerProps) => {
       series: s.timeline.progress[driver.number],
       track: s.timeline.track,
       status: s.tower.rows.find(row => row.driver === driver.number)?.status ?? 'out',
-      leads: s.tower.rows[0]?.driver === driver.number,
+      leads: s.tower.rows[0]?.driver === driver.number && s.tower.rows[0].gap !== null,
       emphasis: emphasisOf(driver.number, s.highlighted ?? s.pinned)
     }))
   );

@@ -17,6 +17,12 @@ interface LapTableRowProps {
 // Room before each time, so neighbouring times never run together in a narrow panel
 const CELL = 'py-1.5 pl-2 text-right tabular-nums';
 
+// Qualifying only
+const TAGS = {
+  out: { label: 'Out lap', className: 'text-xs text-faint' },
+  deleted: { label: 'Deleted', className: 'text-xs text-loss' }
+};
+
 /* A time that hasn't happened yet (the live lap's later sectors) */
 const NotYet = () => (
   <span aria-hidden="true" className="text-faint">
@@ -64,6 +70,7 @@ export const LapTableRow = ({ row, live, animate }: LapTableRowProps) => {
               <span className="sr-only"> in progress</span>
             </span>
           ) : null}
+          {row.tag ? <span className={TAGS[row.tag].className}>{TAGS[row.tag].label}</span> : null}
           {row.pitted ? (
             <span className="rounded-sm bg-text px-1 py-px font-display text-[10px] leading-none font-bold tracking-[0.08em] text-bg">
               PIT
@@ -76,7 +83,7 @@ export const LapTableRow = ({ row, live, animate }: LapTableRowProps) => {
           {cell ? <Shown cell={cell} kind="sector" fade={live && animate} /> : <NotYet />}
         </td>
       ))}
-      <td className={CELL}>
+      <td className={cn(CELL, row.tag === 'deleted' && 'line-through')}>
         {row.time ? <Shown cell={row.time} kind="lap" fade={false} /> : <NotYet />}
       </td>
     </m.tr>
