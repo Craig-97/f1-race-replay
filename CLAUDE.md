@@ -110,7 +110,6 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - UX comes first; effort and code simplicity come second.
 - It must work at 375px (iPhone SE). Meaningful text wraps rather than ellipsis.
 - Every interactive control is reachable and usable by keyboard with a visible focus ring.
-- No official F1 logos, marks or typefaces. Team colours and driver names are fine.
 
 ## Checks
 
