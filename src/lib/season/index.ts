@@ -8,6 +8,7 @@ export * from './resultTime';
 export * from './round';
 export * from './seasonInUrl';
 export * from './seasonStats';
+export * from './sessions';
 export * from './slug';
 export * from './sprint';
 export * from './status';

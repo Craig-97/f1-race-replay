@@ -22,7 +22,10 @@ import {
 const MotionLink = m.create(Link);
 
 interface RaceCardProps {
-  race: Race;
+  // Without its sessions, which every card would send to the browser for nothing
+  race: Omit<Race, 'sessions'>;
+  // The race is still to come, but the weekend has a session to show
+  underWay?: boolean;
   // Undefined for a circuit not in circuits.json yet: the card shows no outline
   outline?: CircuitShape;
   // Place in the calendar, for the stagger along a row
@@ -32,18 +35,27 @@ interface RaceCardProps {
 }
 
 /*
- * One round of the season. Finished races link to their race page; the others say why not.
+ * One round of the season. Finished races, and weekends under way, link to their race page; the others say why not.
  * Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
  * tints the circuit in the winner's team colour and sends a dot round it once. Following it
  * morphs the circuit into the race page's.
  */
-export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps) => {
+export const RaceCard = ({
+  race,
+  underWay = false,
+  outline,
+  index,
+  titleLevel = 2
+}: RaceCardProps) => {
   const Title = TITLE_TAGS[titleLevel];
   const { ref, opacity, y, draw } = useScrollReveal<HTMLLIElement>({
     delay: (index % MAX_COLUMNS) * ROW_STAGGER
   });
   const { winner } = race;
-  const href = race.status === 'finished' && race.slug ? ROUTES.race(race.year, race.slug) : null;
+  const href =
+    (race.status === 'finished' || underWay) && race.slug
+      ? ROUTES.race(race.year, race.slug)
+      : null;
   const intentPrefetch = useIntentPrefetch(href);
 
   const body = (
@@ -82,7 +94,9 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
       </div>
       <div className="relative mt-auto flex min-h-7 items-center">
         {winner ? <WinnerTag winner={winner} /> : null}
-        {race.status === 'finished' ? null : <RaceStatusBadge status={race.status} />}
+        {race.status === 'finished' ? null : (
+          <RaceStatusBadge status={race.status} underWay={underWay} />
+        )}
       </div>
     </>
   );
@@ -98,7 +112,7 @@ export const RaceCard = ({ race, outline, index, titleLevel = 2 }: RaceCardProps
           scroll={false}
           onNavigate={() => landAtTop(href)}
           {...intentPrefetch}
-          aria-label={`${race.name}, Round ${race.round}, winner ${winner?.code}`}
+          aria-label={`${race.name}, Round ${race.round}, ${winner ? `winner ${winner.code}` : 'weekend under way'}`}
           initial="rest"
           animate="rest"
           whileHover="active"

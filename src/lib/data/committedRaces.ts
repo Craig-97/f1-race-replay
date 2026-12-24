@@ -8,13 +8,15 @@ import {
   FastestLapRow,
   LapHistory,
   QualifyingRow,
-  RaceStandings
+  RaceStandings,
+  WeekendResults
 } from '~/lib/season';
 
 /*
  * The races of the last three finished seasons (`raceDataSeasons`) from src/data/races, written by
  * `npm run data:races`: each one's replay timeline (`<session key>.v<version>.br`, brotli JSON) and what its results
- * tabs show (`<session key>.json`). They need no OpenF1 request and no cache, so nobody waits for
+ * tabs show (`<session key>.json`), and for a Grand Prix its weekend's other sessions
+ * (`<session key>.weekend.json`). They need no OpenF1 request and no cache, so nobody waits for
  * a first build. A race without a file is built from OpenF1, and so is every one after a
  * `REPLAY_VERSION` bump until the script has run again: older files no longer match the name.
  *
@@ -51,6 +53,12 @@ export const getCommittedReplay = (sessionKey: number): ReplayTimeline | undefin
 export const getCommittedResults = (sessionKey: number): CommittedResults => {
   const file = read(`${sessionKey}.json`);
   return file ? (JSON.parse(file.toString()) as CommittedResults) : {};
+};
+
+/* The race weekend's practice and sprint qualifying, in a file of their own: few pages read them */
+export const getCommittedWeekend = (sessionKey: number): WeekendResults | undefined => {
+  const file = read(`${sessionKey}.weekend.json`);
+  return file && (JSON.parse(file.toString()) as WeekendResults);
 };
 
 /* The session keys of every race with a committed replay */

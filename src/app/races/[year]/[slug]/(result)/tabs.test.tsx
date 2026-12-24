@@ -7,7 +7,10 @@ import ComparePage, { generateMetadata as compareMetadata } from './compare/page
 import FastestLapsPage, { generateMetadata as fastestLapsMetadata } from './fastest-laps/page';
 import LapChartPage, { generateMetadata as lapChartMetadata } from './lap-chart/page';
 import RacePage, { generateMetadata as raceMetadata } from './page';
-import QualifyingPage, { generateMetadata as qualifyingMetadata } from './qualifying/page';
+import { generateMetadata as practiceMetadata } from './practice-1/page';
+import { generateMetadata as qualifyingMetadata } from './qualifying/page';
+import { generateMetadata as sprintMetadata } from './sprint/page';
+import { generateMetadata as sprintQualifyingMetadata } from './sprint-qualifying/page';
 import TyresPage, { generateMetadata as tyresMetadata } from './tyres/page';
 import { makeRace } from '~/test/races';
 
@@ -43,7 +46,6 @@ describe('each results tab', () => {
 
   it.each([
     { Page: RacePage, heading: 'Classification', subject: 'the results' },
-    { Page: QualifyingPage, heading: 'Qualifying', subject: 'the qualifying times' },
     { Page: LapChartPage, heading: 'Lap chart', subject: 'the lap chart' },
     { Page: TyresPage, heading: 'Tyres', subject: 'the tyre data' },
     { Page: ComparePage, heading: 'Compare', subject: 'the lap times' },
@@ -83,7 +85,6 @@ describe('each results tab', () => {
   );
 
   it.each([
-    { tab: 'Qualifying', generate: qualifyingMetadata },
     { tab: 'Lap chart', generate: lapChartMetadata },
     { tab: 'Tyres', generate: tyresMetadata },
     { tab: 'Compare drivers', generate: compareMetadata }
@@ -93,6 +94,29 @@ describe('each results tab', () => {
     vi.mocked(getRace).mockResolvedValue(makeRace({ status: 'upcoming', winner: undefined }));
     expect(await call(() => generate(props()))).toEqual({});
   });
+
+  it.each([
+    { kind: 'practice-1', generate: practiceMetadata, title: 'Practice 1' },
+    { kind: 'sprint-qualifying', generate: sprintQualifyingMetadata, title: 'Sprint qualifying' },
+    { kind: 'sprint', generate: sprintMetadata, title: 'Sprint' },
+    { kind: 'qualifying', generate: qualifyingMetadata, title: 'Qualifying' }
+  ] as const)(
+    'titles the $title page once it has been run, before the race too',
+    async ({ kind, generate, title }) => {
+      const session = (status: 'finished' | 'upcoming') =>
+        makeRace({
+          status: 'upcoming',
+          winner: undefined,
+          sessions: [{ kind, status, sessionKey: 1, startsAt: '', endsAt: '' }]
+        });
+      vi.mocked(getRace).mockResolvedValue(session('finished'));
+      expect((await call(() => generate(props()))).title).toBe(
+        `${title}: Abu Dhabi Grand Prix 2025`
+      );
+      vi.mocked(getRace).mockResolvedValue(session('upcoming'));
+      expect(await call(() => generate(props()))).toEqual({});
+    }
+  );
 
   it('has no metadata for an unknown race', async () => {
     expect(await metadataFor(null)).toEqual([{}, {}, {}]);

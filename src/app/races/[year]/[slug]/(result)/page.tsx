@@ -5,9 +5,11 @@ import {
   Classification,
   ClassificationSkeleton,
   RaceTabPanel,
-  ResultsErrorBoundary
+  ResultsErrorBoundary,
+  SessionResult
 } from '~/components/race';
 import { raceFrom, resultFrom } from '~/lib/data';
+import { newestSession } from '~/lib/season';
 
 type Params = PageProps<'/races/[year]/[slug]'>['params'];
 
@@ -27,8 +29,16 @@ export const generateMetadata = async ({
 // Below `navigation()`, like the podium: a hover prefetch doesn't fetch the race result
 const RaceClassification = async ({ params }: { params: Params }) => {
   await navigation();
-  const [result, race] = await Promise.all([resultFrom(params), raceFrom(params)]);
-  return result && race ? <Classification classification={result} year={race.year} /> : null;
+  const [result, race, { slug }] = await Promise.all([
+    resultFrom(params),
+    raceFrom(params),
+    params
+  ]);
+  if (!race) return null;
+  if (result) return <Classification classification={result} year={race.year} />;
+  // Before the race, the last session run
+  const newest = newestSession(race);
+  return newest ? <SessionResult race={race} slug={slug} kind={newest.kind} /> : null;
 };
 
 export default function RacePage({ params }: PageProps<'/races/[year]/[slug]'>) {

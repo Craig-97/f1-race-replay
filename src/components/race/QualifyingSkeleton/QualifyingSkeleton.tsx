@@ -8,12 +8,12 @@ import { QualifyingHead } from '../QualifyingHead';
 const ROWS = 20;
 
 /* The qualifying table's layout while it streams in: the real headers, a placeholder per cell */
-export const QualifyingSkeleton = () => (
+export const QualifyingSkeleton = ({ sprint = false }: { sprint?: boolean }) => (
   <section aria-busy="true">
-    <h2 className="sr-only">Qualifying</h2>
+    <h2 className="sr-only">{sprint ? 'Sprint qualifying' : 'Qualifying'}</h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <table aria-hidden="true" className={TABLE}>
-        <QualifyingHead />
+        <QualifyingHead sprint={sprint} />
         <tbody>
           {Array.from({ length: ROWS }, (_, index) => (
             <tr key={index} className="border-b border-line last:border-0">

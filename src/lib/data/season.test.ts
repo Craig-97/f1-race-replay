@@ -111,6 +111,7 @@ const committed2024: Race[] = [
     year: 2024,
     round: 1,
     slug: 'bahrain',
+    sessions: [],
     sessionKey: 9472,
     qualifyingKey: 9468,
     sprint: null,

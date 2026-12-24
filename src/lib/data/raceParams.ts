@@ -1,6 +1,7 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { ROUTES } from '~/constants';
+import { SessionKind } from '~/lib/season';
 import { getRaceResult } from './raceResult';
 import { resultOptions } from './resultOptions';
 import { getRace, getSeasonYears } from './season';
@@ -34,4 +35,16 @@ export const finishedRaceFrom = async (params: RaceParams) => {
   if (!race) notFound();
   if (race.status !== 'finished') redirect(ROUTES.race(race.year, (await params).slug));
   return race;
+};
+
+/*
+ * The race and the session of its weekend a page is for: one that hasn't been run, or isn't part
+ * of the weekend, goes to the race page instead
+ */
+export const sessionFrom = async (params: RaceParams, kind: SessionKind) => {
+  const race = await raceFrom(params);
+  if (!race) notFound();
+  const session = race.sessions.find(own => own.kind === kind);
+  if (session?.status !== 'finished') redirect(ROUTES.race(race.year, (await params).slug));
+  return { race, session };
 };

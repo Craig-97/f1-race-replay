@@ -1,0 +1,50 @@
+import { ROUTES } from '~/constants';
+import { formatLocalTime, newestSession, Race, SESSION_LABELS, SessionKind } from '~/lib/season';
+import { SessionNav } from '../SessionNav';
+
+interface SessionsProps {
+  race: Race;
+  slug: string;
+  // The race whose pages the build rendered ahead (the latest), if there is one
+  builtRace: Race | null;
+}
+
+const HREFS: Record<SessionKind, (year: number, slug: string) => string> = {
+  'practice-1': ROUTES.racePractice1,
+  'practice-2': ROUTES.racePractice2,
+  'practice-3': ROUTES.racePractice3,
+  'sprint-qualifying': ROUTES.raceSprintQualifying,
+  sprint: ROUTES.raceSprint,
+  qualifying: ROUTES.raceQualifying,
+  race: ROUTES.race
+};
+
+/* The built race's session pages: their routes' skeletons cost nothing there */
+const shellsFrom = (race: Race | null) => {
+  if (!race?.slug) return [];
+  const { year, slug, sessions } = race;
+  return sessions.filter(({ kind }) => kind !== 'race').map(({ kind }) => HREFS[kind](year, slug));
+};
+
+/*
+ * The weekend's session switcher; nothing before its first session has been run. Only the built
+ * race's links prefetch their page: see RaceTabs.
+ */
+export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
+  const newest = newestSession(race);
+  if (!newest) return null;
+  const isBuilt = builtRace?.sessionKey === race.sessionKey;
+
+  return (
+    <SessionNav
+      sessions={race.sessions.map(({ kind, status, startsAt }) => ({
+        key: kind,
+        label: SESSION_LABELS[kind],
+        href: status === 'finished' ? HREFS[kind](race.year, slug) : null,
+        startsAt: formatLocalTime(startsAt, race.gmtOffset)
+      }))}
+      home={race.status === 'finished' ? 'race' : newest.kind}
+      shellHrefs={isBuilt ? null : shellsFrom(builtRace)}
+    />
+  );
+};

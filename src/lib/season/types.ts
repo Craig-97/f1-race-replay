@@ -9,6 +9,31 @@ export interface Winner {
   teamColour: string;
 }
 
+/* A session of a race weekend. Also its page's route segment under the race (`race` has none) */
+export type SessionKind =
+  | 'practice-1'
+  | 'practice-2'
+  | 'practice-3'
+  | 'sprint-qualifying'
+  | 'sprint'
+  | 'qualifying'
+  | 'race';
+
+export type PracticeKind = Extract<SessionKind, `practice-${number}`>;
+
+export interface WeekendSession {
+  kind: SessionKind;
+  sessionKey: number;
+  /* ISO times (UTC) */
+  startsAt: string;
+  endsAt: string;
+  /*
+   * As a race's, but a practice or qualifying session counts as finished by the clock alone: its
+   * result may not be in yet
+   */
+  status: RaceStatus;
+}
+
 /* The Saturday sprint of a sprint weekend */
 export interface Sprint {
   sessionKey: number;
@@ -51,6 +76,8 @@ export interface Race {
   winner?: Winner;
   /* Null on a weekend without one */
   sprint: Sprint | null;
+  /* The weekend's sessions in the order they're run, without cancelled ones; [] when cancelled */
+  sessions: WeekendSession[];
 }
 
 /* One row of a race's official classification */
@@ -99,6 +126,28 @@ export interface QualifyingRow {
   gap: number | null;
   exit: QualifyingExit;
 }
+
+/* One driver's practice session */
+export interface PracticeRow {
+  /* null for a driver OpenF1 gives no place */
+  position: number | null;
+  driverNumber: number;
+  code: string;
+  name: string;
+  surname: string;
+  team: string;
+  teamColour: string;
+  /* Best lap in seconds; null when none was set */
+  time: number | null;
+  /* Seconds behind the quickest; null for the quickest, or without a time */
+  gap: number | null;
+  laps: number;
+}
+
+/* The results of a weekend's sessions that no race page of its own holds, for those with any */
+export type WeekendResults = Partial<Record<PracticeKind, PracticeRow[]>> & {
+  'sprint-qualifying'?: QualifyingRow[];
+};
 
 /* One driver's race lap by lap, for the lap chart, tyres and comparison */
 export interface DriverLapHistory {

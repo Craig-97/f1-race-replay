@@ -1,6 +1,6 @@
 /*
  * Writes src/data/races: the replay timeline and results (classification, qualifying,
- * lap by lap, fastest laps, championship) of each race in the last three finished seasons (`raceDataSeasons`), and the timeline and classification of
+ * lap by lap, fastest laps, championship, and the weekend's practice and sprint qualifying) of each race in the last three finished seasons (`raceDataSeasons`), and the timeline and classification of
  * each sprint, so the app doesn't build them from OpenF1 on a visit. Also src/data/standings: the championships
  * round by round of every finished season. Files of any other race, or of an older timeline
  * version, are deleted: when a season ends it comes in and the oldest goes. Only what the app
@@ -81,6 +81,7 @@ const { resultOptions } = await import('../../src/lib/data/resultOptions');
 const { getRaceStandings } = await import('../../src/lib/data/raceStandings');
 const { getReplayTimeline } = await import('../../src/lib/data/replay');
 const { weekendRaces } = await import('../../src/lib/season');
+const { getWeekendResults } = await import('../../src/lib/data/weekendResults');
 const { fetchSeasonStats } = await import('../../src/lib/data/seasonStats');
 const { finishedSeasons, getFinishedSeason, raceDataSeasons } =
   await import('../../src/lib/data/finishedSeasons');
@@ -118,10 +119,15 @@ const sprints = new Set(
 );
 const replayName = (sessionKey: number) => `${sessionKey}.v${REPLAY_VERSION}.br`;
 const resultsName = (sessionKey: number) => `${sessionKey}.json`;
+const weekendName = (sessionKey: number) => `${sessionKey}.weekend.json`;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 const wanted = new Set(
-  kept.flatMap(({ sessionKey }) => [replayName(sessionKey), resultsName(sessionKey)])
+  kept.flatMap(({ sessionKey }) => [
+    replayName(sessionKey),
+    resultsName(sessionKey),
+    ...(sprints.has(sessionKey) ? [] : [weekendName(sessionKey)])
+  ])
 );
 const dropped = fs.readdirSync(OUT_DIR).filter(file => !wanted.has(file));
 dropped.forEach(file => fs.rmSync(path.join(OUT_DIR, file)));
@@ -145,8 +151,11 @@ for (const race of races) {
   const { sessionKey, year, name } = race;
   const replayFile = path.join(OUT_DIR, replayName(sessionKey));
   const resultsFile = path.join(OUT_DIR, resultsName(sessionKey));
+  const weekendFile = path.join(OUT_DIR, weekendName(sessionKey));
   // Removed first, or the data layer would answer from them (git has the old ones)
-  if (asked.length > 0) [replayFile, resultsFile].forEach(file => fs.rmSync(file, { force: true }));
+  if (asked.length > 0) {
+    [replayFile, resultsFile, weekendFile].forEach(file => fs.rmSync(file, { force: true }));
+  }
   const label = `${year} ${name} (${sessionKey})`;
   seen.clear();
 
@@ -189,6 +198,13 @@ for (const race of races) {
     // Only gaps OpenF1 has itself are kept: a failed part is asked for again on the next run
     if (results.classification && !failures.some(failed => failed.startsWith(label))) {
       fs.writeFileSync(resultsFile, `${JSON.stringify(results)}\n`);
+      written++;
+    }
+  }
+  if (!sprints.has(sessionKey) && !fs.existsSync(weekendFile)) {
+    const weekend = await part(`${label} weekend sessions`, () => getWeekendResults(race));
+    if (weekend) {
+      fs.writeFileSync(weekendFile, `${JSON.stringify(weekend)}\n`);
       written++;
     }
   }

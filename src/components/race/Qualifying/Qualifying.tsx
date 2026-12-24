@@ -1,17 +1,10 @@
 import { CSSProperties, Fragment, useId } from 'react';
-import { DriverLink, ResultsNote, TeamBar } from '~/components/ui';
+import { ResultsNote } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { formatLapGap, formatLapTime, QualifyingRow } from '~/lib/season';
-import {
-  CELL,
-  CODE,
-  DRIVER,
-  MAX_DELAY,
-  ROW_STAGGER,
-  TABLE,
-  WIDE_ONLY
-} from '../Classification/constants';
+import { CELL, MAX_DELAY, ROW_STAGGER, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { QualifyingHead } from '../QualifyingHead';
+import { SessionDriver } from '../SessionDriver';
 import { DIVIDER, TIME_CELL } from './constants';
 
 interface LapProps {
@@ -30,27 +23,35 @@ const LapTime = ({ time, isFastest }: LapProps) => {
   );
 };
 
+interface QualifyingProps {
+  rows: QualifyingRow[];
+  year: number;
+  // Sprint qualifying, whose parts are SQ1, SQ2 and SQ3
+  sprint?: boolean;
+}
+
 /*
  * Qualifying: each driver's best time in Q1, Q2 and Q3 (the quickest of each in purple) and their
  * gap to pole in the last one they ran, with a divider where each session's knocked-out drivers
  * start.
- * Phones show the last session's time only. The tab above is its visible title.
+ * Phones show the last session's time only. The session switcher above is its visible title.
  */
-export const Qualifying = ({ rows, year }: { rows: QualifyingRow[]; year: number }) => {
+export const Qualifying = ({ rows, year, sprint = false }: QualifyingProps) => {
   // Next.js keeps visited races alive but hidden, so ids can't be fixed
   const id = useId();
+  const title = sprint ? 'Sprint qualifying' : 'Qualifying';
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
       <h2 id={id} className="sr-only">
-        Qualifying
+        {title}
       </h2>
       {rows.length === 0 ? (
-        <ResultsNote>Qualifying times for this race aren&rsquo;t available yet.</ResultsNote>
+        <ResultsNote>{title} times for this race aren&rsquo;t available yet.</ResultsNote>
       ) : (
         <div className="overflow-hidden rounded-xl border border-line bg-panel">
           <table className={TABLE}>
-            <QualifyingHead />
+            <QualifyingHead sprint={sprint} />
             <tbody>
               {rows.map((row, index) => {
                 const last = row.times.findLastIndex(time => time !== null);
@@ -60,7 +61,9 @@ export const Qualifying = ({ rows, year }: { rows: QualifyingRow[]; year: number
                     {isFirstOut ? (
                       <tr className="border-b border-line">
                         <th scope="rowgroup" colSpan={7} className={DIVIDER}>
-                          {row.exit === 'unplaced' ? 'No place' : `Out in ${row.exit}`}
+                          {row.exit === 'unplaced'
+                            ? 'No place'
+                            : `Out in ${sprint ? 'S' : ''}${row.exit}`}
                         </th>
                       </tr>
                     ) : null}
@@ -76,25 +79,7 @@ export const Qualifying = ({ rows, year }: { rows: QualifyingRow[]; year: number
                         {row.position ?? '—'}
                       </td>
                       <th scope="row" className={cn(CELL, 'font-normal')}>
-                        <span className={DRIVER}>
-                          <TeamBar colour={row.teamColour} />
-                          <span
-                            className={cn(
-                              CODE,
-                              'font-display text-base leading-none font-bold italic'
-                            )}>
-                            {row.code}
-                          </span>
-                          <DriverLink
-                            year={year}
-                            code={row.code}
-                            className="text-pretty text-muted">
-                            <span aria-hidden="true" className="sm:hidden">
-                              {row.surname}
-                            </span>
-                            <span className="max-sm:sr-only">{row.name}</span>
-                          </DriverLink>
-                        </span>
+                        <SessionDriver driver={row} year={year} />
                       </th>
                       {row.times.map((time, session) => (
                         <td

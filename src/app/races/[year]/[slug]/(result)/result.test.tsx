@@ -8,6 +8,7 @@ import { getFastestLaps } from '~/lib/data/fastestLaps';
 import { getRaceResult } from '~/lib/data/raceResult';
 import { getRaceStandings } from '~/lib/data/raceStandings';
 import { getLatestRace, getRace } from '~/lib/data/season';
+import { getWeekendResults } from '~/lib/data/weekendResults';
 import { Race } from '~/lib/season';
 import ChampionshipPage, { generateMetadata as championshipMetadata } from './championship/page';
 import FastestLapsPage, { generateMetadata as fastestLapsMetadata } from './fastest-laps/page';
@@ -32,6 +33,7 @@ vi.mock('next/cache', async importActual => ({
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
 vi.mock('~/lib/data/fastestLaps', () => ({ getFastestLaps: vi.fn() }));
+vi.mock('~/lib/data/weekendResults', () => ({ getWeekendResults: vi.fn() }));
 vi.mock('~/lib/data/raceStandings', () => ({ getRaceStandings: vi.fn() }));
 
 /* The React Compiler gives these components hooks, so they're called inside one */
@@ -159,7 +161,7 @@ describe('the race page and its tabs', () => {
     {
       race: 'another race',
       slug: 'qatar',
-      shells: ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'].map(
+      shells: ['lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'].map(
         tab => `/races/2025/abu-dhabi/${tab}`
       )
     },
@@ -177,6 +179,28 @@ describe('the race page and its tabs', () => {
     );
     render(await resolve(tree), { wrapper: withQueryClient() });
     expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual(shells);
+  });
+
+  it('shows the last session run, and no race tabs, before the race', async () => {
+    const times = { startsAt: '2025-12-05T09:30:00Z', endsAt: '2025-12-05T10:30:00Z' };
+    givenRace({
+      status: 'upcoming',
+      winner: undefined,
+      sessions: [
+        { kind: 'practice-1', sessionKey: 1, status: 'finished', ...times },
+        { kind: 'race', sessionKey: 9839, status: 'upcoming', ...times }
+      ]
+    });
+    vi.mocked(getWeekendResults).mockResolvedValue({
+      'practice-1': [{ ...sampleClassification[0], time: 83.5, gap: null, laps: 21 }]
+    });
+    await renderTab('classification');
+    expect(screen.getByRole('table')).toHaveTextContent('Max Verstappen1:23.500');
+    expect(screen.getByRole('link', { name: 'Practice 1' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.queryByRole('navigation', { name: 'Race results' })).not.toBeInTheDocument();
   });
 
   // No tabs, so no built race to read

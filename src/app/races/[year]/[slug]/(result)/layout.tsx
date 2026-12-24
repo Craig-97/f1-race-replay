@@ -6,12 +6,16 @@ import {
   PodiumSkeleton,
   RaceHero,
   RaceHeroSkeleton,
+  RaceOnly,
   RaceTabs,
   RaceTabsSkeleton,
   ResultsErrorBoundary,
+  Sessions,
+  SessionsSkeleton,
   TopLanding
 } from '~/components/race';
 import { getBuiltRace, raceFrom, resultFrom } from '~/lib/data';
+import { isUnderWay } from '~/lib/season';
 import { getCircuitOutline } from '~/lib/track';
 
 type Params = LayoutProps<'/races/[year]/[slug]'>['params'];
@@ -39,14 +43,22 @@ const RacePodium = async ({ params }: { params: Params }) => {
   return result ? <Podium classification={result} /> : null;
 };
 
-// Only finished races have results to switch between
+// The weekend's sessions, then the race's own tabs once it's finished
 const Tabs = async ({ params }: { params: Params }) => {
   await navigation();
   const race = await raceFrom(params);
-  if (race?.status !== 'finished') return null;
+  // Nothing to switch between before the weekend's first session has been run
+  if (!race || (race.status !== 'finished' && !isUnderWay(race))) return null;
   const [{ slug }, built] = await Promise.all([params, getBuiltRace()]);
   return (
-    <RaceTabs year={race.year} slug={slug} hasSprint={race.sprint !== null} builtRace={built} />
+    <>
+      <Sessions race={race} slug={slug} builtRace={built} />
+      {race.status === 'finished' ? (
+        <RaceOnly>
+          <RaceTabs year={race.year} slug={slug} builtRace={built} />
+        </RaceOnly>
+      ) : null}
+    </>
   );
 };
 
@@ -72,7 +84,15 @@ export default function RaceResultLayout({
         </ResultsErrorBoundary>
       </div>
       {/* A direct child of the page column, so the bar stays stuck all the way down a tab */}
-      <Suspense fallback={<RaceTabsSkeleton />}>
+      <Suspense
+        fallback={
+          <>
+            <SessionsSkeleton />
+            <RaceOnly>
+              <RaceTabsSkeleton />
+            </RaceOnly>
+          </>
+        }>
         <Tabs params={params} />
       </Suspense>
       {children}

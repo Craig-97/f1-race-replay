@@ -38,7 +38,7 @@ export const raceStatus = (race: StatusInput, now: number): RaceStatus => {
  * that holds it is cached for minutes so the race moves to finished soon after it can. Past a
  * day, a race OpenF1 still has no result for isn't worth rechecking every minute.
  */
-export const isSettling = (race: Race, now: number) =>
+export const isSettling = (race: Pick<Race, 'status' | 'endsAt'>, now: number) =>
   race.status === 'pending' && now < Date.parse(race.endsAt) + SETTLING_MS;
 
 /*

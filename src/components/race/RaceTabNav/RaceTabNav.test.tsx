@@ -15,14 +15,9 @@ vi.mock('next/link', () => ({
 }));
 
 const BUILT = { year: 2025, slug: 'abu-dhabi' };
-const BUILT_SHELLS = [
-  'qualifying',
-  'lap-chart',
-  'tyres',
-  'fastest-laps',
-  'compare',
-  'championship'
-].map(tab => `/races/2025/abu-dhabi/${tab}`);
+const BUILT_SHELLS = ['lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'].map(
+  tab => `/races/2025/abu-dhabi/${tab}`
+);
 
 const prefetches = () =>
   within(nav())
@@ -44,14 +39,13 @@ describe('RaceTabNav', () => {
 
   it('links the results tabs of the race', () => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    render(<RaceTabs year={2025} slug="abu-dhabi" hasSprint={false} builtRace={null} />);
+    render(<RaceTabs year={2025} slug="abu-dhabi" builtRace={null} />);
     expect(
       within(nav())
         .getAllByRole('link')
         .map(link => [link.textContent, link.getAttribute('href')])
     ).toEqual([
       ['Classification', '/races/2025/abu-dhabi'],
-      ['Qualifying', '/races/2025/abu-dhabi/qualifying'],
       ['Lap chart', '/races/2025/abu-dhabi/lap-chart'],
       ['Tyres', '/races/2025/abu-dhabi/tyres'],
       ['Fastest laps', '/races/2025/abu-dhabi/fastest-laps'],
@@ -66,57 +60,47 @@ describe('RaceTabNav', () => {
     ['championship', 'Championship']
   ])('marks the tab for the segment %s as the current page', (segment, label) => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(segment);
-    render(<RaceTabs year={2025} slug="abu-dhabi" hasSprint={false} builtRace={null} />);
+    render(<RaceTabs year={2025} slug="abu-dhabi" builtRace={null} />);
     expect(current()).toEqual([label]);
-  });
-
-  it('adds a Sprint tab on a sprint weekend, last, which may prefetch', () => {
-    vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    render(<RaceTabs year={2024} slug="qatar" hasSprint builtRace={BUILT} />);
-    const last = within(nav()).getAllByRole('link').at(-1)!;
-    expect(last).toHaveAttribute('href', '/races/2024/qatar/sprint');
-    expect(prefetches().at(-1)).toBe('default');
   });
 
   it('follows the segment as Back and Forward change it', () => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue('championship');
-    const { rerender } = render(
-      <RaceTabs year={2025} slug="abu-dhabi" hasSprint={false} builtRace={null} />
-    );
+    const { rerender } = render(<RaceTabs year={2025} slug="abu-dhabi" builtRace={null} />);
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
     // A new slug, so the compiler doesn't reuse the last render
-    rerender(<RaceTabs year={2025} slug="qatar" hasSprint={false} builtRace={null} />);
+    rerender(<RaceTabs year={2025} slug="qatar" builtRace={null} />);
     expect(current()).toEqual(['Classification']);
     expect(screen.getByRole('link', { name: 'Classification' })).toHaveClass('text-text');
   });
 
   it('lets the built race’s tabs prefetch their own pages', () => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    render(<RaceTabs year={2025} slug="abu-dhabi" hasSprint={false} builtRace={BUILT} />);
-    expect(prefetches()).toEqual(Array(7).fill('default'));
+    render(<RaceTabs year={2025} slug="abu-dhabi" builtRace={BUILT} />);
+    expect(prefetches()).toEqual(Array(6).fill('default'));
     expect(asked()).toEqual([]);
   });
 
   // Prefetching a page that wasn't built renders it, which fetches its data
   it('keeps another race’s data tabs from prefetching, taking their skeletons from the built race', () => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    const tabs = () => <RaceTabs year={2024} slug="qatar" hasSprint={false} builtRace={BUILT} />;
+    const tabs = () => <RaceTabs year={2024} slug="qatar" builtRace={BUILT} />;
     const { rerender } = render(tabs());
     // Nor does the tab on screen: its own page
-    expect(prefetches()).toEqual(Array(7).fill('false'));
+    expect(prefetches()).toEqual(Array(6).fill('false'));
     expect(asked()).toEqual(BUILT_SHELLS);
 
     // Asked again after a tab change, in case they've expired
     vi.mocked(useSelectedLayoutSegment).mockReturnValue('championship');
-    rerender(<RaceTabs year={2024} slug="qatar" hasSprint={false} builtRace={{ ...BUILT }} />);
+    rerender(<RaceTabs year={2024} slug="qatar" builtRace={{ ...BUILT }} />);
     expect(asked()).toEqual([...BUILT_SHELLS, ...BUILT_SHELLS]);
     // The classification is already loaded, so its tab may prefetch from elsewhere
-    expect(prefetches()).toEqual(['default', ...Array(6).fill('false')]);
+    expect(prefetches()).toEqual(['default', ...Array(5).fill('false')]);
   });
 
   it.each(['pointer', 'focus'])('asks for the skeletons again when a %s arrives', arrival => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    render(<RaceTabs year={2024} slug="qatar" hasSprint={false} builtRace={BUILT} />);
+    render(<RaceTabs year={2024} slug="qatar" builtRace={BUILT} />);
     router.prefetch.mockClear();
     const link = screen.getByRole('link', { name: 'Championship' });
     if (arrival === 'pointer') fireEvent.pointerEnter(nav().parentElement!);
@@ -126,15 +110,15 @@ describe('RaceTabNav', () => {
 
   it('still holds the data tabs back when no race was built', () => {
     vi.mocked(useSelectedLayoutSegment).mockReturnValue(null);
-    render(<RaceTabs year={2024} slug="qatar" hasSprint={false} builtRace={null} />);
-    expect(prefetches()).toEqual(Array(7).fill('false'));
+    render(<RaceTabs year={2024} slug="qatar" builtRace={null} />);
+    expect(prefetches()).toEqual(Array(6).fill('false'));
     expect(asked()).toEqual([]);
   });
 
   it('has a skeleton with the same labels and no links', () => {
     const { container } = render(<RaceTabsSkeleton />);
     expect(container).toHaveTextContent(
-      'ClassificationQualifyingLap chartTyresFastest lapsCompareChampionship'
+      'ClassificationLap chartTyresFastest lapsCompareChampionship'
     );
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });

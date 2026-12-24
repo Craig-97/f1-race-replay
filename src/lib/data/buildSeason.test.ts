@@ -198,6 +198,28 @@ describe('a sprint weekend', () => {
     expect(weekendRaces(race).map(own => own.sessionKey)).toEqual([40, 38]);
   });
 
+  it('lists its sessions in the order they are run, finished by the clock or with a winner', () => {
+    const running = { startTime: now - hours(1), endTime: now - hours(0.2) };
+    const [race] = build({
+      sessions: [
+        ...weekendSessions,
+        weekend({ sessionKey: 36, sessionName: 'Practice 1', startTime: now - hours(60) }),
+        weekend({ sessionKey: 35, sessionName: 'Practice 2', ...running }),
+        weekend({ sessionKey: 34, sessionName: 'Practice 3', isCancelled: true }),
+        weekend({ sessionKey: 33, sessionName: 'Day 1' })
+      ]
+    });
+    expect(race.sessions.map(({ kind, status }) => [kind, status])).toEqual([
+      ['practice-1', 'finished'],
+      ['sprint', 'finished'],
+      // Without a winner yet
+      ['race', 'pending'],
+      ['qualifying', 'finished'],
+      ['sprint-qualifying', 'finished'],
+      ['practice-2', 'pending']
+    ]);
+  });
+
   it('has no sprint when it was cancelled, or on another weekend', () => {
     const cancelled = weekendSessions.map(own =>
       own.sessionName === 'Sprint' ? { ...own, isCancelled: true } : own

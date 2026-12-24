@@ -4,16 +4,20 @@ import { measureOpenF1Usage } from '~/lib/openf1';
 import {
   cachedResultMayChange,
   FIRST_SEASON,
-  isSettling,
   pickLatestRace,
   Race,
   seasonIsFinal,
   sprintIsDone,
   sprintRace,
+  weekendIsSettling,
   weekendRaces
 } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
 import { loadSeason } from './loadSeason';
+
+// Part of the shared entry's key: raise it when `Race` gains a field, or an entry an older deploy
+// left behind would be read without it. 2: `sessions`
+const SEASON_SHAPE = 2;
 
 const currentYear = () => new Date().getUTCFullYear();
 
@@ -25,7 +29,7 @@ const currentYear = () => new Date().getUTCFullYear();
  * lookup reads it, so a new instance (and a deploy, if the cache keeps entries across deployments)
  * doesn't ask OpenF1 for each season again.
  */
-const fetchSeason = async (year: number): Promise<Race[]> => {
+const fetchSeason = async ({ year }: { year: number; shape: number }): Promise<Race[]> => {
   'use cache: remote';
   cacheTag(`season-${year}`);
 
@@ -41,7 +45,7 @@ const fetchSeason = async (year: number): Promise<Race[]> => {
     key: year
   });
   if (seasonIsFinal(races, now)) cacheLife('max');
-  else if (races.flatMap(weekendRaces).some(race => isSettling(race, now))) cacheLife('minutes');
+  else if (races.some(race => weekendIsSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return races;
 };
@@ -52,7 +56,7 @@ const fetchSeason = async (year: number): Promise<Race[]> => {
  * `fetchSeason`. Not cached itself: committed seasons are already in the bundle.
  */
 export const getSeason = async (year: number): Promise<Race[]> =>
-  getFinishedSeason(year) ?? fetchSeason(year);
+  getFinishedSeason(year) ?? fetchSeason({ year, shape: SEASON_SHAPE });
 
 /* Seasons from 2023 to the current UTC year that have at least one race session */
 export const getSeasonYears = async (): Promise<number[]> => {
@@ -80,7 +84,7 @@ export const getLatestRace = async (): Promise<Race | null> => {
   const now = Date.now();
   const year = new Date(now).getUTCFullYear();
   const [current, previous] = await Promise.all([getSeason(year), getSeason(year - 1)]);
-  if (current.some(race => isSettling(race, now))) cacheLife('minutes');
+  if (current.some(race => weekendIsSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return pickLatestRace({ current, previous }) ?? null;
 };
@@ -98,7 +102,7 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
   const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
   const finished = race?.status === 'finished' && sprintIsDone(race);
   if (finished && !cachedResultMayChange(race.endsAt, now)) cacheLife('max');
-  else if (race && weekendRaces(race).some(own => isSettling(own, now))) cacheLife('minutes');
+  else if (race && weekendIsSettling(race, now)) cacheLife('minutes');
   else cacheLife('hours');
   return race;
 };

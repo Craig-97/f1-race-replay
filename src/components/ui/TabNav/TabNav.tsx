@@ -1,10 +1,11 @@
 'use client';
 
-import { MouseEvent, ReactNode } from 'react';
+import { ReactNode } from 'react';
 import Link from 'next/link';
 import { m } from 'motion/react';
 import { useScrolledIntoRow, useTabUnderline } from '~/hooks';
 import { cn } from '~/lib/cn';
+import { opensElsewhere } from '~/lib/opensElsewhere';
 import { TAB_ITEM, TAB_LABEL, TAB_LIST, TAB_ROW, TAB_SCROLLER } from './constants';
 
 interface Tab {
@@ -23,10 +24,6 @@ interface TabNavProps {
   // The tabs' width, the same for each; the underline copies it
   tabClassName: string;
 }
-
-// A click that opens a new tab or window doesn't navigate this one
-const opensElsewhere = (event: MouseEvent) =>
-  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 /*
  * Links styled as tabs, the one on screen marked as the current page, with an underline that

@@ -7,9 +7,15 @@ const LABELS: Record<Exclude<RaceStatus, 'finished'>, string> = {
   cancelled: 'Cancelled'
 };
 
-/* Why a race card isn't a link yet (or ever) */
-export const RaceStatusBadge = ({ status }: { status: Exclude<RaceStatus, 'finished'> }) => (
+interface RaceStatusBadgeProps {
+  status: Exclude<RaceStatus, 'finished'>;
+  // The race is still to come, but the weekend has a session to show
+  underWay?: boolean;
+}
+
+/* A race card's state before it has a winner to show */
+export const RaceStatusBadge = ({ status, underWay = false }: RaceStatusBadgeProps) => (
   <span className="inline-flex h-7 items-center rounded-full border border-line-strong px-3 font-display text-xs font-semibold tracking-[0.12em] text-muted uppercase">
-    {LABELS[status]}
+    {underWay ? 'Weekend under way' : LABELS[status]}
   </span>
 );
