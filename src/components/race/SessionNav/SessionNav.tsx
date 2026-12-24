@@ -21,8 +21,8 @@ export interface SessionLink {
   label: string;
   // Null for a session that hasn't been run
   href: string | null;
-  // When it's run, at the circuit, for one that hasn't been: "Sat 14:00"
-  startsAt: string;
+  // Under the label of one that hasn't been: "Sat 14:00 track time"
+  note: string;
   // Whether its link may prefetch its own page
   prefetches: boolean;
 }
@@ -79,7 +79,7 @@ export const SessionNav = ({ sessions, home, shellHrefs, pillLabels }: SessionNa
       onFocus={refreshShells}>
       <div className={cn(SESSION_ROW, 'group')}>
         <ul ref={list} className={SESSION_LIST}>
-          {sessions.map(({ key, label, href, startsAt, prefetches }) => (
+          {sessions.map(({ key, label, href, note, prefetches }) => (
             <li key={key}>
               {href ? (
                 <Link
@@ -103,9 +103,7 @@ export const SessionNav = ({ sessions, home, shellHrefs, pillLabels }: SessionNa
               ) : (
                 <span className={cn(SESSION_CELL, 'text-faint')}>
                   {label}
-                  <span className="num text-xs tracking-normal normal-case">
-                    {startsAt} track time
-                  </span>
+                  <span className="num text-xs tracking-normal normal-case">{note}</span>
                 </span>
               )}
             </li>

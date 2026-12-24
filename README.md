@@ -36,11 +36,13 @@ fetched from OpenF1 and cached by Next.js.
 - **Season calendar** for 2023 to the current season, with a card per round, the winner, and the
   circuit outline drawing itself as the card scrolls in.
 - **Race page** with the podium (with the drivers' photos and the places they made up from the
-  grid) and a tab for each view of the race, each with its own URL: the full classification;
-  qualifying, with every driver's Q1, Q2 and Q3 times; a lap chart of every position change;
-  everyone's tyre stints; the fastest laps with their sectors; two drivers compared (gap, lap
-  times and the telemetry of their quickest laps); the championship after the race, showing what
-  the weekend changed; and the sprint, on sprint weekends.
+  grid) and a tab for each view of the race, each with its own URL: the full classification; a lap
+  chart of every position change; everyone's tyre stints; the fastest laps with their sectors; two
+  drivers compared (gap, lap times and the telemetry of their quickest laps); and the championship
+  after the race, showing what the weekend changed.
+- **The whole weekend**: a switcher above those tabs opens every other session: practice, qualifying
+  and, on sprint weekends, sprint qualifying and the sprint. During a race weekend the page shows
+  the last session run, and when the next ones start.
 - **Season standings**: both championships round by round, and a page for every driver's season.
 - **Replay player**:
   - Track map with every car in its team colour, placed on the drawn racing line.

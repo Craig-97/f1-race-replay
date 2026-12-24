@@ -33,13 +33,25 @@ export const raceStatus = (race: StatusInput, now: number): RaceStatus => {
   return 'pending';
 };
 
+/* How long before a session starts it counts as settling: as long as an `hours` entry is fresh */
+const SETTLING_LEAD_MS = 60 * 60 * 1000;
+
 /*
- * A race that is running or waiting to count as finished, for up to a day after `date_end`: data
- * that holds it is cached for minutes so the race moves to finished soon after it can. Past a
- * day, a race OpenF1 still has no result for isn't worth rechecking every minute.
+ * A race or session that is running or waiting to count as finished, for up to a day after
+ * `date_end`: data that holds it is cached for minutes so it moves to finished soon after it can.
+ * Past a day, one OpenF1 still has no result for isn't worth rechecking every minute.
+ *
+ * Judged by the clock, not by `pending`: a copy made before the start still says `upcoming` while
+ * it runs. And from an hour before, or a copy made just then would be kept for most of the session.
  */
-export const isSettling = (race: Pick<Race, 'status' | 'endsAt'>, now: number) =>
-  race.status === 'pending' && now < Date.parse(race.endsAt) + SETTLING_MS;
+export const isSettling = (
+  { status, startsAt, endsAt }: Pick<Race, 'status' | 'startsAt' | 'endsAt'>,
+  now: number
+) =>
+  status !== 'finished' &&
+  status !== 'cancelled' &&
+  now >= Date.parse(startsAt) - SETTLING_LEAD_MS &&
+  now < Date.parse(endsAt) + SETTLING_MS;
 
 /*
  * Whether a race that ended at `endsAt` (ISO) may still have its result changed at `now`: data

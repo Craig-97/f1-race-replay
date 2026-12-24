@@ -67,6 +67,26 @@ describe('Qualifying', () => {
     expect(rows[5]).toContain('No time');
   });
 
+  // 2026 Miami, sprint qualifying: Albon, 19th, had reached SQ2
+  it('has one divider for each session, with a driver a penalty moved back under their own', () => {
+    render(
+      <Qualifying
+        year={2026}
+        rows={[
+          qualifier({}),
+          qualifier({ driverNumber: 2, position: 16, exit: 'Q1' }),
+          qualifier({ driverNumber: 3, position: 19, exit: 'Q2' }),
+          qualifier({ driverNumber: 4, position: 20, exit: 'Q1' })
+        ]}
+      />
+    );
+    const firstCells = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map(row => row.firstChild?.textContent);
+    expect(firstCells).toEqual(['1', 'Out in Q2', '19', 'Out in Q1', '16', '20']);
+  });
+
   it('says so when there is none', () => {
     render(<Qualifying year={2026} rows={[]} />);
     expect(screen.getByText(/aren’t available yet/)).toBeInTheDocument();

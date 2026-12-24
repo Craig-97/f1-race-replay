@@ -23,6 +23,9 @@ const LapTime = ({ time, isFastest }: LapProps) => {
   );
 };
 
+// Those who took part in all three first
+const EXIT_ORDER: QualifyingRow['exit'][] = [null, 'Q2', 'Q1', 'unplaced'];
+
 interface QualifyingProps {
   rows: QualifyingRow[];
   year: number;
@@ -39,6 +42,8 @@ interface QualifyingProps {
 export const Qualifying = ({ rows, year, sprint = false }: QualifyingProps) => {
   // Next.js keeps visited races alive but hidden, so ids can't be fixed
   const id = useId();
+  // By where they went out: a penalty can place a driver among those a session behind
+  const grouped = EXIT_ORDER.flatMap(exit => rows.filter(row => row.exit === exit));
   const title = sprint ? 'Sprint qualifying' : 'Qualifying';
 
   return (
@@ -53,9 +58,9 @@ export const Qualifying = ({ rows, year, sprint = false }: QualifyingProps) => {
           <table className={TABLE}>
             <QualifyingHead sprint={sprint} />
             <tbody>
-              {rows.map((row, index) => {
+              {grouped.map((row, index) => {
                 const last = row.times.findLastIndex(time => time !== null);
-                const isFirstOut = row.exit !== null && rows[index - 1]?.exit !== row.exit;
+                const isFirstOut = row.exit !== null && grouped[index - 1]?.exit !== row.exit;
                 return (
                   <Fragment key={row.driverNumber}>
                     {isFirstOut ? (

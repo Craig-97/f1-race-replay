@@ -29,6 +29,15 @@ describe('a weekend’s sessions', () => {
     expect(weekendIsSettling(race, END + 25 * 3_600_000)).toBe(false);
     expect(weekendIsSettling(weekend(session('practice-1', 'finished')), END)).toBe(false);
   });
+
+  // Data copied before the start goes on saying `upcoming`
+  it('settle by the clock, from an hour before the start, whatever the copy says', () => {
+    const start = END - 3_600_000;
+    const race = weekend(session('practice-1', 'upcoming'));
+    expect(weekendIsSettling(race, start - 3_600_000 - 1)).toBe(false);
+    expect(weekendIsSettling(race, start - 3_600_000)).toBe(true);
+    expect(weekendIsSettling(race, END)).toBe(true);
+  });
 });
 
 describe('the committed seasons', () => {

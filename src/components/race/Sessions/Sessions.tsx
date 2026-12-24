@@ -51,7 +51,11 @@ export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
         key: kind,
         label: SESSION_LABELS[kind],
         href: status === 'finished' ? HREFS[kind](race.year, slug) : null,
-        startsAt: formatLocalTime(startsAt, race.gmtOffset),
+        // The race is over, so its sprint isn't still to come: OpenF1 has no winner for it
+        note:
+          race.status === 'finished'
+            ? 'No result'
+            : `${formatLocalTime(startsAt, race.gmtOffset)} track time`,
         prefetches: isBuilt || (builtRace !== null && !lent.has(kind))
       }))}
       home={race.status === 'finished' ? 'race' : newest.kind}

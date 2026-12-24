@@ -132,6 +132,14 @@ describe('Sessions', () => {
     expect(last).toHaveTextContent('RaceSun 15:00 track time');
   });
 
+  it('says a sprint has no result once the race is over, not when it starts', () => {
+    const race = sprintWeekend({
+      sessions: [session('sprint', { status: 'pending' }), session('race')]
+    });
+    render(<Sessions race={race} slug="china" builtRace={null} />);
+    expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('SprintNo result');
+  });
+
   it('is left out before the weekend’s first session has been run', () => {
     const race = sprintWeekend({
       status: 'upcoming',
