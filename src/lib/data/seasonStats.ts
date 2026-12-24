@@ -15,11 +15,12 @@ import { buildSeasonStats } from './buildSeasonStats';
 import { rethrowFresh } from './rethrowFresh';
 import { getSeason } from './season';
 
-/* A race without a P1, or without standings, is still being filled in by OpenF1 */
+/* A race or sprint without a P1, or without standings, is still being filled in by OpenF1 */
 const isComplete = ({ rounds, drivers, teams }: SeasonStats) =>
   rounds.every(
-    (_, index) =>
+    ({ hasSprint }, index) =>
       drivers.some(driver => driver.results[index]?.position === 1) &&
+      (!hasSprint || drivers.some(driver => driver.sprints[index]?.position === 1)) &&
       drivers.some(driver => driver.pointsByRound[index] !== null) &&
       teams.some(team => team.pointsByRound[index] !== null)
   );
@@ -71,7 +72,7 @@ export const fetchSeasonStats = async (year: number): Promise<SeasonStats | null
 };
 
 /*
- * Finished seasons' championships, written by `npm run data:seasons`. Read synchronously, as
+ * Finished seasons' championships, written by `npm run data:races`. Read synchronously, as
  * `committedRaces` does and for the same reason.
  */
 const committed = (year: number): SeasonStats | undefined => {

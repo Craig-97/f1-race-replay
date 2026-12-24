@@ -70,7 +70,7 @@ const nextConfig: NextConfig = {
     prefetchInlining: false,
     // One build worker: each worker has its own OpenF1 throttle, and together they overrun OpenF1's
     // 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build
-    // getNumberOfWorkers); the site prerenders well under 100 pages.
+    // getNumberOfWorkers); the site prerenders about 140 pages, most from committed data.
     cpus: 1,
     // The `instant()` e2e test (npm run test:e2e) needs Next's testing API in a production build.
     // Only a local test build sets this, and never a production deploy

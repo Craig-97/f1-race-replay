@@ -18,6 +18,7 @@ export * from './RaceTabs';
 export * from './RaceTabsSkeleton';
 export * from './ResultsErrorBoundary';
 export * from './SprintResult';
+export * from './SprintResultSkeleton';
 export * from './StandingsTables';
 export * from './TopLanding';
 export * from './Tyres';

@@ -8,6 +8,7 @@ import {
   pickLatestRace,
   Race,
   seasonIsFinal,
+  sprintIsDone,
   sprintRace,
   weekendRaces
 } from '~/lib/season';
@@ -85,7 +86,7 @@ export const getLatestRace = async (): Promise<Race | null> => {
 };
 
 /*
- * The race with this slug in the season, or null. A finished race is kept for good once the
+ * The race with this slug in the season, or null. A finished race, its sprint too, is kept for good once the
  * cached season it read can't have a changed winner any more (`cachedResultMayChange`). A
  * settling race is rechecked every minute, anything else hourly.
  */
@@ -95,7 +96,8 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
 
   const now = Date.now();
   const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
-  if (race?.status === 'finished' && !cachedResultMayChange(race.endsAt, now)) cacheLife('max');
+  const finished = race?.status === 'finished' && sprintIsDone(race);
+  if (finished && !cachedResultMayChange(race.endsAt, now)) cacheLife('max');
   else if (race && weekendRaces(race).some(own => isSettling(own, now))) cacheLife('minutes');
   else cacheLife('hours');
   return race;

@@ -114,6 +114,14 @@ describe('seasonIsFinal', () => {
     expect(seasonIsFinal([], afterFinal)).toBe(false);
   });
 
+  it('waits for a sprint with no result yet', () => {
+    const weekend = (sprint: Race['status']) =>
+      ({ ...race('finished', lastEnd), sprint: { status: sprint } }) as Race;
+    expect(seasonIsFinal([weekend('pending')], afterFinal)).toBe(false);
+    expect(seasonIsFinal([weekend('finished')], afterFinal)).toBe(true);
+    expect(seasonIsFinal([weekend('cancelled')], afterFinal)).toBe(true);
+  });
+
   it('is not final with only cancelled races, none run', () => {
     expect(seasonIsFinal([race('cancelled', lastEnd)], afterFinal)).toBe(false);
   });

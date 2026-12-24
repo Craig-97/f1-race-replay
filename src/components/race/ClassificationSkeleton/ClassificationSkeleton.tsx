@@ -13,9 +13,9 @@ const LINE = 'h-lh';
  * The classification table's layout while the result streams in: the real table, headers and
  * cells, with a placeholder in each cell sized like its content.
  */
-export const ClassificationSkeleton = () => (
+export const ClassificationSkeleton = ({ title = 'Classification' }: { title?: string }) => (
   <section aria-busy="true">
-    <h2 className="sr-only">Classification</h2>
+    <h2 className="sr-only">{title}</h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <table aria-hidden="true" className={TABLE}>
         <ClassificationHead />

@@ -311,6 +311,16 @@ describe('getRace', () => {
     expect(cacheLife).toHaveBeenLastCalledWith('max');
   });
 
+  it('is not kept for good while its sprint has no result', async () => {
+    vi.setSystemTime(afterCachedFinal);
+    const sprint = { status: 'pending', endsAt: '2025-11-01T00:00:00Z' } as Race['sprint'];
+    vi.mocked(getFinishedSeason).mockReturnValue([makeRace({ slug: 'sprint-weekend', sprint })]);
+
+    await getRace(2026, 'sprint-weekend');
+    expect(cacheLife).not.toHaveBeenLastCalledWith('max');
+    vi.mocked(getFinishedSeason).mockReset();
+  });
+
   it('waits a day past the 3 days, for the cached season to be final too', async () => {
     vi.setSystemTime(afterFinal);
 

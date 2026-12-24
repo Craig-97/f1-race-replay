@@ -159,7 +159,7 @@ export const buildSeasonStats = ({
       slug: slug!,
       name,
       countryCode,
-      hasSprint: sprint !== null
+      hasSprint: sprint !== null && sprint.status !== 'cancelled'
     })),
     drivers: seasonDrivers.toSorted(byPlace),
     teams: teams.toSorted(byPlace)

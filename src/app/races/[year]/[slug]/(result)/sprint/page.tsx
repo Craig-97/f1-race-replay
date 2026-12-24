@@ -2,10 +2,10 @@ import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import {
-  ClassificationSkeleton,
   RaceTabPanel,
   ResultsErrorBoundary,
-  SprintResult
+  SprintResult,
+  SprintResultSkeleton
 } from '~/components/race';
 import { ROUTES } from '~/constants';
 import { finishedRaceFrom, getRaceResult, raceFrom, resultOptions } from '~/lib/data';
@@ -44,7 +44,7 @@ export default function SprintPage({ params }: PageProps<'/races/[year]/[slug]/s
   return (
     <RaceTabPanel>
       <ResultsErrorBoundary heading="Sprint" subject="the sprint" hideHeading>
-        <Suspense fallback={<ClassificationSkeleton />}>
+        <Suspense fallback={<SprintResultSkeleton />}>
           <RaceSprint params={params} />
         </Suspense>
       </ResultsErrorBoundary>

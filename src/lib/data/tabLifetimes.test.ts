@@ -84,6 +84,14 @@ describe('getLapHistory', () => {
     }
   );
 
+  it('is kept for weeks when only some cars have tyres', async () => {
+    vi.mocked(buildLapHistory).mockReturnValue({
+      drivers: [{ stints: [{}] }, { stints: [] }]
+    } as never);
+    await getLapHistory(race(200));
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['weeks']]);
+  });
+
   it.each([
     { name: 'laps', get: getRaceLaps },
     { name: 'stints', get: getRaceStints },

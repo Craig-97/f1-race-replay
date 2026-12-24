@@ -11,7 +11,7 @@ import { rethrowFresh } from './rethrowFresh';
 /*
  * A finished race lap by lap. Two OpenF1 requests (laps and stints, through the shared getters)
  * plus the cached classification. Kept for good once every car has tyres and the classification it
- * read can't change any more; rechecked hourly until then. Null when OpenF1 has no laps yet.
+ * read can't change any more, for weeks if only some have; rechecked hourly until then. Null when OpenF1 has no laps yet.
  */
 const fetchLapHistory = async ({
   sessionKey,
@@ -37,9 +37,13 @@ const fetchLapHistory = async ({
     )
   ]);
   const history = buildLapHistory({ laps, stints, classification });
-  const complete = history?.drivers.some(driver => driver.stints.length > 0) ?? false;
-  if (complete && !cachedResultMayChange(endsAt, now)) cacheLife('max');
-  else cacheLife('hours');
+  const hasTyres = history?.drivers.some(driver => driver.stints.length > 0) ?? false;
+  const complete =
+    !!history?.drivers.length && history.drivers.every(driver => driver.stints.length > 0);
+  if (cachedResultMayChange(endsAt, now) || !hasTyres) cacheLife('hours');
+  else if (complete) cacheLife('max');
+  // OpenF1 may never fill in the last gaps, so those aren't asked about every hour
+  else cacheLife('weeks');
   return history;
 };
 

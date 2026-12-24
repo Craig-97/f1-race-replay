@@ -49,8 +49,15 @@ export const resultMayChange = (endsAt: string, now: number) =>
   now < Date.parse(endsAt) + RESULT_FINAL_AFTER_MS;
 
 /*
+ * Whether a weekend's sprint has its result, or there is nothing to wait for: no sprint, or one
+ * that was cancelled
+ */
+export const sprintIsDone = ({ sprint }: Pick<Race, 'sprint'>) =>
+  !sprint || sprint.status === 'finished' || sprint.status === 'cancelled';
+
+/*
  * Whether no race of a season can change any more at `now`: at least one race was run, and each
- * is cancelled or finished with a result past `resultMayChange`. Such a season is kept for good,
+ * is cancelled or finished with a result past `resultMayChange`, its sprint too. Such a season is kept for good,
  * and the seasons script commits it as data.
  */
 export const seasonIsFinal = (races: Race[], now: number) =>
@@ -58,7 +65,7 @@ export const seasonIsFinal = (races: Race[], now: number) =>
   races.every(
     race =>
       race.status === 'cancelled' ||
-      (race.status === 'finished' && !resultMayChange(race.endsAt, now))
+      (race.status === 'finished' && sprintIsDone(race) && !resultMayChange(race.endsAt, now))
   );
 
 // The `hours` cache profile's expiry: the oldest a cached copy of a result can be when it's

@@ -165,7 +165,7 @@ The app reads those files first (`src/lib/data/committedRaces.ts`), so nobody wa
 build and a deploy starts with every one of those replays ready. OpenF1 is only asked about
 other races: older seasons, and a season still running.
 
-`npm run data:races` writes the files that are missing, about 35 s a race at OpenF1's limits, and
+`npm run data:races` writes the files that are missing, about 45 s a race or sprint at OpenF1's limits, and
 deletes those of any other race or an older `REPLAY_VERSION`. It writes the season standings too. When a season ends, the **Commit
 finished seasons** workflow runs it, and its pull request adds that season and drops the oldest.
 After raising `REPLAY_VERSION`, run it by hand: the app builds from OpenF1 until then.
@@ -179,11 +179,12 @@ responses are never cached, only the processed results.
 
 - **Build:** none while the latest race and every season are committed. Otherwise about 4 requests
   per uncommitted season for the calendars, about 16 to build the latest race's replay and 2 for
-  its result: just over 30, so a clean build waits for the next minute and takes a little over one.
+  its result, and for an uncommitted season about 5 more for its standings: just over 30, so a clean build waits for the next minute and takes a little over one.
   `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
   `experimental.cpus: 1` keeps the build to one worker, and the throttle is shared across the
   server bundles in it, so there is one budget.
-- **At runtime:** none for a committed race. About 16 requests for any other race replayed for the
+- **At runtime:** none for a committed race, but for the Compare tab's telemetry (one or two
+  for a lap's first view). About 16 requests for any other race replayed for the
   first time, which takes about 14–23 seconds on its own (longer when several first builds share
   the budget). After that the replay is served from cache. The current season's data refreshes at
   most hourly and past
