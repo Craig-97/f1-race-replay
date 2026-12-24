@@ -242,7 +242,9 @@ export const buildQualifyingTimeline = ({
       // Once a driver is knocked out, their car can be parked anywhere
       stopped: garages.flatMap(({ driver, stopped }): [number, number][] => {
         const row = results.find(({ driverNumber }) => driverNumber === driver);
-        const isIn = stopped !== null && row && secondOf(stopped) <= parts[lastPart(row)].flag;
+        // A crash can leave a driver out of the result: then they got no further than Q1
+        const last = parts[row ? lastPart(row) : 0];
+        const isIn = stopped !== null && secondOf(stopped) <= last.flag;
         return isIn ? [[tenths(secondOf(stopped)), driver]] : [];
       }),
       results: results.map(row => {

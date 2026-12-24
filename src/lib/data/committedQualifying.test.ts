@@ -68,6 +68,19 @@ describe('the committed qualifying replays', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('mark a car that broke down or crashed as out, whether or not its driver has a result', () => {
+    // Melbourne 2026: no result. Monaco 2025: after the Q1 flag, and through to Q2
+    const stopped = { 11230: [3], 9975: [12, 63] };
+    for (const [key, drivers] of Object.entries(stopped)) {
+      if (!keys.has(Number(key))) continue;
+      expect(
+        load(Number(key))
+          .qualifying.stopped.map(([, driver]) => driver)
+          .toSorted((a, b) => a - b)
+      ).toEqual(drivers);
+    }
+  });
+
   it('go straight from part to part, and stop the clock for a red flag', () => {
     const wrong = sessions.flatMap(({ name, sessionKey }) => {
       const { timeline, qualifying } = load(sessionKey);
