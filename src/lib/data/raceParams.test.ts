@@ -1,5 +1,5 @@
 import { WeekendSession } from '~/lib/season';
-import { sessionRaceFrom } from './raceParams';
+import { replayableQualifying, sessionRaceFrom } from './raceParams';
 import { getRace, getSeasonYears } from './season';
 import { makeRace } from '~/test/races';
 
@@ -54,5 +54,27 @@ describe('sessionRaceFrom', () => {
   it('is not found for an unknown race', async () => {
     vi.mocked(getRace).mockResolvedValue(null);
     await expect(sessionRaceFrom(params, 'practice-1')).rejects.toThrow('not found');
+  });
+});
+
+describe('replayableQualifying', () => {
+  it('is the finished session as a race of its own, and null otherwise', async () => {
+    vi.mocked(getRace).mockResolvedValue(
+      makeRace({
+        slug: 'chinese',
+        sessions: [
+          session({ kind: 'qualifying', sessionKey: 3 }),
+          session({ kind: 'sprint-qualifying', sessionKey: 4, status: 'pending' })
+        ]
+      })
+    );
+    expect(await replayableQualifying(params, 'qualifying')).toMatchObject({
+      sessionKey: 3,
+      slug: 'chinese',
+      winner: undefined
+    });
+    expect(await replayableQualifying(params, 'sprint-qualifying')).toBeNull();
+    vi.mocked(getRace).mockResolvedValue(null);
+    expect(await replayableQualifying(params, 'qualifying')).toBeNull();
   });
 });

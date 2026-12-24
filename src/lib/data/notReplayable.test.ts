@@ -6,7 +6,7 @@
 import { cacheLife } from 'next/cache';
 import { connection } from 'next/server';
 import { getReplayTimeline } from './replay';
-import { getRaceBySessionKey } from './season';
+import { getReplaySession } from './season';
 import { THIN_RACES } from '~/test/fixtures/thinRaces';
 import {
   answerFromRace,
@@ -20,14 +20,14 @@ vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPass
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('next/server', () => ({ connection: vi.fn() }));
 vi.mock('~/lib/openf1/client', () => ({ openf1Fetch: vi.fn() }));
-vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn(), getLatestRace: vi.fn() }));
+vi.mock('./season', () => ({ getReplaySession: vi.fn(), getLatestRace: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.mocked(getRaceBySessionKey).mockResolvedValue(finishedRace);
+  vi.mocked(getReplaySession).mockResolvedValue({ kind: 'race', race: finishedRace });
 });
 
 afterEach(() => vi.restoreAllMocks());

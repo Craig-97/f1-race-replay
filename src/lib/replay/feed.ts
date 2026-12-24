@@ -14,6 +14,8 @@ export interface FeedEvent {
   tone: FeedTone;
   /* The leader's lap; 0 before lights out */
   lap: number;
+  /* When it was, in place of the lap: "Q2 8:12" in qualifying */
+  at?: string;
   text: string;
   /* The driver on the radio; null for anything else */
   driver: number | null;
@@ -23,7 +25,7 @@ export interface FeedEvent {
   card: boolean;
 }
 
-type Draft = Pick<FeedEvent, 'time' | 'kind' | 'text'> & Partial<FeedEvent>;
+export type Draft = Pick<FeedEvent, 'time' | 'kind' | 'text'> & Partial<FeedEvent>;
 
 /* Passes for the points get a card; those further back are in the feed only */
 const CARD_PLACES = 10;
@@ -72,13 +74,10 @@ export const topStops = (timeline: DecodedTimeline) => {
 const stopText = (stopped: number | null) =>
   stopped === null || stopped > LONGEST_STOP ? '' : `, ${stopped.toFixed(1)}s stop`;
 
-/*
- * The race's story, oldest first: what race control said, team radio, and what happened on track.
- * Each event's text says only what was known at its time, since the feed shows it from then on.
- */
-export const raceFeed = (timeline: DecodedTimeline): FeedEvent[] => {
+/* What race control said and team radio: in the feed of every kind of session */
+export const saidEvents = (timeline: DecodedTimeline): Draft[] => {
   const code = driverCodes(timeline);
-  const events: Draft[] = [
+  return [
     ...timeline.raceControl.map(({ time, message }) => ({
       time,
       kind: 'control' as const,
@@ -93,7 +92,32 @@ export const raceFeed = (timeline: DecodedTimeline): FeedEvent[] => {
       driver,
       url,
       card: true
-    })),
+    }))
+  ];
+};
+
+/* The drafts as the feed's events, oldest first */
+export const toFeed = (drafts: Draft[], timeline: DecodedTimeline): FeedEvent[] =>
+  drafts
+    .toSorted((a, b) => a.time - b.time)
+    .map((event, index) => ({
+      id: String(index),
+      tone: 'neutral',
+      driver: null,
+      url: null,
+      card: false,
+      lap: event.time < timeline.lightsOut ? 0 : lapAt(timeline, event.time),
+      ...event
+    }));
+
+/*
+ * The race's story, oldest first: what race control said, team radio, and what happened on track.
+ * Each event's text says only what was known at its time, since the feed shows it from then on.
+ */
+export const raceFeed = (timeline: DecodedTimeline): FeedEvent[] => {
+  const code = driverCodes(timeline);
+  const events: Draft[] = [
+    ...saidEvents(timeline),
     ...timeline.overtakes.map(({ time, driver, overtaken, position }) => ({
       time,
       kind: 'track' as const,
@@ -115,17 +139,7 @@ export const raceFeed = (timeline: DecodedTimeline): FeedEvent[] => {
       text: `${code(driver)} leaves the pits${stopText(stopped)}`
     }))
   ];
-  return events
-    .toSorted((a, b) => a.time - b.time)
-    .map((event, index) => ({
-      id: String(index),
-      tone: 'neutral',
-      driver: null,
-      url: null,
-      card: false,
-      lap: event.time < timeline.lightsOut ? 0 : lapAt(timeline, event.time),
-      ...event
-    }));
+  return toFeed(events, timeline);
 };
 
 /* How many of the feed's events have happened by `time` */

@@ -5,12 +5,12 @@ import { NotReplayableError, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay
 import { Race } from '~/lib/season';
 import { assembleTimeline, OptionalData } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
-import { getRaceBySessionKey } from './season';
+import { getReplaySession } from './season';
 
 // The shared getters' own lifetimes are tested in raceData.test.ts
 vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
-vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn() }));
+vi.mock('./season', () => ({ getReplaySession: vi.fn() }));
 vi.mock('./assembleTimeline', () => ({ assembleTimeline: vi.fn() }));
 
 const days = (n: number) => n * 24 * 60 * 60 * 1000;
@@ -30,9 +30,10 @@ const race = (sessionKey: number, { status = 'finished', endedAgo = days(4) } = 
   }) as Race;
 
 const season = (races: Race[]) => {
-  vi.mocked(getRaceBySessionKey).mockImplementation(
-    async sessionKey => races.find(r => r.sessionKey === sessionKey) ?? null
-  );
+  vi.mocked(getReplaySession).mockImplementation(async sessionKey => {
+    const found = races.find(r => r.sessionKey === sessionKey);
+    return found ? { kind: 'race', race: found } : null;
+  });
 };
 
 beforeEach(() => {
@@ -181,7 +182,7 @@ describe('getReplayTimeline', () => {
 
   it('has failed when the season lookup fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.mocked(getRaceBySessionKey).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
+    vi.mocked(getReplaySession).mockRejectedValueOnce(new Error('OpenF1 responded 429'));
 
     expect(await getReplayTimeline(11428)).toEqual({ ok: false, reason: 'failed' });
   });

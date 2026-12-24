@@ -46,6 +46,11 @@ export const keyMoments = (timeline: DecodedTimeline): Moment[] => {
     }))
   ];
 
+  return joinMoments(all);
+};
+
+/* Oldest first, those close together as one */
+export const joinMoments = (all: Moment[]): Moment[] => {
   const moments: Moment[] = [];
   for (const moment of all.toSorted((a, b) => a.time - b.time)) {
     const last = moments.at(-1);

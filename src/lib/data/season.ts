@@ -4,6 +4,7 @@ import { measureOpenF1Usage } from '~/lib/openf1';
 import {
   cachedResultMayChange,
   FIRST_SEASON,
+  isQualifying,
   isSettling,
   pickLatestRace,
   Race,
@@ -11,7 +12,8 @@ import {
   sprintIsDone,
   sprintRace,
   weekendIsSettling,
-  weekendRaces
+  ReplaySession,
+  replaySessions
 } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
 import { loadSeason } from './loadSeason';
@@ -133,6 +135,12 @@ export const getLatestSprint = async (): Promise<Race | null> => {
  * hourly).
  */
 export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+  const session = await getReplaySession(sessionKey);
+  return session && !isQualifying(session.kind) ? session.race : null;
+};
+
+/* As `getRaceBySessionKey`, but any session that can have a replay: qualifying too */
+export const getReplaySession = async (sessionKey: number): Promise<ReplaySession | null> => {
   'use cache';
   cacheTag(`replay-${sessionKey}`);
 
@@ -141,17 +149,18 @@ export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | nu
   const committed = (year: number) => getFinishedSeason(year) !== undefined;
   // Committed seasons first (no request), then the rest newest first
   const order = [...years.filter(committed), ...years.filter(year => !committed(year))];
-  let race: Race | null = null;
+  let session: ReplaySession | null = null;
   for (const year of order) {
-    race =
+    session =
       (await getSeason(year))
-        .flatMap(weekendRaces)
-        .find(candidate => candidate.sessionKey === sessionKey) ?? null;
-    if (race) break;
+        .flatMap(replaySessions)
+        .find(candidate => candidate.race.sessionKey === sessionKey) ?? null;
+    if (session) break;
   }
+  const race = session?.race;
   if (race) cacheTag(`season-${race.year}`);
   if (race?.status !== 'finished') cacheLife('minutes');
   else if (!cachedResultMayChange(race.endsAt, Date.now())) cacheLife('max');
   else cacheLife('hours');
-  return race;
+  return session;
 };

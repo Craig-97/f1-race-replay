@@ -4,6 +4,7 @@ import { sectorSum } from './sectors';
 import {
   FinishStatus,
   PositionQuality,
+  QualifyingTimeline,
   ReplayDriver,
   ReplayTimeline,
   TrackStatusKind,
@@ -67,6 +68,8 @@ export interface DecodedLap {
   time: number | null;
   /* The car entered the pit lane during the lap */
   pitted: boolean;
+  /* Race control deleted it, so it sets no best (qualifying only) */
+  deleted: boolean;
   /* Each sector end's index in `sectorEvents`; null where the end isn't known */
   events: Three<number | null>;
 }
@@ -126,6 +129,8 @@ export interface DecodedTimeline {
    */
   bestSector: Three<number[]>;
   bestLap: number[];
+  /* Only for a qualifying session; still in the payload's units (tenths and ms) */
+  qualifying?: QualifyingTimeline;
 }
 
 const seconds = (tenths: number) => tenths / 10;
@@ -151,6 +156,7 @@ const decodeDriverLaps = (
 ) => {
   const sectorMs = timeline.sectors[driver] ?? [];
   const listed = new Map(timeline.lapTimes[driver] ?? []);
+  const deleted = timeline.qualifying?.deleted.filter(([, own]) => own === driver);
   return starts.map((start, index): DecodedLap => {
     const lap = index + 1;
     const ms = [0, 1, 2].map(sector => sectorMs[index * 3 + sector] ?? null);
@@ -166,6 +172,7 @@ const decodeDriverLaps = (
       sectorEnds: [firstEnd, firstEnd === null || s2 === null ? null : firstEnd + s2, end],
       time,
       pitted: pits.some(pit => pit.from >= start && pit.from < (end ?? Infinity)),
+      deleted: deleted?.some(([, , gone]) => gone === lap) ?? false,
       events: [null, null, null]
     };
   });
@@ -201,11 +208,13 @@ const sectorTimeline = (driverLaps: Record<number, DecodedLap[]>) => {
   let bestTime = Infinity;
   events.forEach(({ owner, sector }, index) => {
     owner.events[sector] = index;
-    const shown = sector === 2 ? [0, 1, 2] : [sector];
-    shown.forEach(k => {
-      best[k] = Math.min(best[k], owner.sectors[k] ?? Infinity);
-    });
-    if (sector === 2) bestTime = Math.min(bestTime, owner.time ?? Infinity);
+    if (!owner.deleted) {
+      const shown = sector === 2 ? [0, 1, 2] : [sector];
+      shown.forEach(k => {
+        best[k] = Math.min(best[k], owner.sectors[k] ?? Infinity);
+      });
+      if (sector === 2) bestTime = Math.min(bestTime, owner.time ?? Infinity);
+    }
     best.forEach((value, k) => bestSector[k].push(value));
     bestLap.push(bestTime);
   });
@@ -297,6 +306,7 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
       })
     ),
     driverLaps,
-    ...sectorTimeline(driverLaps)
+    ...sectorTimeline(driverLaps),
+    qualifying: timeline.qualifying
   };
 };

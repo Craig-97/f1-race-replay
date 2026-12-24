@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { prebuildReplays, PrebuildSummary } from '~/lib/cron/prebuildReplays';
 import { getSeason, getSeasonYears } from '~/lib/data';
-import { weekendRaces } from '~/lib/season';
+import { replaySessions } from '~/lib/season';
 
 // Vercel stops the function here; the run plans to finish 10 s before
 export const maxDuration = 300;
@@ -16,20 +16,21 @@ const isAuthorised = (request: Request) => {
   return given.length === expected.length && timingSafeEqual(given, expected);
 };
 
-/* Every finished race's and sprint's session key, newest first */
+/* Every finished race's, sprint's and qualifying session's key, newest first */
 const finishedRaces = async () => {
   const years = await getSeasonYears();
   const seasons = await Promise.all(years.map(year => getSeason(year)));
   return seasons
     .flat()
-    .flatMap(weekendRaces)
+    .flatMap(replaySessions)
+    .map(({ race }) => race)
     .filter(race => race.status === 'finished')
     .toSorted((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))
     .map(race => race.sessionKey);
 };
 
 /*
- * Daily (vercel.json `crons`): builds the newest finished races' and sprints' replays that aren't cached yet,
+ * Daily (vercel.json `crons`): builds the newest finished sessions' replays that aren't cached yet,
  * one at a time and within OpenF1's limits, so visitors rarely wait for a first build. 503 when
  * the races can't be listed (OpenF1 down for the season lookup); the summary is logged either way.
  */

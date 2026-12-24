@@ -9,6 +9,7 @@ import {
   getLatestSprint,
   getRace,
   getRaceBySessionKey,
+  getReplaySession,
   getSeason,
   getSeasonYears
 } from './season';
@@ -373,6 +374,37 @@ describe('getRace', () => {
 
   it('is null for an unknown slug', async () => {
     await expect(getRace(2026, 'nowhere')).resolves.toBeNull();
+  });
+});
+
+describe('getReplaySession', () => {
+  const session = (kind: 'qualifying' | 'sprint-qualifying', sessionKey: number) => ({
+    kind,
+    sessionKey,
+    startsAt: '2024-03-01T16:00:00.000Z',
+    endsAt: '2024-03-01T17:00:00.000Z',
+    status: 'finished' as const
+  });
+
+  it('finds qualifying and sprint qualifying, which aren’t races', async () => {
+    vi.mocked(getFinishedSeason).mockImplementation(year =>
+      year === 2024
+        ? [
+            {
+              ...committed2024[0],
+              sessions: [session('qualifying', 9468), session('sprint-qualifying', 9460)]
+            }
+          ]
+        : undefined
+    );
+
+    await expect(getReplaySession(9468)).resolves.toMatchObject({
+      kind: 'qualifying',
+      race: { name: 'Bahrain Grand Prix Qualifying', endsAt: '2024-03-01T17:00:00.000Z' }
+    });
+    await expect(getReplaySession(9460)).resolves.toMatchObject({ kind: 'sprint-qualifying' });
+    await expect(getReplaySession(9472)).resolves.toMatchObject({ kind: 'race' });
+    await expect(getRaceBySessionKey(9468)).resolves.toBeNull();
   });
 });
 

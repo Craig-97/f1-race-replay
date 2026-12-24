@@ -1,7 +1,7 @@
 import 'server-only';
 import { notFound, redirect } from 'next/navigation';
 import { ROUTES } from '~/constants';
-import { hasSession, SessionKind } from '~/lib/season';
+import { hasSession, QualifyingKind, qualifyingRace, SessionKind } from '~/lib/season';
 import { getRaceResult } from './raceResult';
 import { resultOptions } from './resultOptions';
 import { getRace, getSeasonYears } from './season';
@@ -46,4 +46,14 @@ export const sessionRaceFrom = async (params: RaceParams, kind: SessionKind) => 
   if (!race) notFound();
   if (!hasSession(race, kind)) redirect(ROUTES.race(race.year, (await params).slug));
   return race;
+};
+
+/*
+ * The finished qualifying or sprint qualifying of the race the URL names, as a race of its own, or
+ * null (no such session, or not replayable yet)
+ */
+export const replayableQualifying = async (params: RaceParams, kind: QualifyingKind) => {
+  const race = await raceFrom(params);
+  const session = race ? qualifyingRace(race, kind) : null;
+  return session?.status === 'finished' && session.slug ? { ...session, slug: session.slug } : null;
 };

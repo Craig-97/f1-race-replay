@@ -1,7 +1,7 @@
 /*
  * Writes src/data/races: the replay timeline and results (classification, qualifying,
  * lap by lap, fastest laps, championship, and the weekend's practice and sprint qualifying) of each race in the last three finished seasons (`raceDataSeasons`), and the timeline and classification of
- * each sprint, so the app doesn't build them from OpenF1 on a visit. Also src/data/standings: the championships
+ * each sprint, and the timeline of each qualifying and sprint qualifying, so the app doesn't build them from OpenF1 on a visit. Also src/data/standings: the championships
  * round by round of every finished season. Files of any other race, or of an older timeline
  * version, are deleted: when a season ends it comes in and the oldest goes. Only what the app
  * itself would keep for good is written: a part OpenF1 has gaps in is left out, and the app asks
@@ -80,7 +80,7 @@ const { getRaceResult } = await import('../../src/lib/data/raceResult');
 const { resultOptions } = await import('../../src/lib/data/resultOptions');
 const { getRaceStandings } = await import('../../src/lib/data/raceStandings');
 const { getReplayTimeline } = await import('../../src/lib/data/replay');
-const { weekendRaces } = await import('../../src/lib/season');
+const { isQualifying, replaySessions, weekendRaces } = await import('../../src/lib/season');
 const { getWeekendResults } = await import('../../src/lib/data/weekendResults');
 const { fetchSeasonStats } = await import('../../src/lib/data/seasonStats');
 const { finishedSeasons, getFinishedSeason, raceDataSeasons } =
@@ -112,6 +112,11 @@ const asked = process.argv.slice(2).map(Number);
 const kept = raceDataSeasons()
   .flatMap(year => getFinishedSeason(year)!.toReversed().flatMap(weekendRaces))
   .filter((race: Race) => race.status === 'finished');
+/* Qualifying and sprint qualifying: a replay each, their results are with the race's */
+const qualifyings = raceDataSeasons()
+  .flatMap(year => getFinishedSeason(year)!.toReversed().flatMap(replaySessions))
+  .filter(({ kind, race }) => isQualifying(kind) && race.status === 'finished')
+  .map(({ race }) => race);
 const sprints = new Set(
   raceDataSeasons().flatMap(year =>
     getFinishedSeason(year)!.flatMap(({ sprint }) => sprint?.sessionKey ?? [])
@@ -122,19 +127,21 @@ const resultsName = (sessionKey: number) => `${sessionKey}.json`;
 const weekendName = (sessionKey: number) => `${sessionKey}.weekend.json`;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
-const wanted = new Set(
-  kept.flatMap(({ sessionKey }) => [
+const wanted = new Set([
+  ...qualifyings.map(({ sessionKey }) => replayName(sessionKey)),
+  ...kept.flatMap(({ sessionKey }) => [
     replayName(sessionKey),
     resultsName(sessionKey),
     ...(sprints.has(sessionKey) ? [] : [weekendName(sessionKey)])
   ])
-);
+]);
 const dropped = fs.readdirSync(OUT_DIR).filter(file => !wanted.has(file));
 dropped.forEach(file => fs.rmSync(path.join(OUT_DIR, file)));
 if (dropped.length > 0)
   console.log(`  Dropped ${dropped.length} files of older seasons or versions`);
 
-const races = kept.filter(race => asked.length === 0 || asked.includes(race.sessionKey));
+const isAsked = ({ sessionKey }: Race) => asked.length === 0 || asked.includes(sessionKey);
+const races = kept.filter(isAsked);
 let written = 0;
 
 fs.mkdirSync(STANDINGS_DIR, { recursive: true });
@@ -147,8 +154,35 @@ for (const year of finishedSeasons()) {
   written++;
 }
 
+const labelOf = ({ year, name, sessionKey }: Race) => `${year} ${name} (${sessionKey})`;
+
+const writeReplay = async (race: Race) => {
+  const { sessionKey } = race;
+  const label = labelOf(race);
+  const replayFile = path.join(OUT_DIR, replayName(sessionKey));
+  if (fs.existsSync(replayFile)) return;
+  const replay = await part(`${label} replay`, async () => {
+    const result = await getReplayTimeline(sessionKey);
+    if (!result.ok && result.reason === 'failed') throw new Error('see above');
+    return result;
+  });
+  if (replay?.ok) {
+    const json = Buffer.from(JSON.stringify(replay.timeline));
+    const params = {
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+      [constants.BROTLI_PARAM_LGWIN]: 22,
+      [constants.BROTLI_PARAM_SIZE_HINT]: json.length
+    };
+    const packed = brotliCompressSync(json, { params });
+    fs.writeFileSync(replayFile, packed);
+    written++;
+    const kb = (bytes: number) => Math.round(bytes / 1024);
+    console.log(`  ${label}: replay ${kb(json.length)} KB, ${kb(packed.length)} KB brotli`);
+  }
+};
+
 for (const race of races) {
-  const { sessionKey, year, name } = race;
+  const { sessionKey, year } = race;
   const replayFile = path.join(OUT_DIR, replayName(sessionKey));
   const resultsFile = path.join(OUT_DIR, resultsName(sessionKey));
   const weekendFile = path.join(OUT_DIR, weekendName(sessionKey));
@@ -156,29 +190,10 @@ for (const race of races) {
   if (asked.length > 0) {
     [replayFile, resultsFile, weekendFile].forEach(file => fs.rmSync(file, { force: true }));
   }
-  const label = `${year} ${name} (${sessionKey})`;
+  const label = labelOf(race);
   seen.clear();
 
-  if (!fs.existsSync(replayFile)) {
-    const replay = await part(`${label} replay`, async () => {
-      const result = await getReplayTimeline(sessionKey);
-      if (!result.ok && result.reason === 'failed') throw new Error('see above');
-      return result;
-    });
-    if (replay?.ok) {
-      const json = Buffer.from(JSON.stringify(replay.timeline));
-      const params = {
-        [constants.BROTLI_PARAM_QUALITY]: 11,
-        [constants.BROTLI_PARAM_LGWIN]: 22,
-        [constants.BROTLI_PARAM_SIZE_HINT]: json.length
-      };
-      const packed = brotliCompressSync(json, { params });
-      fs.writeFileSync(replayFile, packed);
-      written++;
-      const kb = (bytes: number) => Math.round(bytes / 1024);
-      console.log(`  ${label}: replay ${kb(json.length)} KB, ${kb(packed.length)} KB brotli`);
-    }
-  }
+  await writeReplay(race);
   if (!fs.existsSync(resultsFile)) {
     const options = resultOptions(race);
     const classification = await part(`${label} classification`, () => getRaceResult(options));
@@ -210,9 +225,18 @@ for (const race of races) {
   }
 }
 
+const askedQualifyings = qualifyings.filter(isAsked);
+for (const race of askedQualifyings) {
+  if (asked.length > 0) {
+    fs.rmSync(path.join(OUT_DIR, replayName(race.sessionKey)), { force: true });
+  }
+  seen.clear();
+  await writeReplay(race);
+}
+
 const minutes = ((performance.now() - started) / 60_000).toFixed(1);
 console.log(
-  `${races.length} races of ${raceDataSeasons().join(', ')}: ${written} files written in ${minutes} min`
+  `${races.length} races and ${askedQualifyings.length} qualifying sessions of ${raceDataSeasons().join(', ')}: ${written} files written in ${minutes} min`
 );
 if (failures.length > 0) {
   console.error(`Failed (run it again): ${failures.join('; ')}`);

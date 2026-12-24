@@ -6,7 +6,8 @@ import { TyreCompound } from './types';
 /* A time gap, or how many laps down */
 export type Gap = { seconds: number } | { laps: number } | null;
 
-export type CarStatus = 'running' | 'pit' | 'out' | 'dsq';
+/* `garage`: parked in it (qualifying only), so not on the map */
+export type CarStatus = 'running' | 'pit' | 'garage' | 'out' | 'dsq';
 
 export interface TowerRow {
   driver: number;
@@ -18,6 +19,10 @@ export interface TowerRow {
   interval: Gap;
   compound: TyreCompound;
   status: CarStatus;
+  /* Qualifying: the best time (ms) in the part, or the last one the driver ran */
+  best?: number | null;
+  /* Qualifying: knocked out */
+  eliminated?: boolean;
 }
 
 /* What the tower, lap counter, status chip and race clock show at a moment of the replay */
@@ -31,7 +36,25 @@ export interface TowerView {
   sectorsShown: number;
   /* Index of the latest weather reading at or before the moment; -1 for none */
   weather: number;
+  /* Qualifying: the part under way (0 to 2) and the whole seconds left on its clock */
+  part?: number;
+  left?: number;
 }
+
+/* What a kind of session shows; the rest of the view is the same for all of them */
+type SessionView = Omit<TowerView, 'lap' | 'clock' | 'sectorsShown' | 'weather'>;
+
+/* The parts of the view that don't depend on the kind of session, with those that do */
+export const withSharedView = (
+  own: SessionView,
+  { timeline, time }: { timeline: DecodedTimeline; time: number }
+): TowerView => ({
+  ...own,
+  lap: lapAt(timeline, time),
+  clock: Math.floor(time - timeline.lightsOut),
+  sectorsShown: lastTimedAtOrBefore(timeline.sectorEvents, time) + 1,
+  weather: lastTimedAtOrBefore(timeline.weather, time)
+});
 
 interface Car {
   driver: number;
@@ -63,7 +86,7 @@ const positionOf = (
 };
 
 /* The tyre for the car's current lap: the stint covering it, else the latest stint begun */
-const compoundOf = (stints: StintSpan[], lap: number): TyreCompound => {
+export const compoundOf = (stints: StintSpan[], lap: number): TyreCompound => {
   const covering = stints.find(stint => stint.firstLap <= lap && lap <= stint.lastLap);
   const begun = stints.findLast(stint => stint.firstLap <= lap);
   return (covering ?? begun ?? stints[0])?.compound ?? 'unknown';
@@ -165,12 +188,5 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
       status: car.status
     };
   });
-  return {
-    rows,
-    lap: lapAt(timeline, time),
-    trackStatus: trackStatusAt(timeline, time),
-    clock: Math.floor(time - timeline.lightsOut),
-    sectorsShown: lastTimedAtOrBefore(timeline.sectorEvents, time) + 1,
-    weather: lastTimedAtOrBefore(timeline.weather, time)
-  };
+  return withSharedView({ rows, trackStatus: trackStatusAt(timeline, time) }, { timeline, time });
 };

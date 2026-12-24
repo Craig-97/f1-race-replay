@@ -4,6 +4,7 @@ export * from './driverName';
 export * from './lapChart';
 export * from './latest';
 export * from './localDate';
+export * from './replaySessions';
 export * from './resultTime';
 export * from './round';
 export * from './seasonInUrl';
