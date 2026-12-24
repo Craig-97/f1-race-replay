@@ -13,6 +13,43 @@
    "countryCode": "BRN",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 7765,
+     "startsAt": "2023-03-03T11:30:00.000Z",
+     "endsAt": "2023-03-03T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 7766,
+     "startsAt": "2023-03-03T15:00:00.000Z",
+     "endsAt": "2023-03-03T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 7767,
+     "startsAt": "2023-03-04T11:30:00.000Z",
+     "endsAt": "2023-03-04T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 7768,
+     "startsAt": "2023-03-04T15:00:00.000Z",
+     "endsAt": "2023-03-04T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 7953,
+     "startsAt": "2023-03-05T15:00:00.000Z",
+     "endsAt": "2023-03-05T17:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 7953,
    "startsAt": "2023-03-05T15:00:00.000Z",
    "endsAt": "2023-03-05T17:00:00.000Z",
@@ -37,6 +74,43 @@
    "countryCode": "KSA",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 7772,
+     "startsAt": "2023-03-17T13:30:00.000Z",
+     "endsAt": "2023-03-17T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 7773,
+     "startsAt": "2023-03-17T17:00:00.000Z",
+     "endsAt": "2023-03-17T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 7774,
+     "startsAt": "2023-03-18T13:30:00.000Z",
+     "endsAt": "2023-03-18T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 7775,
+     "startsAt": "2023-03-18T17:00:00.000Z",
+     "endsAt": "2023-03-18T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 7779,
+     "startsAt": "2023-03-19T17:00:00.000Z",
+     "endsAt": "2023-03-19T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 7779,
    "startsAt": "2023-03-19T17:00:00.000Z",
    "endsAt": "2023-03-19T19:00:00.000Z",
@@ -61,6 +135,43 @@
    "countryCode": "AUS",
    "gmtOffset": "10:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 7780,
+     "startsAt": "2023-03-31T02:30:00.000Z",
+     "endsAt": "2023-03-31T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 7781,
+     "startsAt": "2023-03-31T06:00:00.000Z",
+     "endsAt": "2023-03-31T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 7782,
+     "startsAt": "2023-04-01T02:30:00.000Z",
+     "endsAt": "2023-04-01T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 7783,
+     "startsAt": "2023-04-01T06:00:00.000Z",
+     "endsAt": "2023-04-01T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 7787,
+     "startsAt": "2023-04-02T05:00:00.000Z",
+     "endsAt": "2023-04-02T07:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 7787,
    "startsAt": "2023-04-02T05:00:00.000Z",
    "endsAt": "2023-04-02T07:00:00.000Z",
@@ -97,6 +208,43 @@
     },
     "qualifyingKey": 9278
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9063,
+     "startsAt": "2023-04-28T09:30:00.000Z",
+     "endsAt": "2023-04-28T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9064,
+     "startsAt": "2023-04-28T13:00:00.000Z",
+     "endsAt": "2023-04-28T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9278,
+     "startsAt": "2023-04-29T08:30:00.000Z",
+     "endsAt": "2023-04-29T09:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9069,
+     "startsAt": "2023-04-29T13:30:00.000Z",
+     "endsAt": "2023-04-29T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9070,
+     "startsAt": "2023-04-30T11:00:00.000Z",
+     "endsAt": "2023-04-30T13:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9070,
    "startsAt": "2023-04-30T11:00:00.000Z",
    "endsAt": "2023-04-30T13:00:00.000Z",
@@ -121,6 +269,43 @@
    "countryCode": "USA",
    "gmtOffset": "-04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9071,
+     "startsAt": "2023-05-05T18:00:00.000Z",
+     "endsAt": "2023-05-05T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9072,
+     "startsAt": "2023-05-05T21:30:00.000Z",
+     "endsAt": "2023-05-05T22:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9073,
+     "startsAt": "2023-05-06T16:30:00.000Z",
+     "endsAt": "2023-05-06T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9074,
+     "startsAt": "2023-05-06T20:00:00.000Z",
+     "endsAt": "2023-05-06T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9078,
+     "startsAt": "2023-05-07T19:30:00.000Z",
+     "endsAt": "2023-05-07T21:30:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9078,
    "startsAt": "2023-05-07T19:30:00.000Z",
    "endsAt": "2023-05-07T21:30:00.000Z",
@@ -145,6 +330,7 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [],
    "sessionKey": 9086,
    "startsAt": "2023-05-21T13:00:00.000Z",
    "endsAt": "2023-05-21T15:00:00.000Z",
@@ -164,6 +350,43 @@
    "countryCode": "MON",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9087,
+     "startsAt": "2023-05-26T11:30:00.000Z",
+     "endsAt": "2023-05-26T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9088,
+     "startsAt": "2023-05-26T15:00:00.000Z",
+     "endsAt": "2023-05-26T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9089,
+     "startsAt": "2023-05-27T10:30:00.000Z",
+     "endsAt": "2023-05-27T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9090,
+     "startsAt": "2023-05-27T14:00:00.000Z",
+     "endsAt": "2023-05-27T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9094,
+     "startsAt": "2023-05-28T13:00:00.000Z",
+     "endsAt": "2023-05-28T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9094,
    "startsAt": "2023-05-28T13:00:00.000Z",
    "endsAt": "2023-05-28T15:00:00.000Z",
@@ -188,6 +411,43 @@
    "countryCode": "ESP",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9095,
+     "startsAt": "2023-06-02T11:30:00.000Z",
+     "endsAt": "2023-06-02T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9096,
+     "startsAt": "2023-06-02T15:00:00.000Z",
+     "endsAt": "2023-06-02T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9097,
+     "startsAt": "2023-06-03T10:30:00.000Z",
+     "endsAt": "2023-06-03T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9098,
+     "startsAt": "2023-06-03T14:00:00.000Z",
+     "endsAt": "2023-06-03T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9102,
+     "startsAt": "2023-06-04T13:00:00.000Z",
+     "endsAt": "2023-06-04T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9102,
    "startsAt": "2023-06-04T13:00:00.000Z",
    "endsAt": "2023-06-04T15:00:00.000Z",
@@ -212,6 +472,43 @@
    "countryCode": "CAN",
    "gmtOffset": "-04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9103,
+     "startsAt": "2023-06-16T17:30:00.000Z",
+     "endsAt": "2023-06-16T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9104,
+     "startsAt": "2023-06-16T20:30:00.000Z",
+     "endsAt": "2023-06-16T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9105,
+     "startsAt": "2023-06-17T16:30:00.000Z",
+     "endsAt": "2023-06-17T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9106,
+     "startsAt": "2023-06-17T20:00:00.000Z",
+     "endsAt": "2023-06-17T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9110,
+     "startsAt": "2023-06-18T18:00:00.000Z",
+     "endsAt": "2023-06-18T20:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9110,
    "startsAt": "2023-06-18T18:00:00.000Z",
    "endsAt": "2023-06-18T20:00:00.000Z",
@@ -248,6 +545,43 @@
     },
     "qualifyingKey": 9282
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9111,
+     "startsAt": "2023-06-30T11:30:00.000Z",
+     "endsAt": "2023-06-30T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9112,
+     "startsAt": "2023-06-30T15:00:00.000Z",
+     "endsAt": "2023-06-30T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9282,
+     "startsAt": "2023-07-01T10:00:00.000Z",
+     "endsAt": "2023-07-01T10:44:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9117,
+     "startsAt": "2023-07-01T14:30:00.000Z",
+     "endsAt": "2023-07-01T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9118,
+     "startsAt": "2023-07-02T13:00:00.000Z",
+     "endsAt": "2023-07-02T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9118,
    "startsAt": "2023-07-02T13:00:00.000Z",
    "endsAt": "2023-07-02T15:00:00.000Z",
@@ -272,6 +606,43 @@
    "countryCode": "GBR",
    "gmtOffset": "01:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9119,
+     "startsAt": "2023-07-07T11:30:00.000Z",
+     "endsAt": "2023-07-07T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9120,
+     "startsAt": "2023-07-07T15:00:00.000Z",
+     "endsAt": "2023-07-07T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9121,
+     "startsAt": "2023-07-08T10:30:00.000Z",
+     "endsAt": "2023-07-08T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9122,
+     "startsAt": "2023-07-08T14:00:00.000Z",
+     "endsAt": "2023-07-08T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9126,
+     "startsAt": "2023-07-09T14:00:00.000Z",
+     "endsAt": "2023-07-09T16:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9126,
    "startsAt": "2023-07-09T14:00:00.000Z",
    "endsAt": "2023-07-09T16:00:00.000Z",
@@ -296,6 +667,43 @@
    "countryCode": "HUN",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9223,
+     "startsAt": "2023-07-21T11:30:00.000Z",
+     "endsAt": "2023-07-21T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9127,
+     "startsAt": "2023-07-21T15:00:00.000Z",
+     "endsAt": "2023-07-21T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9128,
+     "startsAt": "2023-07-22T10:30:00.000Z",
+     "endsAt": "2023-07-22T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9129,
+     "startsAt": "2023-07-22T14:00:00.000Z",
+     "endsAt": "2023-07-22T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9133,
+     "startsAt": "2023-07-23T13:00:00.000Z",
+     "endsAt": "2023-07-23T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9133,
    "startsAt": "2023-07-23T13:00:00.000Z",
    "endsAt": "2023-07-23T15:00:00.000Z",
@@ -332,6 +740,43 @@
     },
     "qualifyingKey": 9286
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9134,
+     "startsAt": "2023-07-28T11:30:00.000Z",
+     "endsAt": "2023-07-28T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9135,
+     "startsAt": "2023-07-28T15:00:00.000Z",
+     "endsAt": "2023-07-28T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9286,
+     "startsAt": "2023-07-29T10:00:00.000Z",
+     "endsAt": "2023-07-29T10:44:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9140,
+     "startsAt": "2023-07-29T15:05:00.000Z",
+     "endsAt": "2023-07-29T15:35:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9141,
+     "startsAt": "2023-07-30T13:00:00.000Z",
+     "endsAt": "2023-07-30T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9141,
    "startsAt": "2023-07-30T13:00:00.000Z",
    "endsAt": "2023-07-30T15:00:00.000Z",
@@ -356,6 +801,43 @@
    "countryCode": "NED",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9142,
+     "startsAt": "2023-08-25T10:30:00.000Z",
+     "endsAt": "2023-08-25T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9143,
+     "startsAt": "2023-08-25T14:00:00.000Z",
+     "endsAt": "2023-08-25T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9144,
+     "startsAt": "2023-08-26T09:30:00.000Z",
+     "endsAt": "2023-08-26T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9145,
+     "startsAt": "2023-08-26T13:00:00.000Z",
+     "endsAt": "2023-08-26T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9149,
+     "startsAt": "2023-08-27T13:00:00.000Z",
+     "endsAt": "2023-08-27T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9149,
    "startsAt": "2023-08-27T13:00:00.000Z",
    "endsAt": "2023-08-27T15:00:00.000Z",
@@ -380,6 +862,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9150,
+     "startsAt": "2023-09-01T11:30:00.000Z",
+     "endsAt": "2023-09-01T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9151,
+     "startsAt": "2023-09-01T15:00:00.000Z",
+     "endsAt": "2023-09-01T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9152,
+     "startsAt": "2023-09-02T10:30:00.000Z",
+     "endsAt": "2023-09-02T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9153,
+     "startsAt": "2023-09-02T14:00:00.000Z",
+     "endsAt": "2023-09-02T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9157,
+     "startsAt": "2023-09-03T13:00:00.000Z",
+     "endsAt": "2023-09-03T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9157,
    "startsAt": "2023-09-03T13:00:00.000Z",
    "endsAt": "2023-09-03T15:00:00.000Z",
@@ -404,6 +923,43 @@
    "countryCode": "SGP",
    "gmtOffset": "08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9158,
+     "startsAt": "2023-09-15T09:30:00.000Z",
+     "endsAt": "2023-09-15T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9159,
+     "startsAt": "2023-09-15T13:00:00.000Z",
+     "endsAt": "2023-09-15T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9160,
+     "startsAt": "2023-09-16T09:30:00.000Z",
+     "endsAt": "2023-09-16T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9161,
+     "startsAt": "2023-09-16T13:00:00.000Z",
+     "endsAt": "2023-09-16T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9165,
+     "startsAt": "2023-09-17T12:00:00.000Z",
+     "endsAt": "2023-09-17T14:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9165,
    "startsAt": "2023-09-17T12:00:00.000Z",
    "endsAt": "2023-09-17T14:00:00.000Z",
@@ -428,6 +984,43 @@
    "countryCode": "JPN",
    "gmtOffset": "09:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9166,
+     "startsAt": "2023-09-22T02:30:00.000Z",
+     "endsAt": "2023-09-22T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9167,
+     "startsAt": "2023-09-22T06:00:00.000Z",
+     "endsAt": "2023-09-22T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9168,
+     "startsAt": "2023-09-23T02:30:00.000Z",
+     "endsAt": "2023-09-23T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9169,
+     "startsAt": "2023-09-23T06:00:00.000Z",
+     "endsAt": "2023-09-23T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9173,
+     "startsAt": "2023-09-24T05:00:00.000Z",
+     "endsAt": "2023-09-24T07:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9173,
    "startsAt": "2023-09-24T05:00:00.000Z",
    "endsAt": "2023-09-24T07:00:00.000Z",
@@ -464,6 +1057,43 @@
     },
     "qualifyingKey": 9298
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9214,
+     "startsAt": "2023-10-06T13:30:00.000Z",
+     "endsAt": "2023-10-06T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9215,
+     "startsAt": "2023-10-06T17:00:00.000Z",
+     "endsAt": "2023-10-06T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9298,
+     "startsAt": "2023-10-07T13:00:00.000Z",
+     "endsAt": "2023-10-07T13:44:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9220,
+     "startsAt": "2023-10-07T17:30:00.000Z",
+     "endsAt": "2023-10-07T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9221,
+     "startsAt": "2023-10-08T17:00:00.000Z",
+     "endsAt": "2023-10-08T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9221,
    "startsAt": "2023-10-08T17:00:00.000Z",
    "endsAt": "2023-10-08T19:00:00.000Z",
@@ -500,6 +1130,43 @@
     },
     "qualifyingKey": 9294
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9206,
+     "startsAt": "2023-10-20T17:30:00.000Z",
+     "endsAt": "2023-10-20T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9207,
+     "startsAt": "2023-10-20T21:00:00.000Z",
+     "endsAt": "2023-10-20T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9294,
+     "startsAt": "2023-10-21T17:30:00.000Z",
+     "endsAt": "2023-10-21T18:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9212,
+     "startsAt": "2023-10-21T22:00:00.000Z",
+     "endsAt": "2023-10-21T23:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9213,
+     "startsAt": "2023-10-22T19:00:00.000Z",
+     "endsAt": "2023-10-22T21:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9213,
    "startsAt": "2023-10-22T19:00:00.000Z",
    "endsAt": "2023-10-22T21:00:00.000Z",
@@ -524,6 +1191,43 @@
    "countryCode": "MEX",
    "gmtOffset": "-06:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9174,
+     "startsAt": "2023-10-27T18:30:00.000Z",
+     "endsAt": "2023-10-27T19:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9175,
+     "startsAt": "2023-10-27T22:00:00.000Z",
+     "endsAt": "2023-10-27T23:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9176,
+     "startsAt": "2023-10-28T17:30:00.000Z",
+     "endsAt": "2023-10-28T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9177,
+     "startsAt": "2023-10-28T21:00:00.000Z",
+     "endsAt": "2023-10-28T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9181,
+     "startsAt": "2023-10-29T20:00:00.000Z",
+     "endsAt": "2023-10-29T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9181,
    "startsAt": "2023-10-29T20:00:00.000Z",
    "endsAt": "2023-10-29T22:00:00.000Z",
@@ -560,6 +1264,43 @@
     },
     "qualifyingKey": 9308
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9198,
+     "startsAt": "2023-11-03T14:30:00.000Z",
+     "endsAt": "2023-11-03T15:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9304,
+     "startsAt": "2023-11-03T18:00:00.000Z",
+     "endsAt": "2023-11-03T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9308,
+     "startsAt": "2023-11-04T14:00:00.000Z",
+     "endsAt": "2023-11-04T14:44:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9204,
+     "startsAt": "2023-11-04T18:30:00.000Z",
+     "endsAt": "2023-11-04T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9205,
+     "startsAt": "2023-11-05T17:00:00.000Z",
+     "endsAt": "2023-11-05T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9205,
    "startsAt": "2023-11-05T17:00:00.000Z",
    "endsAt": "2023-11-05T19:00:00.000Z",
@@ -584,6 +1325,43 @@
    "countryCode": "USA",
    "gmtOffset": "-08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9182,
+     "startsAt": "2023-11-17T04:30:00.000Z",
+     "endsAt": "2023-11-17T05:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9183,
+     "startsAt": "2023-11-17T08:00:00.000Z",
+     "endsAt": "2023-11-17T09:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9184,
+     "startsAt": "2023-11-18T04:30:00.000Z",
+     "endsAt": "2023-11-18T05:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9314,
+     "startsAt": "2023-11-18T08:00:00.000Z",
+     "endsAt": "2023-11-18T09:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9189,
+     "startsAt": "2023-11-19T06:00:00.000Z",
+     "endsAt": "2023-11-19T07:59:59.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9189,
    "startsAt": "2023-11-19T06:00:00.000Z",
    "endsAt": "2023-11-19T07:59:59.000Z",
@@ -608,6 +1386,43 @@
    "countryCode": "UAE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9190,
+     "startsAt": "2023-11-24T09:30:00.000Z",
+     "endsAt": "2023-11-24T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9191,
+     "startsAt": "2023-11-24T13:00:00.000Z",
+     "endsAt": "2023-11-24T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9192,
+     "startsAt": "2023-11-25T10:30:00.000Z",
+     "endsAt": "2023-11-25T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9193,
+     "startsAt": "2023-11-25T14:00:00.000Z",
+     "endsAt": "2023-11-25T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9197,
+     "startsAt": "2023-11-26T13:00:00.000Z",
+     "endsAt": "2023-11-26T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9197,
    "startsAt": "2023-11-26T13:00:00.000Z",
    "endsAt": "2023-11-26T15:00:00.000Z",
@@ -634,6 +1449,43 @@
    "countryCode": "BRN",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9465,
+     "startsAt": "2024-02-29T11:30:00.000Z",
+     "endsAt": "2024-02-29T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9466,
+     "startsAt": "2024-02-29T15:00:00.000Z",
+     "endsAt": "2024-02-29T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9467,
+     "startsAt": "2024-03-01T12:30:00.000Z",
+     "endsAt": "2024-03-01T13:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9468,
+     "startsAt": "2024-03-01T16:00:00.000Z",
+     "endsAt": "2024-03-01T17:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9472,
+     "startsAt": "2024-03-02T15:00:00.000Z",
+     "endsAt": "2024-03-02T17:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9472,
    "startsAt": "2024-03-02T15:00:00.000Z",
    "endsAt": "2024-03-02T17:00:00.000Z",
@@ -658,6 +1510,43 @@
    "countryCode": "KSA",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9473,
+     "startsAt": "2024-03-07T13:30:00.000Z",
+     "endsAt": "2024-03-07T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9474,
+     "startsAt": "2024-03-07T17:10:00.000Z",
+     "endsAt": "2024-03-07T18:10:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9475,
+     "startsAt": "2024-03-08T13:30:00.000Z",
+     "endsAt": "2024-03-08T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9476,
+     "startsAt": "2024-03-08T17:00:00.000Z",
+     "endsAt": "2024-03-08T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9480,
+     "startsAt": "2024-03-09T17:00:00.000Z",
+     "endsAt": "2024-03-09T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9480,
    "startsAt": "2024-03-09T17:00:00.000Z",
    "endsAt": "2024-03-09T19:00:00.000Z",
@@ -682,6 +1571,43 @@
    "countryCode": "AUS",
    "gmtOffset": "11:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9481,
+     "startsAt": "2024-03-22T01:30:00.000Z",
+     "endsAt": "2024-03-22T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9482,
+     "startsAt": "2024-03-22T05:00:00.000Z",
+     "endsAt": "2024-03-22T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9483,
+     "startsAt": "2024-03-23T01:30:00.000Z",
+     "endsAt": "2024-03-23T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9484,
+     "startsAt": "2024-03-23T05:00:00.000Z",
+     "endsAt": "2024-03-23T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9488,
+     "startsAt": "2024-03-24T04:00:00.000Z",
+     "endsAt": "2024-03-24T06:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9488,
    "startsAt": "2024-03-24T04:00:00.000Z",
    "endsAt": "2024-03-24T06:00:00.000Z",
@@ -706,6 +1632,43 @@
    "countryCode": "JPN",
    "gmtOffset": "09:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9489,
+     "startsAt": "2024-04-05T02:30:00.000Z",
+     "endsAt": "2024-04-05T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9490,
+     "startsAt": "2024-04-05T06:00:00.000Z",
+     "endsAt": "2024-04-05T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9491,
+     "startsAt": "2024-04-06T02:30:00.000Z",
+     "endsAt": "2024-04-06T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9492,
+     "startsAt": "2024-04-06T06:00:00.000Z",
+     "endsAt": "2024-04-06T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9496,
+     "startsAt": "2024-04-07T05:00:00.000Z",
+     "endsAt": "2024-04-07T07:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9496,
    "startsAt": "2024-04-07T05:00:00.000Z",
    "endsAt": "2024-04-07T07:00:00.000Z",
@@ -742,6 +1705,43 @@
     },
     "qualifyingKey": 9668
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9663,
+     "startsAt": "2024-04-19T03:30:00.000Z",
+     "endsAt": "2024-04-19T04:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9668,
+     "startsAt": "2024-04-19T07:30:00.000Z",
+     "endsAt": "2024-04-19T08:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9672,
+     "startsAt": "2024-04-20T03:00:00.000Z",
+     "endsAt": "2024-04-20T04:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9664,
+     "startsAt": "2024-04-20T07:00:00.000Z",
+     "endsAt": "2024-04-20T08:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9673,
+     "startsAt": "2024-04-21T07:00:00.000Z",
+     "endsAt": "2024-04-21T09:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9673,
    "startsAt": "2024-04-21T07:00:00.000Z",
    "endsAt": "2024-04-21T09:00:00.000Z",
@@ -778,6 +1778,43 @@
     },
     "qualifyingKey": 9502
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9497,
+     "startsAt": "2024-05-03T16:30:00.000Z",
+     "endsAt": "2024-05-03T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9502,
+     "startsAt": "2024-05-03T20:30:00.000Z",
+     "endsAt": "2024-05-03T21:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9506,
+     "startsAt": "2024-05-04T16:00:00.000Z",
+     "endsAt": "2024-05-04T17:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9498,
+     "startsAt": "2024-05-04T20:00:00.000Z",
+     "endsAt": "2024-05-04T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9507,
+     "startsAt": "2024-05-05T20:00:00.000Z",
+     "endsAt": "2024-05-05T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9507,
    "startsAt": "2024-05-05T20:00:00.000Z",
    "endsAt": "2024-05-05T22:00:00.000Z",
@@ -802,6 +1839,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9508,
+     "startsAt": "2024-05-17T11:30:00.000Z",
+     "endsAt": "2024-05-17T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9509,
+     "startsAt": "2024-05-17T15:00:00.000Z",
+     "endsAt": "2024-05-17T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9510,
+     "startsAt": "2024-05-18T10:30:00.000Z",
+     "endsAt": "2024-05-18T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9511,
+     "startsAt": "2024-05-18T14:00:00.000Z",
+     "endsAt": "2024-05-18T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9515,
+     "startsAt": "2024-05-19T13:00:00.000Z",
+     "endsAt": "2024-05-19T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9515,
    "startsAt": "2024-05-19T13:00:00.000Z",
    "endsAt": "2024-05-19T15:00:00.000Z",
@@ -826,6 +1900,43 @@
    "countryCode": "MON",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9516,
+     "startsAt": "2024-05-24T11:30:00.000Z",
+     "endsAt": "2024-05-24T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9517,
+     "startsAt": "2024-05-24T15:00:00.000Z",
+     "endsAt": "2024-05-24T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9518,
+     "startsAt": "2024-05-25T10:30:00.000Z",
+     "endsAt": "2024-05-25T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9519,
+     "startsAt": "2024-05-25T14:00:00.000Z",
+     "endsAt": "2024-05-25T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9523,
+     "startsAt": "2024-05-26T13:00:00.000Z",
+     "endsAt": "2024-05-26T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9523,
    "startsAt": "2024-05-26T13:00:00.000Z",
    "endsAt": "2024-05-26T15:00:00.000Z",
@@ -850,6 +1961,43 @@
    "countryCode": "CAN",
    "gmtOffset": "-04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9524,
+     "startsAt": "2024-06-07T17:30:00.000Z",
+     "endsAt": "2024-06-07T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9525,
+     "startsAt": "2024-06-07T21:00:00.000Z",
+     "endsAt": "2024-06-07T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9526,
+     "startsAt": "2024-06-08T16:30:00.000Z",
+     "endsAt": "2024-06-08T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9527,
+     "startsAt": "2024-06-08T20:00:00.000Z",
+     "endsAt": "2024-06-08T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9531,
+     "startsAt": "2024-06-09T18:00:00.000Z",
+     "endsAt": "2024-06-09T20:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9531,
    "startsAt": "2024-06-09T18:00:00.000Z",
    "endsAt": "2024-06-09T20:00:00.000Z",
@@ -874,6 +2022,43 @@
    "countryCode": "ESP",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9532,
+     "startsAt": "2024-06-21T11:30:00.000Z",
+     "endsAt": "2024-06-21T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9533,
+     "startsAt": "2024-06-21T15:00:00.000Z",
+     "endsAt": "2024-06-21T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9534,
+     "startsAt": "2024-06-22T10:30:00.000Z",
+     "endsAt": "2024-06-22T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9535,
+     "startsAt": "2024-06-22T14:00:00.000Z",
+     "endsAt": "2024-06-22T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9539,
+     "startsAt": "2024-06-23T13:00:00.000Z",
+     "endsAt": "2024-06-23T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9539,
    "startsAt": "2024-06-23T13:00:00.000Z",
    "endsAt": "2024-06-23T15:00:00.000Z",
@@ -910,6 +2095,43 @@
     },
     "qualifyingKey": 9545
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9540,
+     "startsAt": "2024-06-28T10:30:00.000Z",
+     "endsAt": "2024-06-28T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9545,
+     "startsAt": "2024-06-28T14:30:00.000Z",
+     "endsAt": "2024-06-28T15:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9549,
+     "startsAt": "2024-06-29T10:00:00.000Z",
+     "endsAt": "2024-06-29T11:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9541,
+     "startsAt": "2024-06-29T14:00:00.000Z",
+     "endsAt": "2024-06-29T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9550,
+     "startsAt": "2024-06-30T13:00:00.000Z",
+     "endsAt": "2024-06-30T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9550,
    "startsAt": "2024-06-30T13:00:00.000Z",
    "endsAt": "2024-06-30T15:00:00.000Z",
@@ -934,6 +2156,43 @@
    "countryCode": "GBR",
    "gmtOffset": "01:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9551,
+     "startsAt": "2024-07-05T11:30:00.000Z",
+     "endsAt": "2024-07-05T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9552,
+     "startsAt": "2024-07-05T15:00:00.000Z",
+     "endsAt": "2024-07-05T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9553,
+     "startsAt": "2024-07-06T10:30:00.000Z",
+     "endsAt": "2024-07-06T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9554,
+     "startsAt": "2024-07-06T14:00:00.000Z",
+     "endsAt": "2024-07-06T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9558,
+     "startsAt": "2024-07-07T14:00:00.000Z",
+     "endsAt": "2024-07-07T16:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9558,
    "startsAt": "2024-07-07T14:00:00.000Z",
    "endsAt": "2024-07-07T16:00:00.000Z",
@@ -958,6 +2217,43 @@
    "countryCode": "HUN",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9559,
+     "startsAt": "2024-07-19T11:30:00.000Z",
+     "endsAt": "2024-07-19T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9560,
+     "startsAt": "2024-07-19T15:00:00.000Z",
+     "endsAt": "2024-07-19T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9561,
+     "startsAt": "2024-07-20T10:30:00.000Z",
+     "endsAt": "2024-07-20T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9562,
+     "startsAt": "2024-07-20T14:00:00.000Z",
+     "endsAt": "2024-07-20T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9566,
+     "startsAt": "2024-07-21T13:00:00.000Z",
+     "endsAt": "2024-07-21T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9566,
    "startsAt": "2024-07-21T13:00:00.000Z",
    "endsAt": "2024-07-21T15:00:00.000Z",
@@ -982,6 +2278,43 @@
    "countryCode": "BEL",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9567,
+     "startsAt": "2024-07-26T11:30:00.000Z",
+     "endsAt": "2024-07-26T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9568,
+     "startsAt": "2024-07-26T15:00:00.000Z",
+     "endsAt": "2024-07-26T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9569,
+     "startsAt": "2024-07-27T10:30:00.000Z",
+     "endsAt": "2024-07-27T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9570,
+     "startsAt": "2024-07-27T14:00:00.000Z",
+     "endsAt": "2024-07-27T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9574,
+     "startsAt": "2024-07-28T13:00:00.000Z",
+     "endsAt": "2024-07-28T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9574,
    "startsAt": "2024-07-28T13:00:00.000Z",
    "endsAt": "2024-07-28T15:00:00.000Z",
@@ -1006,6 +2339,43 @@
    "countryCode": "NED",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9575,
+     "startsAt": "2024-08-23T10:30:00.000Z",
+     "endsAt": "2024-08-23T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9576,
+     "startsAt": "2024-08-23T14:00:00.000Z",
+     "endsAt": "2024-08-23T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9577,
+     "startsAt": "2024-08-24T09:30:00.000Z",
+     "endsAt": "2024-08-24T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9578,
+     "startsAt": "2024-08-24T13:00:00.000Z",
+     "endsAt": "2024-08-24T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9582,
+     "startsAt": "2024-08-25T13:00:00.000Z",
+     "endsAt": "2024-08-25T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9582,
    "startsAt": "2024-08-25T13:00:00.000Z",
    "endsAt": "2024-08-25T15:00:00.000Z",
@@ -1030,6 +2400,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9583,
+     "startsAt": "2024-08-30T11:30:00.000Z",
+     "endsAt": "2024-08-30T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9584,
+     "startsAt": "2024-08-30T15:00:00.000Z",
+     "endsAt": "2024-08-30T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9585,
+     "startsAt": "2024-08-31T10:30:00.000Z",
+     "endsAt": "2024-08-31T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9586,
+     "startsAt": "2024-08-31T14:00:00.000Z",
+     "endsAt": "2024-08-31T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9590,
+     "startsAt": "2024-09-01T13:00:00.000Z",
+     "endsAt": "2024-09-01T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9590,
    "startsAt": "2024-09-01T13:00:00.000Z",
    "endsAt": "2024-09-01T15:00:00.000Z",
@@ -1054,6 +2461,43 @@
    "countryCode": "AZE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9591,
+     "startsAt": "2024-09-13T09:30:00.000Z",
+     "endsAt": "2024-09-13T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9592,
+     "startsAt": "2024-09-13T13:00:00.000Z",
+     "endsAt": "2024-09-13T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9593,
+     "startsAt": "2024-09-14T08:30:00.000Z",
+     "endsAt": "2024-09-14T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9594,
+     "startsAt": "2024-09-14T12:00:00.000Z",
+     "endsAt": "2024-09-14T13:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9598,
+     "startsAt": "2024-09-15T11:00:00.000Z",
+     "endsAt": "2024-09-15T13:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9598,
    "startsAt": "2024-09-15T11:00:00.000Z",
    "endsAt": "2024-09-15T13:00:00.000Z",
@@ -1078,6 +2522,43 @@
    "countryCode": "SGP",
    "gmtOffset": "08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9599,
+     "startsAt": "2024-09-20T09:30:00.000Z",
+     "endsAt": "2024-09-20T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9600,
+     "startsAt": "2024-09-20T13:00:00.000Z",
+     "endsAt": "2024-09-20T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9601,
+     "startsAt": "2024-09-21T09:30:00.000Z",
+     "endsAt": "2024-09-21T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9602,
+     "startsAt": "2024-09-21T13:00:00.000Z",
+     "endsAt": "2024-09-21T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9606,
+     "startsAt": "2024-09-22T12:00:00.000Z",
+     "endsAt": "2024-09-22T14:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9606,
    "startsAt": "2024-09-22T12:00:00.000Z",
    "endsAt": "2024-09-22T14:00:00.000Z",
@@ -1114,6 +2595,43 @@
     },
     "qualifyingKey": 9612
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9607,
+     "startsAt": "2024-10-18T17:30:00.000Z",
+     "endsAt": "2024-10-18T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9612,
+     "startsAt": "2024-10-18T21:30:00.000Z",
+     "endsAt": "2024-10-18T22:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9616,
+     "startsAt": "2024-10-19T18:00:00.000Z",
+     "endsAt": "2024-10-19T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9608,
+     "startsAt": "2024-10-19T22:00:00.000Z",
+     "endsAt": "2024-10-19T23:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9617,
+     "startsAt": "2024-10-20T19:00:00.000Z",
+     "endsAt": "2024-10-20T21:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9617,
    "startsAt": "2024-10-20T19:00:00.000Z",
    "endsAt": "2024-10-20T21:00:00.000Z",
@@ -1138,6 +2656,43 @@
    "countryCode": "MEX",
    "gmtOffset": "-06:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9618,
+     "startsAt": "2024-10-25T18:30:00.000Z",
+     "endsAt": "2024-10-25T19:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9619,
+     "startsAt": "2024-10-25T22:00:00.000Z",
+     "endsAt": "2024-10-25T23:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9620,
+     "startsAt": "2024-10-26T17:30:00.000Z",
+     "endsAt": "2024-10-26T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9621,
+     "startsAt": "2024-10-26T21:00:00.000Z",
+     "endsAt": "2024-10-26T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9625,
+     "startsAt": "2024-10-27T20:00:00.000Z",
+     "endsAt": "2024-10-27T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9625,
    "startsAt": "2024-10-27T20:00:00.000Z",
    "endsAt": "2024-10-27T22:00:00.000Z",
@@ -1174,6 +2729,43 @@
     },
     "qualifyingKey": 9631
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9626,
+     "startsAt": "2024-11-01T14:30:00.000Z",
+     "endsAt": "2024-11-01T15:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9631,
+     "startsAt": "2024-11-01T18:30:00.000Z",
+     "endsAt": "2024-11-01T19:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9635,
+     "startsAt": "2024-11-02T14:00:00.000Z",
+     "endsAt": "2024-11-02T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9627,
+     "startsAt": "2024-11-03T10:30:00.000Z",
+     "endsAt": "2024-11-03T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9636,
+     "startsAt": "2024-11-03T15:30:00.000Z",
+     "endsAt": "2024-11-03T17:30:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9636,
    "startsAt": "2024-11-03T15:30:00.000Z",
    "endsAt": "2024-11-03T17:30:00.000Z",
@@ -1198,6 +2790,43 @@
    "countryCode": "USA",
    "gmtOffset": "-08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9637,
+     "startsAt": "2024-11-22T02:30:00.000Z",
+     "endsAt": "2024-11-22T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9638,
+     "startsAt": "2024-11-22T06:00:00.000Z",
+     "endsAt": "2024-11-22T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9639,
+     "startsAt": "2024-11-23T02:30:00.000Z",
+     "endsAt": "2024-11-23T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9640,
+     "startsAt": "2024-11-23T06:00:00.000Z",
+     "endsAt": "2024-11-23T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9644,
+     "startsAt": "2024-11-24T06:00:00.000Z",
+     "endsAt": "2024-11-24T07:59:59.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9644,
    "startsAt": "2024-11-24T06:00:00.000Z",
    "endsAt": "2024-11-24T07:59:59.000Z",
@@ -1234,6 +2863,43 @@
     },
     "qualifyingKey": 9650
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9645,
+     "startsAt": "2024-11-29T13:30:00.000Z",
+     "endsAt": "2024-11-29T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9650,
+     "startsAt": "2024-11-29T17:30:00.000Z",
+     "endsAt": "2024-11-29T18:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9654,
+     "startsAt": "2024-11-30T14:00:00.000Z",
+     "endsAt": "2024-11-30T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9646,
+     "startsAt": "2024-11-30T18:00:00.000Z",
+     "endsAt": "2024-11-30T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9655,
+     "startsAt": "2024-12-01T16:00:00.000Z",
+     "endsAt": "2024-12-01T18:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9655,
    "startsAt": "2024-12-01T16:00:00.000Z",
    "endsAt": "2024-12-01T18:00:00.000Z",
@@ -1258,6 +2924,43 @@
    "countryCode": "UAE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9461,
+     "startsAt": "2024-12-06T09:30:00.000Z",
+     "endsAt": "2024-12-06T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9656,
+     "startsAt": "2024-12-06T13:00:00.000Z",
+     "endsAt": "2024-12-06T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9657,
+     "startsAt": "2024-12-07T10:30:00.000Z",
+     "endsAt": "2024-12-07T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9658,
+     "startsAt": "2024-12-07T14:00:00.000Z",
+     "endsAt": "2024-12-07T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9662,
+     "startsAt": "2024-12-08T13:00:00.000Z",
+     "endsAt": "2024-12-08T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9662,
    "startsAt": "2024-12-08T13:00:00.000Z",
    "endsAt": "2024-12-08T15:00:00.000Z",
@@ -1284,6 +2987,43 @@
    "countryCode": "AUS",
    "gmtOffset": "11:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9686,
+     "startsAt": "2025-03-14T01:30:00.000Z",
+     "endsAt": "2025-03-14T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9687,
+     "startsAt": "2025-03-14T05:00:00.000Z",
+     "endsAt": "2025-03-14T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9688,
+     "startsAt": "2025-03-15T01:30:00.000Z",
+     "endsAt": "2025-03-15T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9689,
+     "startsAt": "2025-03-15T05:00:00.000Z",
+     "endsAt": "2025-03-15T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9693,
+     "startsAt": "2025-03-16T04:00:00.000Z",
+     "endsAt": "2025-03-16T06:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9693,
    "startsAt": "2025-03-16T04:00:00.000Z",
    "endsAt": "2025-03-16T06:00:00.000Z",
@@ -1320,6 +3060,43 @@
     },
     "qualifyingKey": 9989
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9988,
+     "startsAt": "2025-03-21T03:30:00.000Z",
+     "endsAt": "2025-03-21T04:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9989,
+     "startsAt": "2025-03-21T07:30:00.000Z",
+     "endsAt": "2025-03-21T08:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9993,
+     "startsAt": "2025-03-22T03:00:00.000Z",
+     "endsAt": "2025-03-22T04:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9994,
+     "startsAt": "2025-03-22T07:00:00.000Z",
+     "endsAt": "2025-03-22T08:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9998,
+     "startsAt": "2025-03-23T07:00:00.000Z",
+     "endsAt": "2025-03-23T09:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9998,
    "startsAt": "2025-03-23T07:00:00.000Z",
    "endsAt": "2025-03-23T09:00:00.000Z",
@@ -1344,6 +3121,43 @@
    "countryCode": "JPN",
    "gmtOffset": "09:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9999,
+     "startsAt": "2025-04-04T02:30:00.000Z",
+     "endsAt": "2025-04-04T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 10000,
+     "startsAt": "2025-04-04T06:00:00.000Z",
+     "endsAt": "2025-04-04T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 10001,
+     "startsAt": "2025-04-05T02:30:00.000Z",
+     "endsAt": "2025-04-05T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 10002,
+     "startsAt": "2025-04-05T06:00:00.000Z",
+     "endsAt": "2025-04-05T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 10006,
+     "startsAt": "2025-04-06T05:00:00.000Z",
+     "endsAt": "2025-04-06T07:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 10006,
    "startsAt": "2025-04-06T05:00:00.000Z",
    "endsAt": "2025-04-06T07:00:00.000Z",
@@ -1368,6 +3182,43 @@
    "countryCode": "BRN",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 10007,
+     "startsAt": "2025-04-11T11:30:00.000Z",
+     "endsAt": "2025-04-11T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 10008,
+     "startsAt": "2025-04-11T15:00:00.000Z",
+     "endsAt": "2025-04-11T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 10009,
+     "startsAt": "2025-04-12T12:30:00.000Z",
+     "endsAt": "2025-04-12T13:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 10010,
+     "startsAt": "2025-04-12T16:00:00.000Z",
+     "endsAt": "2025-04-12T17:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 10014,
+     "startsAt": "2025-04-13T15:00:00.000Z",
+     "endsAt": "2025-04-13T17:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 10014,
    "startsAt": "2025-04-13T15:00:00.000Z",
    "endsAt": "2025-04-13T17:00:00.000Z",
@@ -1392,6 +3243,43 @@
    "countryCode": "KSA",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 10015,
+     "startsAt": "2025-04-18T13:30:00.000Z",
+     "endsAt": "2025-04-18T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 10016,
+     "startsAt": "2025-04-18T17:00:00.000Z",
+     "endsAt": "2025-04-18T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 10017,
+     "startsAt": "2025-04-19T13:30:00.000Z",
+     "endsAt": "2025-04-19T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 10018,
+     "startsAt": "2025-04-19T17:00:00.000Z",
+     "endsAt": "2025-04-19T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 10022,
+     "startsAt": "2025-04-20T17:00:00.000Z",
+     "endsAt": "2025-04-20T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 10022,
    "startsAt": "2025-04-20T17:00:00.000Z",
    "endsAt": "2025-04-20T19:00:00.000Z",
@@ -1428,6 +3316,43 @@
     },
     "qualifyingKey": 10024
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 10023,
+     "startsAt": "2025-05-02T16:30:00.000Z",
+     "endsAt": "2025-05-02T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 10024,
+     "startsAt": "2025-05-02T20:30:00.000Z",
+     "endsAt": "2025-05-02T21:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 10028,
+     "startsAt": "2025-05-03T16:00:00.000Z",
+     "endsAt": "2025-05-03T16:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 10029,
+     "startsAt": "2025-05-03T20:00:00.000Z",
+     "endsAt": "2025-05-03T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 10033,
+     "startsAt": "2025-05-04T20:00:00.000Z",
+     "endsAt": "2025-05-04T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 10033,
    "startsAt": "2025-05-04T20:00:00.000Z",
    "endsAt": "2025-05-04T22:00:00.000Z",
@@ -1452,6 +3377,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9980,
+     "startsAt": "2025-05-16T11:30:00.000Z",
+     "endsAt": "2025-05-16T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9981,
+     "startsAt": "2025-05-16T15:00:00.000Z",
+     "endsAt": "2025-05-16T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9982,
+     "startsAt": "2025-05-17T10:30:00.000Z",
+     "endsAt": "2025-05-17T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9983,
+     "startsAt": "2025-05-17T14:00:00.000Z",
+     "endsAt": "2025-05-17T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9987,
+     "startsAt": "2025-05-18T13:00:00.000Z",
+     "endsAt": "2025-05-18T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9987,
    "startsAt": "2025-05-18T13:00:00.000Z",
    "endsAt": "2025-05-18T15:00:00.000Z",
@@ -1476,6 +3438,43 @@
    "countryCode": "MON",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9972,
+     "startsAt": "2025-05-23T11:30:00.000Z",
+     "endsAt": "2025-05-23T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9973,
+     "startsAt": "2025-05-23T15:00:00.000Z",
+     "endsAt": "2025-05-23T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9974,
+     "startsAt": "2025-05-24T10:30:00.000Z",
+     "endsAt": "2025-05-24T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9975,
+     "startsAt": "2025-05-24T14:00:00.000Z",
+     "endsAt": "2025-05-24T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9979,
+     "startsAt": "2025-05-25T13:00:00.000Z",
+     "endsAt": "2025-05-25T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9979,
    "startsAt": "2025-05-25T13:00:00.000Z",
    "endsAt": "2025-05-25T15:00:00.000Z",
@@ -1500,6 +3499,43 @@
    "countryCode": "ESP",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9964,
+     "startsAt": "2025-05-30T11:30:00.000Z",
+     "endsAt": "2025-05-30T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9965,
+     "startsAt": "2025-05-30T15:00:00.000Z",
+     "endsAt": "2025-05-30T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9966,
+     "startsAt": "2025-05-31T10:30:00.000Z",
+     "endsAt": "2025-05-31T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9967,
+     "startsAt": "2025-05-31T14:00:00.000Z",
+     "endsAt": "2025-05-31T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9971,
+     "startsAt": "2025-06-01T13:00:00.000Z",
+     "endsAt": "2025-06-01T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9971,
    "startsAt": "2025-06-01T13:00:00.000Z",
    "endsAt": "2025-06-01T15:00:00.000Z",
@@ -1524,6 +3560,43 @@
    "countryCode": "CAN",
    "gmtOffset": "-04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9956,
+     "startsAt": "2025-06-13T17:30:00.000Z",
+     "endsAt": "2025-06-13T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9957,
+     "startsAt": "2025-06-13T21:00:00.000Z",
+     "endsAt": "2025-06-13T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9958,
+     "startsAt": "2025-06-14T16:30:00.000Z",
+     "endsAt": "2025-06-14T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9959,
+     "startsAt": "2025-06-14T20:00:00.000Z",
+     "endsAt": "2025-06-14T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9963,
+     "startsAt": "2025-06-15T18:00:00.000Z",
+     "endsAt": "2025-06-15T20:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9963,
    "startsAt": "2025-06-15T18:00:00.000Z",
    "endsAt": "2025-06-15T20:00:00.000Z",
@@ -1548,6 +3621,43 @@
    "countryCode": "AUT",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9948,
+     "startsAt": "2025-06-27T11:30:00.000Z",
+     "endsAt": "2025-06-27T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9949,
+     "startsAt": "2025-06-27T15:00:00.000Z",
+     "endsAt": "2025-06-27T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9950,
+     "startsAt": "2025-06-28T10:30:00.000Z",
+     "endsAt": "2025-06-28T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9951,
+     "startsAt": "2025-06-28T14:00:00.000Z",
+     "endsAt": "2025-06-28T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9955,
+     "startsAt": "2025-06-29T13:00:00.000Z",
+     "endsAt": "2025-06-29T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9955,
    "startsAt": "2025-06-29T13:00:00.000Z",
    "endsAt": "2025-06-29T15:00:00.000Z",
@@ -1572,6 +3682,43 @@
    "countryCode": "GBR",
    "gmtOffset": "01:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9940,
+     "startsAt": "2025-07-04T11:30:00.000Z",
+     "endsAt": "2025-07-04T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9941,
+     "startsAt": "2025-07-04T15:00:00.000Z",
+     "endsAt": "2025-07-04T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9942,
+     "startsAt": "2025-07-05T10:30:00.000Z",
+     "endsAt": "2025-07-05T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9943,
+     "startsAt": "2025-07-05T14:00:00.000Z",
+     "endsAt": "2025-07-05T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9947,
+     "startsAt": "2025-07-06T14:00:00.000Z",
+     "endsAt": "2025-07-06T16:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9947,
    "startsAt": "2025-07-06T14:00:00.000Z",
    "endsAt": "2025-07-06T16:00:00.000Z",
@@ -1608,6 +3755,43 @@
     },
     "qualifyingKey": 9930
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9929,
+     "startsAt": "2025-07-25T10:30:00.000Z",
+     "endsAt": "2025-07-25T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9930,
+     "startsAt": "2025-07-25T14:30:00.000Z",
+     "endsAt": "2025-07-25T15:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9934,
+     "startsAt": "2025-07-26T10:00:00.000Z",
+     "endsAt": "2025-07-26T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9935,
+     "startsAt": "2025-07-26T14:00:00.000Z",
+     "endsAt": "2025-07-26T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9939,
+     "startsAt": "2025-07-27T13:00:00.000Z",
+     "endsAt": "2025-07-27T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9939,
    "startsAt": "2025-07-27T13:00:00.000Z",
    "endsAt": "2025-07-27T15:00:00.000Z",
@@ -1632,6 +3816,43 @@
    "countryCode": "HUN",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9921,
+     "startsAt": "2025-08-01T11:30:00.000Z",
+     "endsAt": "2025-08-01T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9922,
+     "startsAt": "2025-08-01T15:00:00.000Z",
+     "endsAt": "2025-08-01T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9923,
+     "startsAt": "2025-08-02T10:30:00.000Z",
+     "endsAt": "2025-08-02T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9924,
+     "startsAt": "2025-08-02T14:00:00.000Z",
+     "endsAt": "2025-08-02T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9928,
+     "startsAt": "2025-08-03T13:00:00.000Z",
+     "endsAt": "2025-08-03T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9928,
    "startsAt": "2025-08-03T13:00:00.000Z",
    "endsAt": "2025-08-03T15:00:00.000Z",
@@ -1656,6 +3877,43 @@
    "countryCode": "NED",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9913,
+     "startsAt": "2025-08-29T10:30:00.000Z",
+     "endsAt": "2025-08-29T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9914,
+     "startsAt": "2025-08-29T14:00:00.000Z",
+     "endsAt": "2025-08-29T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9915,
+     "startsAt": "2025-08-30T09:30:00.000Z",
+     "endsAt": "2025-08-30T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9916,
+     "startsAt": "2025-08-30T13:00:00.000Z",
+     "endsAt": "2025-08-30T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9920,
+     "startsAt": "2025-08-31T13:00:00.000Z",
+     "endsAt": "2025-08-31T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9920,
    "startsAt": "2025-08-31T13:00:00.000Z",
    "endsAt": "2025-08-31T15:00:00.000Z",
@@ -1680,6 +3938,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9905,
+     "startsAt": "2025-09-05T11:30:00.000Z",
+     "endsAt": "2025-09-05T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9906,
+     "startsAt": "2025-09-05T15:00:00.000Z",
+     "endsAt": "2025-09-05T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9907,
+     "startsAt": "2025-09-06T10:30:00.000Z",
+     "endsAt": "2025-09-06T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9908,
+     "startsAt": "2025-09-06T14:00:00.000Z",
+     "endsAt": "2025-09-06T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9912,
+     "startsAt": "2025-09-07T13:00:00.000Z",
+     "endsAt": "2025-09-07T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9912,
    "startsAt": "2025-09-07T13:00:00.000Z",
    "endsAt": "2025-09-07T15:00:00.000Z",
@@ -1704,6 +3999,43 @@
    "countryCode": "AZE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9897,
+     "startsAt": "2025-09-19T08:30:00.000Z",
+     "endsAt": "2025-09-19T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9898,
+     "startsAt": "2025-09-19T12:00:00.000Z",
+     "endsAt": "2025-09-19T13:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9899,
+     "startsAt": "2025-09-20T08:30:00.000Z",
+     "endsAt": "2025-09-20T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9900,
+     "startsAt": "2025-09-20T12:00:00.000Z",
+     "endsAt": "2025-09-20T13:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9904,
+     "startsAt": "2025-09-21T11:00:00.000Z",
+     "endsAt": "2025-09-21T13:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9904,
    "startsAt": "2025-09-21T11:00:00.000Z",
    "endsAt": "2025-09-21T13:00:00.000Z",
@@ -1728,6 +4060,43 @@
    "countryCode": "SGP",
    "gmtOffset": "08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9889,
+     "startsAt": "2025-10-03T09:30:00.000Z",
+     "endsAt": "2025-10-03T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9890,
+     "startsAt": "2025-10-03T13:00:00.000Z",
+     "endsAt": "2025-10-03T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9891,
+     "startsAt": "2025-10-04T09:30:00.000Z",
+     "endsAt": "2025-10-04T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9892,
+     "startsAt": "2025-10-04T13:00:00.000Z",
+     "endsAt": "2025-10-04T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9896,
+     "startsAt": "2025-10-05T12:00:00.000Z",
+     "endsAt": "2025-10-05T14:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9896,
    "startsAt": "2025-10-05T12:00:00.000Z",
    "endsAt": "2025-10-05T14:00:00.000Z",
@@ -1764,6 +4133,43 @@
     },
     "qualifyingKey": 9879
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9878,
+     "startsAt": "2025-10-17T17:30:00.000Z",
+     "endsAt": "2025-10-17T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9879,
+     "startsAt": "2025-10-17T21:30:00.000Z",
+     "endsAt": "2025-10-17T22:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9883,
+     "startsAt": "2025-10-18T17:00:00.000Z",
+     "endsAt": "2025-10-18T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9884,
+     "startsAt": "2025-10-18T21:00:00.000Z",
+     "endsAt": "2025-10-18T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9888,
+     "startsAt": "2025-10-19T19:00:00.000Z",
+     "endsAt": "2025-10-19T21:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9888,
    "startsAt": "2025-10-19T19:00:00.000Z",
    "endsAt": "2025-10-19T21:00:00.000Z",
@@ -1788,6 +4194,43 @@
    "countryCode": "MEX",
    "gmtOffset": "-06:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9870,
+     "startsAt": "2025-10-24T18:30:00.000Z",
+     "endsAt": "2025-10-24T19:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9871,
+     "startsAt": "2025-10-24T22:00:00.000Z",
+     "endsAt": "2025-10-24T23:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9872,
+     "startsAt": "2025-10-25T17:30:00.000Z",
+     "endsAt": "2025-10-25T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9873,
+     "startsAt": "2025-10-25T21:00:00.000Z",
+     "endsAt": "2025-10-25T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9877,
+     "startsAt": "2025-10-26T20:00:00.000Z",
+     "endsAt": "2025-10-26T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9877,
    "startsAt": "2025-10-26T20:00:00.000Z",
    "endsAt": "2025-10-26T22:00:00.000Z",
@@ -1824,6 +4267,43 @@
     },
     "qualifyingKey": 9860
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9859,
+     "startsAt": "2025-11-07T14:30:00.000Z",
+     "endsAt": "2025-11-07T15:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9860,
+     "startsAt": "2025-11-07T18:30:00.000Z",
+     "endsAt": "2025-11-07T19:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9864,
+     "startsAt": "2025-11-08T14:00:00.000Z",
+     "endsAt": "2025-11-08T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9865,
+     "startsAt": "2025-11-08T18:00:00.000Z",
+     "endsAt": "2025-11-08T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9869,
+     "startsAt": "2025-11-09T17:00:00.000Z",
+     "endsAt": "2025-11-09T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9869,
    "startsAt": "2025-11-09T17:00:00.000Z",
    "endsAt": "2025-11-09T19:00:00.000Z",
@@ -1848,6 +4328,43 @@
    "countryCode": "USA",
    "gmtOffset": "-08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9851,
+     "startsAt": "2025-11-21T00:30:00.000Z",
+     "endsAt": "2025-11-21T01:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9852,
+     "startsAt": "2025-11-21T04:00:00.000Z",
+     "endsAt": "2025-11-21T05:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9853,
+     "startsAt": "2025-11-22T00:30:00.000Z",
+     "endsAt": "2025-11-22T01:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9854,
+     "startsAt": "2025-11-22T04:00:00.000Z",
+     "endsAt": "2025-11-22T05:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9858,
+     "startsAt": "2025-11-23T04:00:00.000Z",
+     "endsAt": "2025-11-23T06:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9858,
    "startsAt": "2025-11-23T04:00:00.000Z",
    "endsAt": "2025-11-23T06:00:00.000Z",
@@ -1884,6 +4401,43 @@
     },
     "qualifyingKey": 9841
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9840,
+     "startsAt": "2025-11-28T13:30:00.000Z",
+     "endsAt": "2025-11-28T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 9841,
+     "startsAt": "2025-11-28T17:30:00.000Z",
+     "endsAt": "2025-11-28T18:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 9845,
+     "startsAt": "2025-11-29T14:00:00.000Z",
+     "endsAt": "2025-11-29T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9846,
+     "startsAt": "2025-11-29T18:00:00.000Z",
+     "endsAt": "2025-11-29T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9850,
+     "startsAt": "2025-11-30T16:00:00.000Z",
+     "endsAt": "2025-11-30T18:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9850,
    "startsAt": "2025-11-30T16:00:00.000Z",
    "endsAt": "2025-11-30T18:00:00.000Z",
@@ -1908,6 +4462,43 @@
    "countryCode": "UAE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 9832,
+     "startsAt": "2025-12-05T09:30:00.000Z",
+     "endsAt": "2025-12-05T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 9833,
+     "startsAt": "2025-12-05T13:00:00.000Z",
+     "endsAt": "2025-12-05T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 9834,
+     "startsAt": "2025-12-06T10:30:00.000Z",
+     "endsAt": "2025-12-06T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 9835,
+     "startsAt": "2025-12-06T14:00:00.000Z",
+     "endsAt": "2025-12-06T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 9839,
+     "startsAt": "2025-12-07T13:00:00.000Z",
+     "endsAt": "2025-12-07T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 9839,
    "startsAt": "2025-12-07T13:00:00.000Z",
    "endsAt": "2025-12-07T15:00:00.000Z",
@@ -1934,6 +4525,43 @@
    "countryCode": "AUS",
    "gmtOffset": "11:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11227,
+     "startsAt": "2026-03-06T01:30:00.000Z",
+     "endsAt": "2026-03-06T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11228,
+     "startsAt": "2026-03-06T05:00:00.000Z",
+     "endsAt": "2026-03-06T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11229,
+     "startsAt": "2026-03-07T01:30:00.000Z",
+     "endsAt": "2026-03-07T02:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11230,
+     "startsAt": "2026-03-07T05:00:00.000Z",
+     "endsAt": "2026-03-07T06:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11234,
+     "startsAt": "2026-03-08T04:00:00.000Z",
+     "endsAt": "2026-03-08T06:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11234,
    "startsAt": "2026-03-08T04:00:00.000Z",
    "endsAt": "2026-03-08T06:00:00.000Z",
@@ -1970,6 +4598,43 @@
     },
     "qualifyingKey": 11236
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11235,
+     "startsAt": "2026-03-13T03:30:00.000Z",
+     "endsAt": "2026-03-13T04:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11236,
+     "startsAt": "2026-03-13T07:30:00.000Z",
+     "endsAt": "2026-03-13T08:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11240,
+     "startsAt": "2026-03-14T03:00:00.000Z",
+     "endsAt": "2026-03-14T04:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11241,
+     "startsAt": "2026-03-14T07:00:00.000Z",
+     "endsAt": "2026-03-14T08:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11245,
+     "startsAt": "2026-03-15T07:00:00.000Z",
+     "endsAt": "2026-03-15T09:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11245,
    "startsAt": "2026-03-15T07:00:00.000Z",
    "endsAt": "2026-03-15T09:00:00.000Z",
@@ -1994,6 +4659,43 @@
    "countryCode": "JPN",
    "gmtOffset": "09:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11246,
+     "startsAt": "2026-03-27T02:30:00.000Z",
+     "endsAt": "2026-03-27T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11247,
+     "startsAt": "2026-03-27T06:00:00.000Z",
+     "endsAt": "2026-03-27T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11248,
+     "startsAt": "2026-03-28T02:30:00.000Z",
+     "endsAt": "2026-03-28T03:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11249,
+     "startsAt": "2026-03-28T06:00:00.000Z",
+     "endsAt": "2026-03-28T07:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11253,
+     "startsAt": "2026-03-29T05:00:00.000Z",
+     "endsAt": "2026-03-29T07:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11253,
    "startsAt": "2026-03-29T05:00:00.000Z",
    "endsAt": "2026-03-29T07:00:00.000Z",
@@ -2018,6 +4720,7 @@
    "countryCode": "BRN",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [],
    "sessionKey": 11261,
    "startsAt": "2026-04-12T15:00:00.000Z",
    "endsAt": "2026-04-12T17:00:00.000Z",
@@ -2037,6 +4740,7 @@
    "countryCode": "KSA",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [],
    "sessionKey": 11269,
    "startsAt": "2026-04-19T17:00:00.000Z",
    "endsAt": "2026-04-19T19:00:00.000Z",
@@ -2068,6 +4772,43 @@
     },
     "qualifyingKey": 11271
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11270,
+     "startsAt": "2026-05-01T16:00:00.000Z",
+     "endsAt": "2026-05-01T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11271,
+     "startsAt": "2026-05-01T20:30:00.000Z",
+     "endsAt": "2026-05-01T21:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11275,
+     "startsAt": "2026-05-02T16:00:00.000Z",
+     "endsAt": "2026-05-02T17:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11276,
+     "startsAt": "2026-05-02T20:00:00.000Z",
+     "endsAt": "2026-05-02T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11280,
+     "startsAt": "2026-05-03T17:00:00.000Z",
+     "endsAt": "2026-05-03T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11280,
    "startsAt": "2026-05-03T17:00:00.000Z",
    "endsAt": "2026-05-03T19:00:00.000Z",
@@ -2104,6 +4845,43 @@
     },
     "qualifyingKey": 11282
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11281,
+     "startsAt": "2026-05-22T16:30:00.000Z",
+     "endsAt": "2026-05-22T17:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11282,
+     "startsAt": "2026-05-22T20:30:00.000Z",
+     "endsAt": "2026-05-22T21:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11286,
+     "startsAt": "2026-05-23T16:00:00.000Z",
+     "endsAt": "2026-05-23T17:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11287,
+     "startsAt": "2026-05-23T20:00:00.000Z",
+     "endsAt": "2026-05-23T21:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11291,
+     "startsAt": "2026-05-24T20:00:00.000Z",
+     "endsAt": "2026-05-24T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11291,
    "startsAt": "2026-05-24T20:00:00.000Z",
    "endsAt": "2026-05-24T22:00:00.000Z",
@@ -2128,6 +4906,43 @@
    "countryCode": "MON",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11292,
+     "startsAt": "2026-06-05T11:30:00.000Z",
+     "endsAt": "2026-06-05T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11293,
+     "startsAt": "2026-06-05T15:00:00.000Z",
+     "endsAt": "2026-06-05T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11294,
+     "startsAt": "2026-06-06T10:30:00.000Z",
+     "endsAt": "2026-06-06T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11295,
+     "startsAt": "2026-06-06T14:00:00.000Z",
+     "endsAt": "2026-06-06T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11299,
+     "startsAt": "2026-06-07T13:00:00.000Z",
+     "endsAt": "2026-06-07T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11299,
    "startsAt": "2026-06-07T13:00:00.000Z",
    "endsAt": "2026-06-07T15:00:00.000Z",
@@ -2152,6 +4967,43 @@
    "countryCode": "ESP",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11300,
+     "startsAt": "2026-06-12T11:30:00.000Z",
+     "endsAt": "2026-06-12T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11301,
+     "startsAt": "2026-06-12T15:00:00.000Z",
+     "endsAt": "2026-06-12T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11302,
+     "startsAt": "2026-06-13T10:30:00.000Z",
+     "endsAt": "2026-06-13T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11303,
+     "startsAt": "2026-06-13T14:00:00.000Z",
+     "endsAt": "2026-06-13T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11307,
+     "startsAt": "2026-06-14T13:00:00.000Z",
+     "endsAt": "2026-06-14T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11307,
    "startsAt": "2026-06-14T13:00:00.000Z",
    "endsAt": "2026-06-14T15:00:00.000Z",
@@ -2176,6 +5028,43 @@
    "countryCode": "AUT",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11308,
+     "startsAt": "2026-06-26T11:30:00.000Z",
+     "endsAt": "2026-06-26T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11309,
+     "startsAt": "2026-06-26T15:00:00.000Z",
+     "endsAt": "2026-06-26T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11310,
+     "startsAt": "2026-06-27T10:30:00.000Z",
+     "endsAt": "2026-06-27T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11311,
+     "startsAt": "2026-06-27T14:00:00.000Z",
+     "endsAt": "2026-06-27T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11315,
+     "startsAt": "2026-06-28T13:00:00.000Z",
+     "endsAt": "2026-06-28T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11315,
    "startsAt": "2026-06-28T13:00:00.000Z",
    "endsAt": "2026-06-28T15:00:00.000Z",
@@ -2212,6 +5101,43 @@
     },
     "qualifyingKey": 11317
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11316,
+     "startsAt": "2026-07-03T11:30:00.000Z",
+     "endsAt": "2026-07-03T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11317,
+     "startsAt": "2026-07-03T15:30:00.000Z",
+     "endsAt": "2026-07-03T16:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11321,
+     "startsAt": "2026-07-04T11:00:00.000Z",
+     "endsAt": "2026-07-04T12:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11322,
+     "startsAt": "2026-07-04T15:00:00.000Z",
+     "endsAt": "2026-07-04T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11326,
+     "startsAt": "2026-07-05T14:00:00.000Z",
+     "endsAt": "2026-07-05T16:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11326,
    "startsAt": "2026-07-05T14:00:00.000Z",
    "endsAt": "2026-07-05T16:00:00.000Z",
@@ -2236,6 +5162,43 @@
    "countryCode": "BEL",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11327,
+     "startsAt": "2026-07-17T11:30:00.000Z",
+     "endsAt": "2026-07-17T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11328,
+     "startsAt": "2026-07-17T15:00:00.000Z",
+     "endsAt": "2026-07-17T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11329,
+     "startsAt": "2026-07-18T10:30:00.000Z",
+     "endsAt": "2026-07-18T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11330,
+     "startsAt": "2026-07-18T14:00:00.000Z",
+     "endsAt": "2026-07-18T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11334,
+     "startsAt": "2026-07-19T13:00:00.000Z",
+     "endsAt": "2026-07-19T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11334,
    "startsAt": "2026-07-19T13:00:00.000Z",
    "endsAt": "2026-07-19T15:00:00.000Z",
@@ -2260,6 +5223,43 @@
    "countryCode": "HUN",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11335,
+     "startsAt": "2026-07-24T11:30:00.000Z",
+     "endsAt": "2026-07-24T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11336,
+     "startsAt": "2026-07-24T15:00:00.000Z",
+     "endsAt": "2026-07-24T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11337,
+     "startsAt": "2026-07-25T10:30:00.000Z",
+     "endsAt": "2026-07-25T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11338,
+     "startsAt": "2026-07-25T14:00:00.000Z",
+     "endsAt": "2026-07-25T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11342,
+     "startsAt": "2026-07-26T13:00:00.000Z",
+     "endsAt": "2026-07-26T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11342,
    "startsAt": "2026-07-26T13:00:00.000Z",
    "endsAt": "2026-07-26T15:00:00.000Z",
@@ -2296,6 +5296,43 @@
     },
     "qualifyingKey": 11344
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11343,
+     "startsAt": "2026-08-21T10:30:00.000Z",
+     "endsAt": "2026-08-21T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11344,
+     "startsAt": "2026-08-21T14:30:00.000Z",
+     "endsAt": "2026-08-21T15:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11348,
+     "startsAt": "2026-08-22T10:00:00.000Z",
+     "endsAt": "2026-08-22T11:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11349,
+     "startsAt": "2026-08-22T14:00:00.000Z",
+     "endsAt": "2026-08-22T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11353,
+     "startsAt": "2026-08-23T13:00:00.000Z",
+     "endsAt": "2026-08-23T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11353,
    "startsAt": "2026-08-23T13:00:00.000Z",
    "endsAt": "2026-08-23T15:00:00.000Z",
@@ -2320,6 +5357,43 @@
    "countryCode": "ITA",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11354,
+     "startsAt": "2026-09-04T10:30:00.000Z",
+     "endsAt": "2026-09-04T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11355,
+     "startsAt": "2026-09-04T14:00:00.000Z",
+     "endsAt": "2026-09-04T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11356,
+     "startsAt": "2026-09-05T10:30:00.000Z",
+     "endsAt": "2026-09-05T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11357,
+     "startsAt": "2026-09-05T14:00:00.000Z",
+     "endsAt": "2026-09-05T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11361,
+     "startsAt": "2026-09-06T13:00:00.000Z",
+     "endsAt": "2026-09-06T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11361,
    "startsAt": "2026-09-06T13:00:00.000Z",
    "endsAt": "2026-09-06T15:00:00.000Z",
@@ -2344,6 +5418,43 @@
    "countryCode": "ESP",
    "gmtOffset": "02:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11362,
+     "startsAt": "2026-09-11T11:30:00.000Z",
+     "endsAt": "2026-09-11T12:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11363,
+     "startsAt": "2026-09-11T15:00:00.000Z",
+     "endsAt": "2026-09-11T16:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11364,
+     "startsAt": "2026-09-12T10:30:00.000Z",
+     "endsAt": "2026-09-12T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11365,
+     "startsAt": "2026-09-12T14:00:00.000Z",
+     "endsAt": "2026-09-12T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11369,
+     "startsAt": "2026-09-13T13:00:00.000Z",
+     "endsAt": "2026-09-13T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11369,
    "startsAt": "2026-09-13T13:00:00.000Z",
    "endsAt": "2026-09-13T15:00:00.000Z",
@@ -2368,6 +5479,43 @@
    "countryCode": "AZE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11370,
+     "startsAt": "2026-09-24T08:30:00.000Z",
+     "endsAt": "2026-09-24T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11371,
+     "startsAt": "2026-09-24T12:00:00.000Z",
+     "endsAt": "2026-09-24T13:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11372,
+     "startsAt": "2026-09-25T08:30:00.000Z",
+     "endsAt": "2026-09-25T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11373,
+     "startsAt": "2026-09-25T12:00:00.000Z",
+     "endsAt": "2026-09-25T13:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11377,
+     "startsAt": "2026-09-26T11:00:00.000Z",
+     "endsAt": "2026-09-26T13:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11377,
    "startsAt": "2026-09-26T11:00:00.000Z",
    "endsAt": "2026-09-26T13:00:00.000Z",
@@ -2392,6 +5540,43 @@
    "countryCode": "BRN",
    "gmtOffset": "08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11727,
+     "startsAt": "2026-10-02T04:30:00.000Z",
+     "endsAt": "2026-10-02T05:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11728,
+     "startsAt": "2026-10-02T08:00:00.000Z",
+     "endsAt": "2026-10-02T09:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11729,
+     "startsAt": "2026-10-03T04:30:00.000Z",
+     "endsAt": "2026-10-03T05:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11730,
+     "startsAt": "2026-10-03T08:00:00.000Z",
+     "endsAt": "2026-10-03T09:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11731,
+     "startsAt": "2026-10-04T07:00:00.000Z",
+     "endsAt": "2026-10-04T09:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11731,
    "startsAt": "2026-10-04T07:00:00.000Z",
    "endsAt": "2026-10-04T09:00:00.000Z",
@@ -2428,6 +5613,43 @@
     },
     "qualifyingKey": 11379
    },
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11378,
+     "startsAt": "2026-10-09T08:30:00.000Z",
+     "endsAt": "2026-10-09T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint-qualifying",
+     "sessionKey": 11379,
+     "startsAt": "2026-10-09T12:30:00.000Z",
+     "endsAt": "2026-10-09T13:14:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "sprint",
+     "sessionKey": 11383,
+     "startsAt": "2026-10-10T09:00:00.000Z",
+     "endsAt": "2026-10-10T09:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11384,
+     "startsAt": "2026-10-10T13:00:00.000Z",
+     "endsAt": "2026-10-10T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11388,
+     "startsAt": "2026-10-11T12:00:00.000Z",
+     "endsAt": "2026-10-11T14:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11388,
    "startsAt": "2026-10-11T12:00:00.000Z",
    "endsAt": "2026-10-11T14:00:00.000Z",
@@ -2452,6 +5674,43 @@
    "countryCode": "USA",
    "gmtOffset": "-05:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11389,
+     "startsAt": "2026-10-23T17:30:00.000Z",
+     "endsAt": "2026-10-23T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11390,
+     "startsAt": "2026-10-23T21:00:00.000Z",
+     "endsAt": "2026-10-23T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11391,
+     "startsAt": "2026-10-24T17:30:00.000Z",
+     "endsAt": "2026-10-24T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11392,
+     "startsAt": "2026-10-24T21:00:00.000Z",
+     "endsAt": "2026-10-24T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11396,
+     "startsAt": "2026-10-25T20:00:00.000Z",
+     "endsAt": "2026-10-25T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11396,
    "startsAt": "2026-10-25T20:00:00.000Z",
    "endsAt": "2026-10-25T22:00:00.000Z",
@@ -2476,6 +5735,43 @@
    "countryCode": "MEX",
    "gmtOffset": "-06:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11397,
+     "startsAt": "2026-10-30T18:30:00.000Z",
+     "endsAt": "2026-10-30T19:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11398,
+     "startsAt": "2026-10-30T22:00:00.000Z",
+     "endsAt": "2026-10-30T23:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11399,
+     "startsAt": "2026-10-31T17:30:00.000Z",
+     "endsAt": "2026-10-31T18:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11400,
+     "startsAt": "2026-10-31T21:00:00.000Z",
+     "endsAt": "2026-10-31T22:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11404,
+     "startsAt": "2026-11-01T20:00:00.000Z",
+     "endsAt": "2026-11-01T22:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11404,
    "startsAt": "2026-11-01T20:00:00.000Z",
    "endsAt": "2026-11-01T22:00:00.000Z",
@@ -2500,6 +5796,43 @@
    "countryCode": "BRA",
    "gmtOffset": "-03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11405,
+     "startsAt": "2026-11-06T15:30:00.000Z",
+     "endsAt": "2026-11-06T16:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11406,
+     "startsAt": "2026-11-06T19:00:00.000Z",
+     "endsAt": "2026-11-06T20:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11407,
+     "startsAt": "2026-11-07T14:30:00.000Z",
+     "endsAt": "2026-11-07T15:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11408,
+     "startsAt": "2026-11-07T18:00:00.000Z",
+     "endsAt": "2026-11-07T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11412,
+     "startsAt": "2026-11-08T17:00:00.000Z",
+     "endsAt": "2026-11-08T19:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11412,
    "startsAt": "2026-11-08T17:00:00.000Z",
    "endsAt": "2026-11-08T19:00:00.000Z",
@@ -2524,6 +5857,43 @@
    "countryCode": "USA",
    "gmtOffset": "-08:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11413,
+     "startsAt": "2026-11-20T00:30:00.000Z",
+     "endsAt": "2026-11-20T01:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11414,
+     "startsAt": "2026-11-20T04:00:00.000Z",
+     "endsAt": "2026-11-20T05:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11415,
+     "startsAt": "2026-11-21T00:30:00.000Z",
+     "endsAt": "2026-11-21T01:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11416,
+     "startsAt": "2026-11-21T04:00:00.000Z",
+     "endsAt": "2026-11-21T05:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11420,
+     "startsAt": "2026-11-22T04:00:00.000Z",
+     "endsAt": "2026-11-22T06:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11420,
    "startsAt": "2026-11-22T04:00:00.000Z",
    "endsAt": "2026-11-22T06:00:00.000Z",
@@ -2548,6 +5918,43 @@
    "countryCode": "QAT",
    "gmtOffset": "03:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11421,
+     "startsAt": "2026-11-27T13:30:00.000Z",
+     "endsAt": "2026-11-27T14:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11422,
+     "startsAt": "2026-11-27T17:00:00.000Z",
+     "endsAt": "2026-11-27T18:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11423,
+     "startsAt": "2026-11-28T14:30:00.000Z",
+     "endsAt": "2026-11-28T15:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11424,
+     "startsAt": "2026-11-28T18:00:00.000Z",
+     "endsAt": "2026-11-28T19:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11428,
+     "startsAt": "2026-11-29T16:00:00.000Z",
+     "endsAt": "2026-11-29T18:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11428,
    "startsAt": "2026-11-29T16:00:00.000Z",
    "endsAt": "2026-11-29T18:00:00.000Z",
@@ -2572,6 +5979,43 @@
    "countryCode": "UAE",
    "gmtOffset": "04:00:00",
    "sprint": null,
+   "sessions": [
+    {
+     "kind": "practice-1",
+     "sessionKey": 11429,
+     "startsAt": "2026-12-04T09:30:00.000Z",
+     "endsAt": "2026-12-04T10:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-2",
+     "sessionKey": 11430,
+     "startsAt": "2026-12-04T13:00:00.000Z",
+     "endsAt": "2026-12-04T14:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "practice-3",
+     "sessionKey": 11431,
+     "startsAt": "2026-12-05T10:30:00.000Z",
+     "endsAt": "2026-12-05T11:30:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "qualifying",
+     "sessionKey": 11432,
+     "startsAt": "2026-12-05T14:00:00.000Z",
+     "endsAt": "2026-12-05T15:00:00.000Z",
+     "status": "finished"
+    },
+    {
+     "kind": "race",
+     "sessionKey": 11436,
+     "startsAt": "2026-12-06T13:00:00.000Z",
+     "endsAt": "2026-12-06T15:00:00.000Z",
+     "status": "finished"
+    }
+   ],
    "sessionKey": 11436,
    "startsAt": "2026-12-06T13:00:00.000Z",
    "endsAt": "2026-12-06T15:00:00.000Z",
