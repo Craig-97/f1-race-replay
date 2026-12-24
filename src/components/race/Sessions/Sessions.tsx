@@ -21,11 +21,17 @@ const HREFS: Record<SessionKind, (year: number, slug: string) => string> = {
   race: ROUTES.race
 };
 
-/* The built race's session pages: their routes' skeletons cost nothing there */
-const shellsFrom = (race: Race | null) => {
-  if (!race?.slug) return [];
-  const { year, slug, sessions } = race;
-  return sessions.filter(({ kind }) => kind !== 'race').map(({ kind }) => HREFS[kind](year, slug));
+/*
+ * The built race's pages for the sessions this race has too: their routes' skeletons cost nothing
+ * there
+ */
+const shellsFrom = (builtRace: Race | null, race: Race) => {
+  if (!builtRace?.slug) return [];
+  const { year, slug, sessions } = builtRace;
+  const own = new Set(race.sessions.map(({ kind }) => kind));
+  return sessions
+    .filter(({ kind }) => kind !== 'race' && own.has(kind))
+    .map(({ kind }) => HREFS[kind](year, slug));
 };
 
 /*
@@ -54,7 +60,7 @@ export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
           {SESSION_LABELS[kind]}
         </span>
       ))}
-      shellHrefs={isBuilt ? null : shellsFrom(builtRace)}
+      shellHrefs={isBuilt ? null : shellsFrom(builtRace, race)}
     />
   );
 };

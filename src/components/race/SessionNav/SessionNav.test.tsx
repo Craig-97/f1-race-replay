@@ -86,7 +86,14 @@ describe('Sessions', () => {
   it('prefetches the sessions the built race has no skeleton for, except the one on screen', () => {
     const built = makeRace({
       sessionKey: 5,
-      sessions: [session('practice-1'), session('qualifying'), session('race')]
+      slug: 'qatar',
+      year: 2026,
+      sessions: [
+        session('practice-1'),
+        session('practice-2'),
+        session('qualifying'),
+        session('race')
+      ]
     });
     vi.mocked(useSelectedLayoutSegment).mockReturnValue('sprint');
     render(<Sessions race={sprintWeekend()} slug="china" builtRace={built} />);
@@ -98,6 +105,11 @@ describe('Sessions', () => {
       ['Sprint', 'false'],
       ['Qualifying', 'false'],
       ['Race', 'false']
+    ]);
+    // Not Practice 2: this weekend has none
+    expect(router.prefetch.mock.calls.map(([href]) => href)).toEqual([
+      '/races/2026/qatar/practice-1',
+      '/races/2026/qatar/qualifying'
     ]);
   });
 

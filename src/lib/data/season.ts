@@ -92,8 +92,8 @@ export const getLatestRace = async (): Promise<Race | null> => {
 
 /*
  * The race with this slug in the season, or null. A finished race, its sprint too, is kept for
- * good once the cached season it read can't have a changed winner any more (`cachedResultMayChange`). A
- * settling race is rechecked every minute, anything else hourly.
+ * good once the cached season it read can't have a changed winner any more
+ * (`cachedResultMayChange`). A settling race is rechecked every minute, anything else hourly.
  */
 export const getRace = async (year: number, slug: string): Promise<Race | null> => {
   'use cache';

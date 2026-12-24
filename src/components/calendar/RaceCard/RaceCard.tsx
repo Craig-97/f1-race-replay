@@ -36,9 +36,9 @@ interface RaceCardProps {
 
 /*
  * One round of the season. Finished races, and weekends under way, link to their race page; the
- * others say why not. Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
- * tints the circuit in the winner's team colour and sends a dot round it once. Following it
- * morphs the circuit into the race page's.
+ * others say why not. Enters as it scrolls into view and draws its circuit; on hover or keyboard
+ * focus it lifts, tints the circuit in the winner's team colour and sends a dot round it once.
+ * Following it morphs the circuit into the race page's.
  */
 export const RaceCard = ({
   race,

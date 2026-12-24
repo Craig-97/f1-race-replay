@@ -83,7 +83,7 @@ export const Qualifying = ({ rows, year, sprint = false }: QualifyingProps) => {
                       </th>
                       {last === -1 ? (
                         <>
-                          <td colSpan={4} className={cn(NO_TIME, WIDE_ONLY)}>
+                          <td colSpan={4} className={cn(NO_TIME, WIDE_ONLY, 'sm:pr-5')}>
                             No time
                           </td>
                           <td colSpan={2} className={cn(NO_TIME, 'sm:hidden')}>

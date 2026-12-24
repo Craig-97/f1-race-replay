@@ -26,7 +26,7 @@ export const generateMetadata = async ({
     description:
       race.status === 'finished'
         ? `Results of the ${race.year} ${race.name}, its fastest laps and the championship after it, and its replay as live timing.`
-        : `The ${race.year} ${race.name} weekend's results so far, session by session.`
+        : `Results of the ${race.year} ${race.name} weekend, session by session as they come in.`
   };
 };
 

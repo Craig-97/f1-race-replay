@@ -145,7 +145,7 @@ describe('the build lifetime check', () => {
     expect(check(raceAt(HOUR), { daysAfter: 1 }).errors).toEqual([]);
 
     const { errors } = check(manifestWith({ [RACE]: HOUR }), { daysAfter: 1 });
-    // The race page is right; the other eight kept 30 days would serve a changed result late
+    // The race page is right; the other nine kept 30 days would serve a changed result late
     expect(errors).toHaveLength(9);
     expect(errors[0]).toContain('expected at most 3600 s (the race is settling)');
   });
