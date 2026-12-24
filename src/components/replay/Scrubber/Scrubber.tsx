@@ -11,7 +11,7 @@ import { scrubKey } from './scrubKeys';
 /*
  * The replay's timeline: a native range slider over the whole race, drawn as a bar with a tick
  * at each of the leader's lap starts, yellow bands for Safety Car and VSC periods and red for red
- * flags. Dragging or clicking seeks (playback carries on from there once the pointer lets go);
+ * flags, and marks above it for the key moments. Dragging or clicking seeks (playback carries on from there once the pointer lets go);
  * keys step 10 s, a lap, or to either end. The drawn playhead and played part follow the clock
  * motion value without React rendering. The slider's own value and value text ("Lap 23 of 58,
  * 0:41:07") hold still during playback, or a screen reader on it would never stop talking: they
@@ -30,6 +30,7 @@ export const Scrubber = () => {
     }))
   );
   const { duration, totalLaps, leaderLaps, trackStatus } = timeline;
+  const moments = useReplayStore(s => s.moments);
   const played = useTransform(clock, t => t / duration);
   // A share of the playhead layer's own width, which is the track's
   const playhead = useTransform(clock, t => `${(t / duration) * 100}%`);
@@ -92,6 +93,14 @@ export const Scrubber = () => {
               'absolute top-1/2 h-7 min-w-1 -translate-y-1/2 rounded-xs',
               kind === 'red' ? 'bg-flag-red' : 'bg-flag-yellow'
             )}
+          />
+        ))}
+        {moments.map(({ time }) => (
+          <span
+            key={time}
+            data-moment
+            style={{ left: `${(time / duration) * 100}%` }}
+            className="absolute top-0 h-1.5 w-0.5 -translate-x-1/2 rounded-full bg-muted"
           />
         ))}
         {/*

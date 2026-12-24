@@ -97,6 +97,14 @@ export const DRIVER_PANEL_SPRING = {
 export const DRIVER_PANEL_FADE = { duration: 0.2, ease: 'easeOut' } as const;
 export const DRIVER_PANEL_SWITCH_FADE = { duration: 0.15, ease: 'easeOut' } as const;
 
+/* The card for an event the replay just played through, over the map */
+export const EVENT_CARD_SPRING = {
+  type: 'spring',
+  bounce: 0.2,
+  visualDuration: 0.35
+} satisfies Transition;
+export const EVENT_CARD_FADE = { duration: 0.15, ease: 'easeOut' } as const;
+
 /* A new live lap row arriving at the top of the driver panel's lap table */
 export const LAP_ROW_ENTER_SPRING = {
   type: 'spring',

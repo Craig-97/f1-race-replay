@@ -1,16 +1,15 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSoundSnapshot, setSoundMuted } from '~/lib/preferences';
-import { decodeTimeline } from '~/lib/replay';
+import { decodeTimeline, ReplayTimeline } from '~/lib/replay';
 import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
 import { PlayPauseButton } from '../PlayPauseButton';
 import { SoundToggle } from './SoundToggle';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
-// lightsOut is 10, so the button stays until t = 11
-const timeline = decodeTimeline(sampleTimeline);
-
-const renderToggle = () => {
+// lightsOut is 10, so the button stays until t = 11 in a race with no team radio
+const renderToggle = (radio: ReplayTimeline['radio'] = []) => {
+  const timeline = decodeTimeline({ ...sampleTimeline, radio });
   let store: ReplayStore | undefined;
   const Capture = () => {
     store = useReplayStoreApi();
@@ -104,6 +103,14 @@ describe('SoundToggle', () => {
 
     // Back before the start while it is still leaving: usable again
     act(() => store.getState().seek(0));
+    expect(button()).not.toHaveAttribute('inert');
+  });
+
+  it('stays all through a race with team radio, which it mutes too', () => {
+    const store = renderToggle(sampleTimeline.radio);
+    expect(button()).toHaveAccessibleDescription('Start sounds and team radio play at 1× and 2×.');
+
+    act(() => store.getState().seek(60));
     expect(button()).not.toHaveAttribute('inert');
   });
 

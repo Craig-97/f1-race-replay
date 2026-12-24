@@ -9,7 +9,7 @@ interface ReplayLayoutProps {
   /* The race status as the timing tower's header, from `lg` */
   towerHeader: ReactNode;
   map: ReactNode;
-  /* The driver panel, between the map and the controls (renders nothing while it's closed) */
+  /* The driver panel or the race feed, between the map and the controls (nothing while closed) */
   panel?: ReactNode;
   controls: ReactNode;
   tower: ReactNode;

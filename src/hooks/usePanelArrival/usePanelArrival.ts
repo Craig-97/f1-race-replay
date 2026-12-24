@@ -5,18 +5,18 @@ import { useReducedMotion } from 'motion/react';
 const STACKED = '(max-width: 1023.98px)';
 
 interface Options {
-  /* The driver the panel is showing */
-  driver: number;
+  /* What the panel is showing: another value is another arrival */
+  shown: string | number;
   /* The panel was opened from the keyboard */
   keyboard: boolean;
 }
 
 /*
- * As the driver panel opens or switches driver: focus goes to its Close button when a key opened
+ * As a panel under the map opens, or switches to another driver: focus goes to its Close button when a key opened
  * it (a mouse click lets go of focus), and on phones the page scrolls so the panel's top
  * is in view. Put `panelRef` on the panel and `closeRef` on its Close button.
  */
-export const useDriverPanelArrival = ({ driver, keyboard }: Options) => {
+export const usePanelArrival = ({ shown, keyboard }: Options) => {
   const panelRef = useRef<HTMLElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const reduceMotion = useReducedMotion();
@@ -32,7 +32,7 @@ export const useDriverPanelArrival = ({ driver, keyboard }: Options) => {
     }
   });
 
-  useEffect(() => arrive(keyboard), [driver, keyboard]);
+  useEffect(() => arrive(keyboard), [shown, keyboard]);
 
   return { panelRef, closeRef };
 };

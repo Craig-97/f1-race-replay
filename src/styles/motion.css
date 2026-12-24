@@ -474,6 +474,23 @@
   }
 }
 
+/* The three bars beside a team radio clip while it plays (`RadioBars`) */
+@keyframes radio-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@utility radio-bar {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: radio-bar 0.9s ease-in-out infinite;
+  }
+}
+
 /*
  * The calendar card to race page circuit morph (React `<ViewTransition>`, see `CircuitOutline`).
  * Only the circuit flies: the rest of the page swaps at once, so the old page's snapshot is

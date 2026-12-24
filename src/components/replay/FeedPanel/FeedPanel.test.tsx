@@ -1,0 +1,262 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { setSoundMuted } from '~/lib/preferences';
+import { decodeTimeline, ReplayTimeline } from '~/lib/replay';
+import { ReplayStore, ReplayStoreProvider, useReplayStoreApi } from '~/state/replay';
+import { ReplayStage } from '../ReplayStage';
+import { sampleTimeline } from '~/test/fixtures/replayTimeline';
+
+/* The whole replay: feed, cards, radio, moments and shortcuts. Events every few seconds */
+const renderStage = (changes: Partial<ReplayTimeline> = {}) => {
+  let store: ReplayStore | undefined;
+  const Capture = () => {
+    store = useReplayStoreApi();
+    return null;
+  };
+  const timeline = decodeTimeline({ ...sampleTimeline, ...changes });
+  const view = render(
+    <ReplayStoreProvider timeline={timeline}>
+      <Capture />
+      <ReplayStage header={<h1>Replay</h1>} raceName="Test GP" />
+    </ReplayStoreProvider>
+  );
+  return { store: store!, unmount: view.unmount };
+};
+
+const feed = () => screen.queryByRole('region', { name: 'Race feed' });
+const feedButton = () => screen.getByRole('button', { name: 'Race feed' });
+const rows = () => within(feed()!).queryAllByRole('listitem');
+
+/* As a frame of playback: the clock moves on with no seek */
+const playTo = (store: ReplayStore, time: number) => act(() => store.getState().clock.set(time));
+
+beforeEach(() => {
+  localStorage.clear();
+  setSoundMuted(false);
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe('FeedPanel', () => {
+  it('shows what has happened, newest first, and nothing from later', async () => {
+    const { store } = renderStage();
+    await userEvent.click(feedButton());
+    expect(feed()).toHaveTextContent('Nothing has happened yet.');
+
+    act(() => store.getState().seek(50));
+    const seen = store.getState().feed.filter(event => event.time <= 50);
+    expect(rows()).toHaveLength(seen.length);
+    expect(rows()[0]).toHaveTextContent(seen.at(-1)!.text);
+    expect(rows().at(-1)).toHaveTextContent(seen[0].text);
+
+    act(() => store.getState().seek(0));
+    expect(rows()).toHaveLength(0);
+  });
+
+  it('filters by kind, and keeps the filter while closed', async () => {
+    const { store } = renderStage();
+    act(() => store.getState().seek(100));
+    await userEvent.click(feedButton());
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Radio' }));
+    expect(rows()).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(feed()).not.toBeInTheDocument();
+    await userEvent.click(feedButton());
+    expect(screen.getByRole('radio', { name: 'Radio' })).toBeChecked();
+  });
+
+  it('takes the driver panel’s place, and gives it back', async () => {
+    const { store } = renderStage();
+    await userEvent.click(screen.getByRole('button', { name: /Driver 2/ }));
+    await userEvent.click(feedButton());
+    expect(store.getState().pinned).toBeNull();
+    expect(feed()).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Driver 2/ }));
+    expect(feed()).not.toBeInTheDocument();
+    expect(feedButton()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens and closes with F, taking focus and giving it back', async () => {
+    renderStage();
+    const user = userEvent.setup();
+    await user.keyboard('f');
+    expect(feed()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    await user.keyboard('f');
+    expect(feed()).not.toBeInTheDocument();
+    expect(feedButton()).toHaveFocus();
+    await user.keyboard('f{Escape}');
+    expect(feed()).not.toBeInTheDocument();
+    expect(feedButton()).toHaveFocus();
+  });
+
+  it('has no auto-play switch in a race without radio', async () => {
+    renderStage({ radio: [] });
+    await userEvent.click(feedButton());
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+});
+
+describe('EventCard', () => {
+  it('shows an event as the replay plays through it, then leaves', async () => {
+    vi.useFakeTimers();
+    const { store } = renderStage();
+    act(() => store.getState().seek(49));
+    act(() => store.getState().play());
+    playTo(store, 50);
+    expect(screen.getByText('D2 is out of the race')).toBeInTheDocument();
+    expect(screen.getByText('On track')).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(4900));
+    expect(screen.getByText('D2 is out of the race')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    // It fades out on real frames
+    vi.useRealTimers();
+    await waitFor(() =>
+      expect(screen.queryByText('D2 is out of the race')).not.toBeInTheDocument()
+    );
+  });
+
+  it('shows nothing for what a seek skips', () => {
+    const { store } = renderStage();
+    act(() => store.getState().seek(60));
+    expect(screen.queryByText('D2 is out of the race')).not.toBeInTheDocument();
+    expect(store.getState().radio).toBeNull();
+  });
+});
+
+describe('team radio', () => {
+  /* Playing from just before car 1's clip at 35 s */
+  const beforeClip = (changes?: Partial<ReplayTimeline>) => {
+    const view = renderStage(changes);
+    act(() => view.store.getState().seek(34.9));
+    act(() => view.store.getState().play());
+    return view;
+  };
+  const playing = (store: ReplayStore) => {
+    const { radio, feed: events } = store.getState();
+    return events.find(event => event.id === radio)?.driver ?? null;
+  };
+
+  it('plays by itself as the replay reaches it at 1× and 2×', () => {
+    const { store } = beforeClip();
+    act(() => store.getState().setSpeed(2));
+    playTo(store, 35);
+    expect(playing(store)).toBe(1);
+    expect(screen.getByRole('button', { name: 'Stop D1 radio' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['at 5×', (store: ReplayStore) => store.getState().setSpeed(5)],
+    ['while muted', () => setSoundMuted(true)],
+    ['while paused', (store: ReplayStore) => store.getState().pause()],
+    ['while scrubbing', (store: ReplayStore) => store.getState().grab()]
+  ])('does not play by itself %s', (_when, set) => {
+    const { store } = beforeClip();
+    act(() => set(store));
+    playTo(store, 35);
+    expect(playing(store)).toBeNull();
+  });
+
+  it('does not play by itself with auto-play off, which is remembered', async () => {
+    const { store } = beforeClip();
+    await userEvent.click(feedButton());
+    const autoPlay = screen.getByRole('switch', { name: 'Auto-play radio' });
+    expect(autoPlay).toBeChecked();
+    await userEvent.click(autoPlay);
+    expect(autoPlay).not.toBeChecked();
+    expect(localStorage.getItem('f1-replay.radio-auto-play.v1')).toBe('off');
+    act(() => store.getState().seek(34.9));
+    playTo(store, 35);
+    expect(playing(store)).toBeNull();
+    await userEvent.click(autoPlay);
+  });
+
+  it.each([
+    ['a pause', (store: ReplayStore) => store.getState().pause()],
+    ['a seek', (store: ReplayStore) => store.getState().seekBy(10)],
+    ['the scrubber', (store: ReplayStore) => store.getState().grab()],
+    ['muting', () => setSoundMuted(true)],
+    ['a faster speed', (store: ReplayStore) => store.getState().setSpeed(10)]
+  ])('stops on %s', (_what, interrupt) => {
+    const { store } = beforeClip();
+    playTo(store, 35);
+    expect(playing(store)).toBe(1);
+    act(() => interrupt(store));
+    expect(playing(store)).toBeNull();
+  });
+
+  it('keeps playing from 1× to 2×', () => {
+    const { store } = beforeClip();
+    playTo(store, 35);
+    act(() => store.getState().setSpeed(2));
+    expect(playing(store)).toBe(1);
+  });
+
+  it('lets go of the audio when the page is left', () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause');
+    const { store, unmount } = beforeClip();
+    playTo(store, 35);
+    pause.mockClear();
+    unmount();
+    expect(pause).toHaveBeenCalled();
+    pause.mockRestore();
+  });
+
+  it('plays from the feed while paused, and says when a clip won’t play', async () => {
+    const { store } = renderStage();
+    act(() => store.getState().seek(40));
+    await userEvent.click(feedButton());
+    await userEvent.click(screen.getByRole('button', { name: 'Play D1 radio' }));
+    expect(playing(store)).toBe(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Stop D1 radio' }));
+    expect(playing(store)).toBeNull();
+
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValue(new DOMException('', 'NotSupportedError'));
+    await userEvent.click(screen.getByRole('button', { name: 'Play D1 radio' }));
+    expect(await screen.findByText('Couldn’t play it')).toBeInTheDocument();
+    play.mockRestore();
+  });
+});
+
+describe('key moments', () => {
+  it('jumps with the buttons and with N and P, saying what is coming up', async () => {
+    const { store } = renderStage({ overtakes: [] });
+    const { clock } = store.getState();
+    const user = userEvent.setup();
+    const previous = screen.getByRole('button', { name: 'Previous moment' });
+    const next = screen.getByRole('button', { name: 'Next moment' });
+    expect(previous).toHaveAttribute('aria-disabled', 'true');
+
+    await user.click(next);
+    expect(clock.get()).toBe(15);
+    expect(screen.getByText('Coming up')).toBeInTheDocument();
+    expect(screen.getAllByText('Safety Car').length).toBeGreaterThanOrEqual(2);
+    await user.keyboard('n');
+    expect(clock.get()).toBe(40);
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('N');
+    expect(clock.get()).toBe(40);
+    await user.keyboard('p');
+    expect(clock.get()).toBe(15);
+
+    act(() => store.getState().seekBy(1));
+    await waitFor(() => expect(screen.queryByText('Coming up')).not.toBeInTheDocument());
+  });
+
+  it('marks each on the timeline', () => {
+    const { store } = renderStage();
+    expect(document.querySelectorAll('[data-moment]')).toHaveLength(
+      store.getState().moments.length
+    );
+  });
+
+  it('has no buttons in a race without any', () => {
+    renderStage({ overtakes: [], pits: [], trackStatus: [], classification: [] });
+    expect(screen.queryByRole('button', { name: 'Next moment' })).not.toBeInTheDocument();
+  });
+});

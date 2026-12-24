@@ -1,4 +1,4 @@
-import { TeamBar, TyreBadge } from '~/components/ui';
+import { DriverPhoto, TeamBar, TyreBadge } from '~/components/ui';
 import { ReplayDriver, TowerRow } from '~/lib/replay';
 import { STATUS_TAGS, statusTagClass } from '../TowerRow/gapLabel';
 
@@ -25,13 +25,18 @@ const Place = ({ row }: { row: TowerRow }) => {
 };
 
 /*
- * The driver panel's heading: team colour, full name (wraps, never cut short), code and team,
+ * The driver panel's heading: team colour, photo, full name (wraps, never cut short), code and team,
  * then where they are in the tower and the tyre they're on
  */
 export const DriverPanelHeader = ({ driver, row, headingId, tyreAge }: DriverPanelHeaderProps) => (
   // Clear of the panel's Close button
-  <div className="flex gap-3 pr-10">
-    <TeamBar colour={driver.colour} className="mt-1 h-9 w-1.5" />
+  <div className="flex gap-3 pr-10 @xl:pr-0">
+    <TeamBar colour={driver.colour} className="mt-1 h-12 w-1.5" />
+    <DriverPhoto
+      driver={{ code: driver.code, photo: driver.photo, teamColour: driver.colour }}
+      sizes="56px"
+      className="size-14 shrink-0"
+    />
     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
       <div>
         <h2
