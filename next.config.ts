@@ -50,6 +50,16 @@ const nextConfig: NextConfig = {
   // seasonStats.ts), so each server
   // function needs them beside it
   outputFileTracingIncludes: { '/**': ['./src/data/races/*', './src/data/standings/*'] },
+  images: {
+    // F1's driver photos (`DriverPhoto`), from the two hosts OpenF1's links use
+    remotePatterns: ['media.formula1.com', 'www.formula1.com'].map(hostname => ({
+      protocol: 'https',
+      hostname,
+      pathname: '/**'
+    })),
+    // Seconds: a photo changes a few times a season at most
+    minimumCacheTTL: 7 * 24 * 60 * 60
+  },
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
   experimental: {
     // Every route segment is prefetched as its own file. By default Next folds a small one into its

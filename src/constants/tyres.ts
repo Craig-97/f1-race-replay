@@ -18,3 +18,12 @@ export const COMPOUND_LETTER: Record<TyreCompound, string> = {
   wet: 'W',
   unknown: '?'
 };
+
+export const COMPOUND_NAME: Record<TyreCompound, string> = {
+  soft: 'Soft',
+  medium: 'Medium',
+  hard: 'Hard',
+  intermediate: 'Intermediate',
+  wet: 'Wet',
+  unknown: 'Unknown'
+};

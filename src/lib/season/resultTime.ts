@@ -83,3 +83,13 @@ export const resultTime = (row: ClassificationRow) => {
   if (row.gapToLeader !== null) return formatResultGap(row.gapToLeader);
   return '—';
 };
+
+/*
+ * Places a car made up from its grid slot (lost, when negative); null for one that didn't finish,
+ * or started from no known slot
+ */
+export const placesGained = ({
+  grid,
+  position
+}: Pick<ClassificationRow, 'grid' | 'position'>): number | null =>
+  grid === null || position === null ? null : grid - position;

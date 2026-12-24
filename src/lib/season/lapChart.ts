@@ -1,0 +1,74 @@
+import { secondInTeam } from './teammates';
+import { ClassificationRow, LapHistory } from './types';
+
+export interface LapChartDriver {
+  driverNumber: number;
+  code: string;
+  name: string;
+  teamColour: string;
+  dashed: boolean;
+  /* The place on the grid, then at the end of each lap; null once they've stopped */
+  places: (number | null)[];
+  /* Where they started and finished; null when unknown, and for a car that didn't finish */
+  grid: number | null;
+  finish: number | null;
+}
+
+/*
+ * Everyone's place at the end of every lap, from the grid (step 0) to the flag. A car that finished
+ * laps down keeps its line to the end, ranked behind those who've done more laps; one that retired
+ * stops at its last lap. Cars with no grid place (a pit-lane start) go behind the others.
+ */
+export const buildLapChart = ({
+  laps,
+  classification
+}: {
+  laps: LapHistory;
+  classification: ClassificationRow[];
+}): LapChartDriver[] => {
+  const historyOf = new Map(laps.drivers.map(driver => [driver.driverNumber, driver]));
+  const cars = classification.flatMap(row => {
+    const ends = historyOf.get(row.driverNumber)?.ends;
+    return ends?.length ? [{ row, ends }] : [];
+  });
+  const dashed = secondInTeam(
+    cars
+      .map(({ row }) => ({ id: row.driverNumber, team: row.team }))
+      .toSorted((a, b) => a.id - b.id)
+  );
+  const places = new Map(cars.map(({ row }) => [row.driverNumber, [] as (number | null)[]]));
+  const record = (order: typeof cars) => {
+    for (const { row } of cars) {
+      const place = order.findIndex(car => car.row === row);
+      places.get(row.driverNumber)!.push(place < 0 ? null : place + 1);
+    }
+  };
+
+  // The grid as it was, with a gap for a car that never completed a lap
+  const lastSlot = Math.max(0, ...classification.map(row => row.grid ?? 0));
+  const slotless = cars
+    .filter(({ row }) => row.grid === null)
+    .toSorted((a, b) => a.ends[0] - b.ends[0]);
+  for (const car of cars) {
+    places.get(car.row.driverNumber)!.push(car.row.grid ?? lastSlot + 1 + slotless.indexOf(car));
+  }
+  for (let lap = 1; lap <= laps.totalLaps; lap++) {
+    const done = ({ ends }: (typeof cars)[number]) => Math.min(ends.length, lap);
+    record(
+      cars
+        .filter(car => car.ends.length >= lap || car.row.status === 'finished')
+        .toSorted((a, b) => done(b) - done(a) || a.ends[done(a) - 1] - b.ends[done(b) - 1])
+    );
+  }
+
+  return cars.map(({ row }) => ({
+    driverNumber: row.driverNumber,
+    code: row.code,
+    name: row.name,
+    teamColour: row.teamColour,
+    dashed: dashed.has(row.driverNumber),
+    places: places.get(row.driverNumber)!,
+    grid: row.grid,
+    finish: row.position
+  }));
+};

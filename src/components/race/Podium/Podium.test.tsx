@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Podium } from './Podium';
 import { sampleClassification } from '~/test/races';
 
@@ -17,11 +17,45 @@ describe('Podium', () => {
     expect(places[2]).toHaveTextContent('+16.572s');
   });
 
-  it('puts P2, P1, P3 side by side on wider screens, with P1 raised', () => {
+  it('puts P2, P1, P3 side by side on wider screens, with P1 the tallest', () => {
     render(<Podium classification={sampleClassification} />);
     const [first, second, third] = screen.getAllByRole('listitem');
-    expect(first).toHaveClass('sm:order-2', 'sm:pb-16');
+    expect(first).toHaveClass('sm:order-2');
     expect(second).toHaveClass('sm:order-1');
     expect(third).toHaveClass('sm:order-3');
+    expect(first.querySelector('.lg\\:h-72')).toBeInTheDocument();
+  });
+
+  it('shows each photo, or the code for a driver without one', () => {
+    const photo = 'https://media.formula1.com/ver.png';
+    const { container } = render(
+      <Podium
+        classification={sampleClassification.map((row, i) => (i ? row : { ...row, photo }))}
+      />
+    );
+    const image = container.querySelector('img')!;
+    expect(image.src).toContain(encodeURIComponent(photo));
+    // Decorative: the name is beside it
+    expect(image).toHaveAttribute('alt', '');
+    expect(screen.getByText('PIA')).toBeInTheDocument();
+
+    // One that won't load gives way to the code too
+    fireEvent.error(image);
+    expect(container.querySelector('img')).not.toBeInTheDocument();
+    expect(screen.getByText('VER')).toBeInTheDocument();
+  });
+
+  it('says where each started and the places made up', () => {
+    const grids = [8, 1, null];
+    render(
+      <Podium
+        classification={sampleClassification.map((row, i) => ({ ...row, grid: grids[i] ?? null }))}
+      />
+    );
+    const [first, second, third] = screen.getAllByRole('listitem');
+    expect(first).toHaveTextContent('Started P8');
+    expect(first).toHaveTextContent('Up 7 places');
+    expect(second).toHaveTextContent('Down 1 place');
+    expect(third).toHaveTextContent('Start place unknown');
   });
 });

@@ -15,6 +15,9 @@ export const ClassificationHead = () => (
       <th scope="col" className={cn(CELL, WIDE_ONLY)}>
         Team
       </th>
+      <th scope="col" className={cn(CELL, WIDE_ONLY)}>
+        Grid
+      </th>
       <th scope="col" className={cn(CELL, WIDE_ONLY, 'text-right')}>
         Laps
       </th>

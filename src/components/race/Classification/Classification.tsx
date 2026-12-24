@@ -1,23 +1,55 @@
 import { CSSProperties, useId } from 'react';
-import { TeamBar } from '~/components/ui';
+import { DriverLink, PlacesChange, TeamBar } from '~/components/ui';
 import { cn } from '~/lib/cn';
-import { ClassificationRow, resultTime } from '~/lib/season';
+import { ClassificationRow, placesGained, resultTime } from '~/lib/season';
 import { ClassificationHead } from '../ClassificationHead';
-import { CELL, CODE, DRIVER, MAX_DELAY, ROW_STAGGER, TABLE, WIDE_ONLY } from './constants';
+import {
+  CELL,
+  CODE,
+  DRIVER,
+  GRID_LINE,
+  MAX_DELAY,
+  ROW_STAGGER,
+  TABLE,
+  WIDE_ONLY
+} from './constants';
+
+interface ClassificationProps {
+  classification: ClassificationRow[];
+  // The season the drivers' links go to
+  year: number;
+  // Hidden, as the tab above is its visible title
+  title?: string;
+}
+
+/* "8" and the places made up from there; "–" for a pit-lane start or a grid OpenF1 lacks */
+const Grid = ({ row }: { row: ClassificationRow }) => {
+  const places = placesGained(row);
+  return (
+    <span className="inline-flex items-center gap-2 num">
+      {row.grid ?? '–'}
+      {places === null ? null : <PlacesChange places={places} />}
+    </span>
+  );
+};
 
 /*
- * The full result: position, driver, team, laps, time or gap (DNF / DNS / DSQ for cars that
+ * The full result: position, driver, team, grid place, laps, time or gap (DNF / DNS / DSQ for cars that
  * didn't finish) and points. Rows fade in quickly in order; static with reduced motion. The tab
  * above is its visible title, so the heading is for screen readers.
  */
-export const Classification = ({ classification }: { classification: ClassificationRow[] }) => {
+export const Classification = ({
+  classification,
+  year,
+  title = 'Classification'
+}: ClassificationProps) => {
   // Next.js keeps visited races alive but hidden, so ids can't be fixed
   const id = useId();
 
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="sr-only">
-        Classification
+        {title}
       </h2>
       <div className="overflow-hidden rounded-xl border border-line bg-panel">
         <table className={TABLE}>
@@ -42,14 +74,22 @@ export const Classification = ({ classification }: { classification: Classificat
                       className={cn(CODE, 'font-display text-base leading-none font-bold italic')}>
                       {row.code}
                     </span>
-                    {/* Surname only at 375px, so every row stays on one line (the skeleton's row height) */}
-                    <span aria-hidden="true" className="text-muted sm:hidden">
-                      {row.surname}
-                    </span>
-                    <span className="text-pretty text-muted max-sm:sr-only">{row.name}</span>
+                    {/* Surname and grid at 375px, on two lines; the full name from sm */}
+                    <DriverLink year={year} code={row.code} className="text-pretty text-muted">
+                      <span aria-hidden="true" className="sm:hidden">
+                        {row.surname}
+                      </span>
+                      <span className="max-sm:sr-only">{row.name}</span>
+                    </DriverLink>
+                  </span>
+                  <span className={cn(GRID_LINE, 'text-faint')}>
+                    Grid <Grid row={row} />
                   </span>
                 </th>
                 <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>{row.team}</td>
+                <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>
+                  <Grid row={row} />
+                </td>
                 <td className={cn(CELL, WIDE_ONLY, 'text-right num text-muted')}>{row.laps}</td>
                 <td
                   className={cn(

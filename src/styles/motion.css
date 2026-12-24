@@ -198,6 +198,49 @@
 }
 
 /*
+ * A chart's lines revealed left to right: the box slides in from the left while its only child
+ * slides the other way, so the drawing stays put and only the edge moves. Reduced motion: static.
+ */
+@keyframes wipe-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes wipe-in-content {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@utility wipe-in {
+  overflow: hidden;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wipe-in 0.7s ease-out both;
+
+    & > * {
+      animation: wipe-in-content 0.7s ease-out both;
+    }
+  }
+}
+
+/* A tyre bar growing from the start line, delayed by `--grow-delay`. Reduced motion: static. */
+@keyframes grow-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@utility grow-in {
+  transform-origin: left;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: grow-in 0.5s var(--ease-spring) both;
+    animation-delay: var(--grow-delay, 0s);
+  }
+}
+
+/*
  * The landing page's lights-out intro, from first paint inside `data-intro="play"`, which the
  * server renders (`IntroScope`; ended by `useIntroPhase`, which finds two of these animations by
  * name). Five columns light, all go out at 2 s, the headline launches and the gantry leaves by

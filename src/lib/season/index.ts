@@ -1,5 +1,7 @@
+export * from './comparison';
 export * from './constants';
 export * from './driverName';
+export * from './lapChart';
 export * from './latest';
 export * from './localDate';
 export * from './resultTime';
@@ -8,4 +10,6 @@ export * from './seasonInUrl';
 export * from './slug';
 export * from './sprint';
 export * from './status';
+export * from './teammates';
+export * from './tyreHistory';
 export * from './types';

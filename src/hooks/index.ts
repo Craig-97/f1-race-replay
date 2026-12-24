@@ -21,6 +21,7 @@ export * from './useReplayClock';
 export * from './useReplayShortcuts';
 export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
+export * from './useScrolledIntoRow';
 export * from './useScrollReveal';
 export * from './useShortestAngle';
 export * from './useSoundMuted';

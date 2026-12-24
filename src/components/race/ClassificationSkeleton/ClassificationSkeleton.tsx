@@ -1,6 +1,6 @@
 import { Skeleton } from '~/components/ui';
 import { cn } from '~/lib/cn';
-import { CELL, CODE, DRIVER, TABLE, WIDE_ONLY } from '../Classification/constants';
+import { CELL, CODE, DRIVER, GRID_LINE, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { ClassificationHead } from '../ClassificationHead';
 
 // A full grid
@@ -35,9 +35,15 @@ export const ClassificationSkeleton = () => (
                   <Skeleton className={cn(LINE, 'w-20 sm:hidden')} />
                   <Skeleton className={cn(LINE, 'w-32 max-sm:hidden')} />
                 </span>
+                <span className={GRID_LINE}>
+                  <Skeleton className={cn(LINE, 'w-16')} />
+                </span>
               </td>
               <td className={cn(CELL, WIDE_ONLY)}>
                 <Skeleton className={cn(LINE, 'w-28')} />
+              </td>
+              <td className={cn(CELL, WIDE_ONLY)}>
+                <Skeleton className={cn(LINE, 'w-12')} />
               </td>
               <td className={cn(CELL, WIDE_ONLY)}>
                 <Skeleton className={cn(LINE, 'ml-auto w-6')} />

@@ -2,8 +2,8 @@
 
 import { AnimatePresence, m } from 'motion/react';
 import { INSTANT, STINT_GROW_SPRING } from '~/constants';
+import { COMPOUND_FILL, COMPOUND_LETTER } from '~/constants';
 import { DriverStint } from '~/lib/replay';
-import { COMPOUND_FILL, COMPOUND_LETTER } from './constants';
 
 interface StintStripProps {
   stints: DriverStint[];

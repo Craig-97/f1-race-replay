@@ -12,5 +12,8 @@ export const TABLE = 'w-full border-collapse text-left text-sm';
 export const DRIVER = 'flex items-center gap-2 sm:gap-2.5';
 export const CODE = 'w-8 shrink-0 sm:w-9';
 
+// The grid place under the surname at 375px, in line with it (past the team bar and code)
+export const GRID_LINE = 'mt-1 flex items-center gap-1.5 pl-13 text-xs sm:hidden';
+
 // Hidden at 375px, where the table keeps Pos, Driver, Time/Gap and Points
 export const WIDE_ONLY = 'max-sm:hidden';
