@@ -101,10 +101,14 @@ export const garageTimes = (
       final.to === series.length - 1 &&
       final.to - final.from >= STOPPED_FOR &&
       stoppedWhileRunning(series, final.from);
+    // Before anyone pushed it aside
+    const stop = spans.find(
+      ({ from, to }) => final && series[final.from] - series[to] <= PUSHED_METRES
+    );
     return {
       driver,
       garage: spans.filter(inGarage).map(({ from, to }) => ({ from, to })),
-      stopped: broken ? final.from : null
+      stopped: broken ? (stop ?? final).from : null
     };
   });
 };

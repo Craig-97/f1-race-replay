@@ -43,12 +43,12 @@ describe('garageTimes', () => {
     const pushed = [
       ...still(100, 0),
       ...lapFrom(0, 2500),
-      ...still(10, 2500),
+      ...still(20, 2500),
       ...lapFrom(2500, 100),
       ...still(200, 2600)
     ];
     // The clock stops as the car does
-    expect(times(pushed, second => (second < 155 ? 'runs' : 'stopped'))[0].stopped).toBe(161);
+    expect(times(pushed, second => (second < 160 ? 'runs' : 'stopped'))[0].stopped).toBe(149);
     // Driven round under the red flag to wait at the pit exit
     const back = [...still(100, 0), ...lapFrom(0, 2500), ...still(200, 2500)];
     expect(times(back, second => (second < 110 ? 'runs' : 'stopped'))[0].stopped).toBeNull();
