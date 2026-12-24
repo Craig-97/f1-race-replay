@@ -1,5 +1,6 @@
 export * from './BackLink';
 export * from './Button';
+export * from './ChartPanel';
 export * from './CircuitOutline';
 export * from './DriverLink';
 export * from './DriverPhoto';
@@ -11,6 +12,7 @@ export * from './PauseIcon';
 export * from './PlacesChange';
 export * from './PlayIcon';
 export * from './RestartIcon';
+export * from './ResultsNote';
 export * from './SectorTime';
 export * from './SegmentedControl';
 export * from './Skeleton';

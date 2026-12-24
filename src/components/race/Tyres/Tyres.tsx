@@ -1,11 +1,10 @@
 import { CSSProperties, useId } from 'react';
-import { TeamBar, TyreBadge } from '~/components/ui';
+import { ResultsNote, TeamBar, TyreBadge } from '~/components/ui';
+import { ChartPanel } from '~/components/ui';
 import { COMPOUND_FILL, COMPOUND_LETTER, COMPOUND_NAME } from '~/constants';
 import { countTicks, stepX } from '~/lib/charts';
 import { cn } from '~/lib/cn';
 import { TyreHistoryRow } from '~/lib/season';
-import { ChartPanel } from '../ChartPanel';
-import { ResultsNote } from '../ResultsNote';
 import { BAR_STAGGER, FITS_LAPS, FITS_LETTER, TYRE_BAR, TYRE_ROW } from './constants';
 
 interface TyresProps {

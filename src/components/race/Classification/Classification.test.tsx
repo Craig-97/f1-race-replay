@@ -54,7 +54,7 @@ describe('Classification', () => {
     const grid = (code: string) =>
       screen.getByRole('rowheader', { name: new RegExp(code) }).closest('tr')!.cells[3];
     expect(grid('VER')).toHaveTextContent('8');
-    expect(grid('VER')).toHaveTextContent('Up 7 places');
+    expect(within(grid('VER')).getByRole('img', { name: 'Up 7 places' })).toHaveTextContent('7');
     expect(grid('PIA').textContent).toBe('–');
     expect(grid('ALB').textContent).toBe('5');
   });

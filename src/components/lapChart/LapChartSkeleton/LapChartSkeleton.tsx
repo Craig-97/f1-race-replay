@@ -1,6 +1,5 @@
-import { Skeleton } from '~/components/ui';
+import { ChartPanel, Skeleton } from '~/components/ui';
 import { cn } from '~/lib/cn';
-import { ChartPanel } from '../ChartPanel';
 import { LAP_CHART_HEIGHT } from '../LapChart/constants';
 
 // A full grid

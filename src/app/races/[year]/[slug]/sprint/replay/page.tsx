@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { QueryProvider } from '~/components/query';
 import { ReplayHeader, ReplayPlayer, ReplaySkeleton } from '~/components/replay';
 import { ROUTES } from '~/constants';
 import { getLatestSprint, raceFrom } from '~/lib/data';
@@ -49,8 +50,10 @@ const SprintReplay = async ({ params }: Pick<Props, 'params'>) => {
 
 export default function SprintReplayPage({ params }: Props) {
   return (
-    <Suspense fallback={<ReplaySkeleton />}>
-      <SprintReplay params={params} />
-    </Suspense>
+    <QueryProvider>
+      <Suspense fallback={<ReplaySkeleton />}>
+        <SprintReplay params={params} />
+      </Suspense>
+    </QueryProvider>
   );
 }

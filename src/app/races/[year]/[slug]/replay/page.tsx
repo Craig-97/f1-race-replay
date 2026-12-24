@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { QueryProvider } from '~/components/query';
 import { ReplayHeader, ReplayPlayer, ReplaySkeleton } from '~/components/replay';
 import { ROUTES } from '~/constants';
 import { getLatestRace, getRace } from '~/lib/data';
@@ -54,8 +55,10 @@ const Replay = async ({ params }: { params: Params }) => {
 
 export default function ReplayPage({ params }: PageProps<'/races/[year]/[slug]/replay'>) {
   return (
-    <Suspense fallback={<ReplaySkeleton />}>
-      <Replay params={params} />
-    </Suspense>
+    <QueryProvider>
+      <Suspense fallback={<ReplaySkeleton />}>
+        <Replay params={params} />
+      </Suspense>
+    </QueryProvider>
   );
 }

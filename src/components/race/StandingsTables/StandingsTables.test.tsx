@@ -73,11 +73,16 @@ describe('StandingsTables', () => {
 
   it('shows the standing after the race, places gained or lost and points', () => {
     renderTables();
-    expect(cells(/^VER/)).toEqual(['1', '–No change', expect.any(String), '+31', '393']);
-    expect(cells(/^GAS/)).toEqual(['2', '2Up 2 places', expect.any(String), '+17', '26']);
-    expect(cells(/^OCO/)).toEqual(['3', '1Down 1 place', expect.any(String), '+0.5', '12.5']);
+    expect(cells(/^VER/)).toEqual(['1', '–', expect.any(String), '+31', '393']);
+    expect(cells(/^GAS/)).toEqual(['2', '2', expect.any(String), '+17', '26']);
+    expect(cells(/^OCO/)).toEqual(['3', '1', expect.any(String), '+0.5', '12.5']);
     expect(cells(/^BEA/)).toEqual(['4', 'New', expect.any(String), '–', '0']);
-    expect(cells(/Ferrari/)).toEqual(['2', '1Up 1 place', 'Ferrari', '–', '557']);
+    expect(cells(/Ferrari/)).toEqual(['2', '1', 'Ferrari', '–', '557']);
+    // The number alone doesn't say which way
+    const change = (name: string) => screen.getByRole('img', { name }).closest('tr');
+    expect(change('Up 2 places')).toHaveTextContent('GAS');
+    expect(change('Down 1 place')).toHaveTextContent('OCO');
+    expect(change('Up 1 place')).toHaveTextContent('Ferrari');
   });
 
   it('shows "–" for a missing position', () => {
@@ -124,8 +129,8 @@ describe('StandingsTables', () => {
     expect(cells(/^BEA/)).toEqual(['–', 'New', expect.any(String), '–', '0']);
     expect(teams('before')).toBeInTheDocument();
     // What the weekend changed is hidden, from screen readers too
-    for (const text of ['+17', 'Up 2 places']) {
-      const gain = screen.getByText(text).closest('[aria-hidden="true"]');
+    for (const shown of [screen.getByText('+17'), screen.getByLabelText('Up 2 places')]) {
+      const gain = shown.closest('[aria-hidden="true"]');
       await waitFor(() => expect(gain).toHaveStyle({ opacity: '0' }));
     }
 

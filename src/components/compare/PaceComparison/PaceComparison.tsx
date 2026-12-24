@@ -2,6 +2,8 @@
 
 import { useId, useState } from 'react';
 import { CursorChart } from '~/components/charts';
+import { ChartPanel } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { countTicks, niceTicks } from '~/lib/charts';
 import {
   DriverLapHistory,
@@ -11,10 +13,8 @@ import {
   lapTimes,
   paceDomain
 } from '~/lib/season';
-import { ChartPanel } from '../ChartPanel';
 import { CompareDriver } from '../Compare/constants';
 import { CompareReadout } from '../CompareReadout';
-import { SECTION_HEADING } from '../constants';
 import { GAP_HEIGHT, PACE_HEIGHT } from './constants';
 
 interface PaceComparisonProps {

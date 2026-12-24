@@ -1,6 +1,3 @@
-// The Podium heading and the results error's
-export const SECTION_HEADING = 'font-display text-2xl leading-none font-bold uppercase italic';
-
 /* The race page's tabs, in order. `key` is the route segment under the race, bar the first */
 export const RACE_TABS = [
   { key: 'classification', label: 'Classification' },

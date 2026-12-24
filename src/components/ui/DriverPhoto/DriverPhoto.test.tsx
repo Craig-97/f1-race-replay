@@ -29,6 +29,6 @@ describe('PlacesChange', () => {
     [0, 'No change']
   ])('says %i in words', (places, words) => {
     render(<PlacesChange places={places} />);
-    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: words })).toBeInTheDocument();
   });
 });

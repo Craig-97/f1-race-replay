@@ -54,8 +54,8 @@ describe('Podium', () => {
     );
     const [first, second, third] = screen.getAllByRole('listitem');
     expect(first).toHaveTextContent('Started P8');
-    expect(first).toHaveTextContent('Up 7 places');
-    expect(second).toHaveTextContent('Down 1 place');
+    expect(within(first).getByRole('img', { name: 'Up 7 places' })).toHaveTextContent('7');
+    expect(within(second).getByRole('img', { name: 'Down 1 place' })).toHaveTextContent('1');
     expect(third).toHaveTextContent('Start place unknown');
   });
 });

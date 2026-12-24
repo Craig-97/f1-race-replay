@@ -2,10 +2,10 @@
 
 import { useReplayStore } from '~/state/replay';
 import { ApproximateNote } from '../ApproximateNote';
-import { EventCard } from '../EventCard';
 import { FeedButton } from '../FeedButton';
 import { PlayOverlay } from '../PlayOverlay';
 import { RainOverlay } from '../RainOverlay';
+import { EventCard } from '../ReplayExtras';
 import { SoundToggle } from '../SoundToggle';
 import { StartLights } from '../StartLights';
 import { TrackMap } from '../TrackMap';

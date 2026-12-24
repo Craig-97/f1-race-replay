@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
-import { LapChart, LapChartSkeleton, RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
+import { LapChart, LapChartSkeleton } from '~/components/lapChart';
+import { RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
 import {
   finishedRaceFrom,
   getLapHistory,

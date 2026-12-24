@@ -1,8 +1,8 @@
 import { CSSProperties } from 'react';
 import { DriverPhoto, PlacesChange, TeamBar } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { cn } from '~/lib/cn';
 import { ClassificationRow, placesGained, resultTime } from '~/lib/season';
-import { SECTION_HEADING } from '../constants';
 import {
   PLACES,
   PODIUM_CARD,

@@ -1,3 +1,4 @@
+export * from './headings';
 export * from './intro';
 export * from './motion';
 export * from './replay';

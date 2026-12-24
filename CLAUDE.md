@@ -43,9 +43,14 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
   component group, import from its barrel in one line; inside it, import siblings directly.
 - The exception is `components/replay`: its barrel registers the whole player (~100 KB), so only
-  the replay group, the replay page and the home live hero import it (ESLint rejects it in other
-  components and routes; tests may). A light piece another page needs gets its own group, like
-  the replay link in `components/links`.
+  the replay group and the replay pages import it (ESLint rejects it in other components and
+  routes; tests may). The home live hero imports its two pieces from their own folders. A light
+  piece another page needs gets its own group, like the replay link in `components/links`.
+- A barrel a page imports loads every client component in it. Client code only one route needs
+  gets its own group (`components/compare`, `components/lapChart`), so other pages don't load it.
+- TanStack Query isn't in the root layout: `QueryProvider` (`components/query`) wraps only the
+  pages that fetch, and a replay link imports the query code on intent. Replay parts that start
+  empty or closed load after the player, through `ReplayExtras`.
 - Same feature, same name: one label for one action everywhere it appears.
 
 ## Server and client

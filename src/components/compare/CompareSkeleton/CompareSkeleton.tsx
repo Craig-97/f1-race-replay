@@ -1,7 +1,6 @@
-import { Skeleton } from '~/components/ui';
-import { ChartPanel } from '../ChartPanel';
+import { ChartPanel, Skeleton } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { COMPARE_PICKERS } from '../Compare/constants';
-import { SECTION_HEADING } from '../constants';
 import { GAP_HEIGHT, PACE_HEIGHT } from '../PaceComparison/constants';
 
 /* The Compare tab's layout while it streams in: both pickers, then the race pace charts */

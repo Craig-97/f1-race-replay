@@ -1,6 +1,6 @@
 import { Skeleton } from '~/components/ui';
+import { ChartPanel } from '~/components/ui';
 import { cn } from '~/lib/cn';
-import { ChartPanel } from '../ChartPanel';
 import { TYRE_BAR, TYRE_ROW } from '../Tyres/constants';
 
 // A full grid

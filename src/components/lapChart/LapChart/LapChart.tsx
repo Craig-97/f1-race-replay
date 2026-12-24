@@ -2,10 +2,9 @@
 
 import { useId } from 'react';
 import { HighlightChart } from '~/components/charts';
+import { ChartPanel, ResultsNote } from '~/components/ui';
 import { countTicks } from '~/lib/charts';
 import { LapChartDriver } from '~/lib/season';
-import { ChartPanel } from '../ChartPanel';
-import { ResultsNote } from '../ResultsNote';
 import { LAP_CHART_HEIGHT, PLACE_TICKS } from './constants';
 
 const ending = ({ status, finish, places }: LapChartDriver) => {

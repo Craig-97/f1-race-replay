@@ -1,11 +1,11 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { ResultsNote } from '~/components/ui';
 import { LapHistory } from '~/lib/season';
 import { DriverPicker } from '../DriverPicker';
 import { LapComparison } from '../LapComparison';
 import { PaceComparison } from '../PaceComparison';
-import { ResultsNote } from '../ResultsNote';
 import { COMPARE_PICKERS, CompareDriver } from './constants';
 
 interface CompareProps {

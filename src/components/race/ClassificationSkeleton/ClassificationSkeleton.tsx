@@ -1,6 +1,6 @@
 import { Skeleton } from '~/components/ui';
 import { cn } from '~/lib/cn';
-import { CELL, CODE, DRIVER, GRID_LINE, TABLE, WIDE_ONLY } from '../Classification/constants';
+import { CELL, TABLE, WIDE_ONLY } from '../Classification/constants';
 import { ClassificationHead } from '../ClassificationHead';
 
 // A full grid
@@ -26,18 +26,10 @@ export const ClassificationSkeleton = ({ title = 'Classification' }: { title?: s
                 <Skeleton className={cn(LINE, 'w-5')} />
               </td>
               <td className={CELL}>
-                <span className={DRIVER}>
-                  <Skeleton className="h-4 w-1" />
-                  <span className={CODE}>
-                    <Skeleton className="h-4 w-full" />
-                  </span>
-                  {/* Surname at 375px, full name from sm up */}
-                  <Skeleton className={cn(LINE, 'w-20 sm:hidden')} />
-                  <Skeleton className={cn(LINE, 'w-32 max-sm:hidden')} />
-                </span>
-                <span className={GRID_LINE}>
-                  <Skeleton className={cn(LINE, 'w-16')} />
-                </span>
+                {/* The team bar, code and name in one: a page draws every row before its first paint */}
+                <Skeleton className={cn(LINE, 'w-33 sm:w-45')} />
+                {/* The grid place under it at 375px */}
+                <Skeleton className={cn(LINE, 'mt-1 ml-13 w-16 text-xs sm:hidden')} />
               </td>
               <td className={cn(CELL, WIDE_ONLY)}>
                 <Skeleton className={cn(LINE, 'w-28')} />

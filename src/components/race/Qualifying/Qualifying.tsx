@@ -1,5 +1,5 @@
 import { CSSProperties, Fragment, useId } from 'react';
-import { DriverLink, TeamBar } from '~/components/ui';
+import { DriverLink, ResultsNote, TeamBar } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { formatLapGap, formatLapTime, QualifyingRow } from '~/lib/season';
 import {
@@ -12,7 +12,6 @@ import {
   WIDE_ONLY
 } from '../Classification/constants';
 import { QualifyingHead } from '../QualifyingHead';
-import { ResultsNote } from '../ResultsNote';
 import { DIVIDER, TIME_CELL } from './constants';
 
 interface LapProps {

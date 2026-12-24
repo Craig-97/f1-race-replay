@@ -3,9 +3,8 @@
 import { ReactNode, useId } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import { LayoutMotion } from '~/components/providers';
-import { INSTANT, STANDINGS_PANEL_FADE } from '~/constants';
+import { INSTANT, SECTION_HEADING, STANDINGS_PANEL_FADE } from '~/constants';
 import { cn } from '~/lib/cn';
-import { SECTION_HEADING } from '../constants';
 import { STANDINGS_PANEL, STANDINGS_PANEL_HEADING } from '../StandingsTables/constants';
 
 interface StandingsPanelProps {

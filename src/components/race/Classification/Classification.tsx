@@ -26,10 +26,10 @@ interface ClassificationProps {
 const Grid = ({ row }: { row: ClassificationRow }) => {
   const places = placesGained(row);
   return (
-    <span className="inline-flex items-center gap-2 num">
+    <>
       {row.grid ?? '–'}
-      {places === null ? null : <PlacesChange places={places} />}
-    </span>
+      {places === null ? null : <PlacesChange places={places} className="ml-2" />}
+    </>
   );
 };
 
@@ -83,11 +83,14 @@ export const Classification = ({
                     </DriverLink>
                   </span>
                   <span className={cn(GRID_LINE, 'text-faint')}>
-                    Grid <Grid row={row} />
+                    Grid{' '}
+                    <span className="num">
+                      <Grid row={row} />
+                    </span>
                   </span>
                 </th>
                 <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>{row.team}</td>
-                <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>
+                <td className={cn(CELL, WIDE_ONLY, 'num whitespace-nowrap text-muted')}>
                   <Grid row={row} />
                 </td>
                 <td className={cn(CELL, WIDE_ONLY, 'text-right num text-muted')}>

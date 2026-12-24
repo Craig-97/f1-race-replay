@@ -16,6 +16,21 @@
   color: var(--color-muted);
 }
 
+/* A small chevron before the text, pointing up, in its colour: places gained (`PlacesChange`) */
+@utility chevron {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+
+  &::before {
+    content: '';
+    width: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 3);
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 7.5 6 4l3.5 3.5'/%3E%3C/svg%3E");
+  }
+}
+
 /* Glassy panel: cards, the timing tower, the podium */
 @utility panel {
   border: 1px solid var(--color-line);

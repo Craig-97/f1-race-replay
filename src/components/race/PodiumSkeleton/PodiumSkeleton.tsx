@@ -1,6 +1,6 @@
 import { Skeleton } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { cn } from '~/lib/cn';
-import { SECTION_HEADING } from '../constants';
 import {
   PLACES,
   PODIUM_CARD,

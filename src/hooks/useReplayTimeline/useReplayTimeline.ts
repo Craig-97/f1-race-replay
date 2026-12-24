@@ -1,7 +1,6 @@
-import { preload } from 'react-dom';
 import { useQuery, UseQueryResult } from '@tanstack/react-query';
-import { ROUTES } from '~/constants';
 import { DecodedTimeline } from '~/lib/replay';
+import { preloadReplayTimeline } from '~/lib/replay/preload';
 import { isRetryable, ReplayRequestError, replayTimelineQuery } from '~/lib/replay/query';
 
 /*
@@ -23,13 +22,6 @@ const phaseOf = ({
   if (fetchStatus !== 'idle' && isRetryable(failureReason)) return 'retrying';
   return 'loading';
 };
-
-/*
- * Starts the browser downloading a race's timeline ahead of the query's fetch, which has the same
- * URL and mode and so is handed this response. Asking again for the same race does nothing.
- */
-export const preloadReplayTimeline = (sessionKey: number) =>
-  preload(ROUTES.replayTimeline(sessionKey), { as: 'fetch', crossOrigin: 'anonymous' });
 
 /* A race's decoded replay timeline from our route handler, and where loading it has got to */
 export const useReplayTimeline = (sessionKey: number) => {

@@ -41,7 +41,10 @@ describe('FeedPanel', () => {
   it('shows what has happened, newest first, and nothing from later', async () => {
     const { store } = renderStage();
     await userEvent.click(feedButton());
-    expect(feed()).toHaveTextContent('Nothing has happened yet.');
+    // Its code loads after the replay
+    expect(await screen.findByRole('region', { name: 'Race feed' })).toHaveTextContent(
+      'Nothing has happened yet.'
+    );
 
     act(() => store.getState().seek(50));
     const seen = store.getState().feed.filter(event => event.time <= 50);
@@ -58,7 +61,7 @@ describe('FeedPanel', () => {
     act(() => store.getState().seek(100));
     await userEvent.click(feedButton());
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Radio' }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Radio' }));
     expect(rows()).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(feed()).not.toBeInTheDocument();

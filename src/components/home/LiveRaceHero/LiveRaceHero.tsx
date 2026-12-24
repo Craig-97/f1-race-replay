@@ -1,6 +1,8 @@
 import { RaceMeta, TeamGlow, WinnerTag } from '~/components/calendar';
 import { PrefetchReplayLink } from '~/components/links';
-import { IntroLights, ReplayPreview } from '~/components/replay';
+// Not from the barrel, which registers the whole player
+import { IntroLights } from '~/components/replay/IntroLights';
+import { ReplayPreview } from '~/components/replay/ReplayPreview';
 import { buttonVariants, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { ReplayTimeline } from '~/lib/replay';

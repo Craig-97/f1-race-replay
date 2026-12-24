@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import { cn } from '~/lib/cn';
+import { imageSources } from '~/lib/images';
 
 interface DriverPhotoProps {
   driver: { code: string; photo: string | null; teamColour: string };
@@ -24,13 +24,17 @@ export const DriverPhoto = ({ driver, sizes, className }: DriverPhotoProps) => {
   return (
     <span aria-hidden="true" className={cn('relative block overflow-hidden', className)}>
       {photo && photo !== broken ? (
-        <Image
-          src={photo}
+        // eslint-disable-next-line @next/next/no-img-element -- see `imageSources`
+        <img
+          {...imageSources(photo)}
           alt=""
-          fill
           sizes={sizes}
+          loading="lazy"
+          // After the page's own code: it's decoration
+          fetchPriority="low"
+          decoding="async"
           onError={() => setBroken(photo)}
-          className="object-contain object-bottom"
+          className="absolute inset-0 size-full object-contain object-bottom"
         />
       ) : (
         <span

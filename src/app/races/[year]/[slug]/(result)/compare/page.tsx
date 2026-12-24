@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
-import { Compare, CompareSkeleton, RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
+import { Compare, CompareSkeleton } from '~/components/compare';
+import { QueryProvider } from '~/components/query';
+import { RaceTabPanel, ResultsErrorBoundary } from '~/components/race';
 import {
   finishedRaceFrom,
   getLapHistory,
@@ -58,7 +60,9 @@ export default function ComparePage({ params }: PageProps<'/races/[year]/[slug]/
     <RaceTabPanel>
       <ResultsErrorBoundary heading="Compare" subject="the lap times" hideHeading>
         <Suspense fallback={<CompareSkeleton />}>
-          <RaceCompare params={params} />
+          <QueryProvider>
+            <RaceCompare params={params} />
+          </QueryProvider>
         </Suspense>
       </ResultsErrorBoundary>
     </RaceTabPanel>

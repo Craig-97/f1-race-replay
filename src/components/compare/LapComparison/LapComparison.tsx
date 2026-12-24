@@ -4,13 +4,12 @@ import { useId, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useInView } from 'motion/react';
 import { CursorChart } from '~/components/charts';
-import { Button, Skeleton } from '~/components/ui';
+import { Button, ChartPanel, Skeleton } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { formatLapTime, LapTelemetry, TELEMETRY_STEPS } from '~/lib/season';
 import { telemetryQuery } from '~/lib/season/telemetryQuery';
-import { ChartPanel } from '../ChartPanel';
 import { CompareDriver } from '../Compare/constants';
 import { CompareReadout } from '../CompareReadout';
-import { SECTION_HEADING } from '../constants';
 import { TELEMETRY_CHARTS, TELEMETRY_MIN_HEIGHT } from './constants';
 
 interface LapComparisonProps {

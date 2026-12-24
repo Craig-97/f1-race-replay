@@ -1,9 +1,8 @@
 import { PrefetchReplayLink } from '~/components/links';
-import { buttonVariants, PlayIcon } from '~/components/ui';
+import { buttonVariants, PlayIcon, ResultsNote } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { ClassificationRow, formatLocalDate, Race } from '~/lib/season';
 import { Classification } from '../Classification';
-import { ResultsNote } from '../ResultsNote';
 
 interface SprintResultProps {
   // The sprint as a race of its own (`sprintRace`)

@@ -1,9 +1,9 @@
 import { useId } from 'react';
+import { ResultsNote } from '~/components/ui';
 import { FastestLapRow } from '~/lib/season';
 import { TABLE } from '../Classification/constants';
 import { FastestLapsHead } from '../FastestLapsHead';
 import { FastestLapsRow } from '../FastestLapsRow';
-import { ResultsNote } from '../ResultsNote';
 
 /*
  * Every driver's quickest lap, ranked, with the fastest lap and the quickest sectors in purple.

@@ -1,13 +1,12 @@
 'use client';
 
 import { useId } from 'react';
-import { SegmentedControl, TeamBar } from '~/components/ui';
+import { ResultsNote, SegmentedControl, TeamBar } from '~/components/ui';
 import { useFadingSwitch, useStandingsAutoplay } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { RaceStandings, StandingsView } from '~/lib/season';
 import { DRIVER } from '../Classification/constants';
 import { DriverStandingName } from '../DriverStandingName';
-import { ResultsNote } from '../ResultsNote';
 import { StandingsPanel } from '../StandingsPanel';
 import { StandingsTable } from '../StandingsTable';
 import { comparisonLine } from './comparisonLine';
