@@ -4,7 +4,10 @@ import { useReplayStore, useReplayStoreApi } from '~/state/replay';
 
 /* How long a card stays (ms) while the replay plays */
 const STAYS = 5000;
-/* A card gives way to a lesser one only after this long (ms), so fast playback stays readable */
+/*
+ * A card gives way to a lesser one only after this long (ms), so fast playback stays readable, and
+ * never while its clip plays
+ */
 const HOLDS = 1500;
 
 /* Which events matter more: a flag or penalty, a retirement, radio, then a pass */
@@ -52,7 +55,10 @@ export const useEventCard = () => {
       if (passed.length === 0) return;
       const event = passed.reduce((best, next) => (weight(next) >= weight(best) ? next : best));
       const now = performance.now();
-      if (shown && now - shown.at < HOLDS && weight(event) <= weight(shown.event)) return;
+      // Its card has the clip's Stop button
+      const clipPlaying = shown !== null && store.getState().radio === shown.event.id;
+      const held = shown !== null && (clipPlaying || now - shown.at < HOLDS);
+      if (shown && held && weight(event) <= weight(shown.event)) return;
       shown = { event, at: now };
       setCard(event);
     });

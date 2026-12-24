@@ -25,6 +25,9 @@ export type GapMode = 'interval' | 'leader';
 /* A seek further than this (seconds) moves the tower rows without layout animation */
 const JUMP_SECONDS = 30;
 
+/* "Previous moment" this soon (ms) after a jump to one goes to the moment before it */
+const JUMP_AGAIN = 2000;
+
 /* Shift + ← within this many seconds of a lap's start goes to the lap before */
 const LAP_START_GRACE = 1;
 
@@ -189,6 +192,9 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
 
     const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
 
+    /* The last jump to a key moment */
+    let lastJump: { start: number; at: number; seekId: number } | null = null;
+
     /* Moves the clock and shows that moment straight away, on the way to a key moment or not */
     const jumpTo = (time: number, { comingUp = null }: { comingUp?: Moment | null } = {}) => {
       const target = clamp(time, timeline.duration);
@@ -264,8 +270,17 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       seekBy: seconds => jumpTo(clock.get() + seconds),
       seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
       seekMoment: direction => {
-        const moment = momentFrom(get().moments, { time: clock.get(), direction });
-        if (moment) jumpTo(momentStart(moment), { comingUp: moment });
+        const now = performance.now();
+        // Pressed again soon after a jump, it goes on from there: at 60× playback is already well
+        // past that moment's start, and would jump to it again
+        const again =
+          lastJump && lastJump.seekId === get().seekId && now - lastJump.at < JUMP_AGAIN;
+        const time = direction === -1 && again ? lastJump!.start : clock.get();
+        const moment = momentFrom(get().moments, { time, direction });
+        if (!moment) return;
+        const start = momentStart(moment);
+        jumpTo(start, { comingUp: moment });
+        lastJump = { start, at: now, seekId: get().seekId };
       },
       grab: () => settle({ scrubbing: true }),
       release: () => set({ scrubbing: false }),

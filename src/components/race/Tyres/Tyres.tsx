@@ -1,6 +1,5 @@
 import { CSSProperties, useId } from 'react';
-import { ResultsNote, TeamBar, TyreBadge } from '~/components/ui';
-import { ChartPanel } from '~/components/ui';
+import { ChartPanel, ResultsNote, TeamBar, TyreBadge } from '~/components/ui';
 import { COMPOUND_FILL, COMPOUND_LETTER, COMPOUND_NAME } from '~/constants';
 import { countTicks, stepX } from '~/lib/charts';
 import { cn } from '~/lib/cn';

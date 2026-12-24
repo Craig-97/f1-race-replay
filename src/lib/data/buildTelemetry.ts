@@ -47,10 +47,9 @@ export const buildTelemetry = (samples: CarSample[], lap: TimedLap): LapTelemetr
 
   const at = Array.from({ length: TELEMETRY_STEPS }, (_, step) => {
     const wanted = start + (length * step) / (TELEMETRY_STEPS - 1);
-    const next = Math.max(
-      1,
-      distance.findIndex(metres => metres >= wanted)
-    );
+    const reached = distance.findIndex(metres => metres >= wanted);
+    // Rounding can put the last step just past a feed that ended early
+    const next = reached === -1 ? distance.length - 1 : Math.max(1, reached);
     const span = distance[next] - distance[next - 1];
     const share = span > 0 ? Math.min(1, Math.max(0, (wanted - distance[next - 1]) / span)) : 0;
     return { from: own[next - 1], to: own[next], share };

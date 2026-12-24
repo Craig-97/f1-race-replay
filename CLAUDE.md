@@ -50,7 +50,8 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   gets its own group (`components/compare`, `components/lapChart`), so other pages don't load it.
 - TanStack Query isn't in the root layout: `QueryProvider` (`components/query`) wraps only the
   pages that fetch, and a replay link imports the query code on intent. Replay parts that start
-  empty or closed load after the player, through `ReplayExtras`.
+  empty or closed load after the player, through `ReplayExtras`. Never keep a failed `import()`: a
+  panel says so and asks again (`useLatePart`).
 - Same feature, same name: one label for one action everywhere it appears.
 
 ## Server and client

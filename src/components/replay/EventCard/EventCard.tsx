@@ -1,7 +1,7 @@
 'use client';
 
 import { ReactNode } from 'react';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useIsPresent } from 'motion/react';
 import { DriverPhoto } from '~/components/ui';
 import { EVENT_CARD_FADE, EVENT_CARD_SPRING } from '~/constants';
 import { useEventCard, useFocusHandoff } from '~/hooks';
@@ -18,12 +18,9 @@ import { KIND_LABELS } from './constants';
  */
 export const EventCard = () => {
   const { card, comingUp } = useEventCard();
-  const playButtonRef = useReplayStore(s => s.playButtonRef);
-  // Its Play button may hold focus as the card leaves
-  const ref = useFocusHandoff<HTMLDivElement>({ leaving: card === null, to: playButtonRef });
 
   return (
-    <div ref={ref} className="empty:hidden">
+    <div className="empty:hidden">
       <AnimatePresence mode="popLayout">
         {card ? <Card key={card.id} label={KIND_LABELS[card.kind]} event={card} /> : null}
         {!card && comingUp ? (
@@ -45,8 +42,14 @@ const Card = ({ label, event, children }: CardProps) => {
     s.timeline.drivers.find(({ number }) => number === event?.driver)
   );
 
+  const playButtonRef = useReplayStore(s => s.playButtonRef);
+  // Its Play button may hold focus as the card leaves, or as another takes its place
+  const present = useIsPresent();
+  const ref = useFocusHandoff<HTMLDivElement>({ leaving: !present, to: playButtonRef });
+
   return (
     <m.div
+      ref={ref}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, transition: EVENT_CARD_FADE }}

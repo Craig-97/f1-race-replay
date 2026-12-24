@@ -8,5 +8,11 @@ let browserClient: QueryClient | undefined;
  */
 export const getQueryClient = () => {
   if (typeof window === 'undefined') return new QueryClient();
-  return (browserClient ??= new QueryClient());
+  if (!browserClient) {
+    browserClient = new QueryClient();
+    // A fetch paused in a hidden or offline tab only resumes on a mounted client, and a link's fetch
+    // may run on a page with no provider to mount it
+    browserClient.mount();
+  }
+  return browserClient;
 };

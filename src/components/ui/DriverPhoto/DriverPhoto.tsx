@@ -26,6 +26,10 @@ export const DriverPhoto = ({ driver, sizes, className }: DriverPhotoProps) => {
       {photo && photo !== broken ? (
         // eslint-disable-next-line @next/next/no-img-element -- see `imageSources`
         <img
+          // One that failed before hydration raised its error with nobody listening
+          ref={img => {
+            if (img?.complete && img.currentSrc && img.naturalWidth === 0) setBroken(photo);
+          }}
           {...imageSources(photo)}
           alt=""
           sizes={sizes}

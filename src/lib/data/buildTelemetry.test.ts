@@ -45,6 +45,21 @@ describe('buildTelemetry', () => {
     expect(new Set(telemetry.brake)).toEqual(new Set([0, 100]));
   });
 
+  it('ends on the last values when the feed stops before the line', () => {
+    // Speeds whose distances don't add up to round numbers
+    const uneven = samples.map((sample, index) => ({
+      ...sample,
+      speed: sample.speed - (index % 7)
+    }));
+    for (let short = 5; short < 120; short++) {
+      const cut = buildTelemetry(
+        uneven.slice(0, -short),
+        lap() as Parameters<typeof buildTelemetry>[1]
+      )!;
+      expect(cut.gear.at(-1)).toBe(8);
+    }
+  });
+
   it('is null when the feed dropped out', () => {
     expect(
       buildTelemetry(samples.slice(0, 50), lap() as Parameters<typeof buildTelemetry>[1])

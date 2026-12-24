@@ -1,5 +1,4 @@
-import { Skeleton } from '~/components/ui';
-import { ChartPanel } from '~/components/ui';
+import { ChartPanel, Skeleton } from '~/components/ui';
 import { cn } from '~/lib/cn';
 import { TYRE_BAR, TYRE_ROW } from '../Tyres/constants';
 

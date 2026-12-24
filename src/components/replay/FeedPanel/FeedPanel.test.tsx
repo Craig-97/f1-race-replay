@@ -30,6 +30,14 @@ const rows = () => within(feed()!).queryAllByRole('listitem');
 /* As a frame of playback: the clock moves on with no seek */
 const playTo = (store: ReplayStore, time: number) => act(() => store.getState().clock.set(time));
 
+// The cards' and panels' code loads after the replay: have it here for every test, in any order
+beforeAll(async () => {
+  const { unmount } = renderStage();
+  await vi.dynamicImportSettled();
+  await act(async () => undefined);
+  unmount();
+});
+
 beforeEach(() => {
   localStorage.clear();
   setSoundMuted(false);
@@ -104,7 +112,8 @@ describe('FeedPanel', () => {
 
 describe('EventCard', () => {
   it('shows an event as the replay plays through it, then leaves', async () => {
-    vi.useFakeTimers();
+    // Real frames throughout: one asked for on a fake clock would be lost, and stop all animation
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const { store } = renderStage();
     act(() => store.getState().seek(49));
     act(() => store.getState().play());
@@ -161,6 +170,35 @@ describe('team radio', () => {
     act(() => set(store));
     playTo(store, 35);
     expect(playing(store)).toBeNull();
+  });
+
+  it('keeps the clip’s card, with its Stop button, until the clip ends', async () => {
+    const clock = vi.spyOn(performance, 'now');
+    // A pass 5 s after the clip starts
+    const { store } = beforeClip({ overtakes: [[400, 3, 2, 2]] });
+    await vi.dynamicImportSettled();
+    clock.mockReturnValue(0);
+    playTo(store, 35);
+    const stop = await screen.findByRole('button', { name: 'Stop D1 radio' });
+    act(() => stop.focus());
+
+    clock.mockReturnValue(5000);
+    playTo(store, 40);
+    expect(screen.queryByText('On track')).not.toBeInTheDocument();
+    expect(stop).toHaveFocus();
+    clock.mockRestore();
+  });
+
+  it('hands focus on when a bigger event takes the card’s place', () => {
+    const { store } = beforeClip();
+    playTo(store, 35);
+    act(() => screen.getByRole('button', { name: 'Stop D1 radio' }).focus());
+    playTo(store, 50);
+    expect(store.getState().playButtonRef.current).toHaveFocus();
+    // The old card, still fading out, can't take it back
+    expect(screen.queryByRole('button', { name: 'Stop D1 radio' })?.closest('[inert]')).not.toBe(
+      null
+    );
   });
 
   it('does not play by itself with auto-play off, which is remembered', async () => {
@@ -249,6 +287,19 @@ describe('key moments', () => {
 
     act(() => store.getState().seekBy(1));
     await waitFor(() => expect(screen.queryByText('Coming up')).not.toBeInTheDocument());
+  });
+
+  it('goes back past the moment just jumped to, however fast it plays', () => {
+    const { store } = renderStage({ overtakes: [] });
+    act(() => store.getState().seek(60));
+    act(() => store.getState().setSpeed(60));
+    act(() => store.getState().play());
+    act(() => store.getState().seekMoment(-1));
+    expect(store.getState().clock.get()).toBe(40);
+    // A twentieth of a second later
+    playTo(store, 43);
+    act(() => store.getState().seekMoment(-1));
+    expect(store.getState().clock.get()).toBe(15);
   });
 
   it('marks each on the timeline', () => {

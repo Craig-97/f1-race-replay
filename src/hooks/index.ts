@@ -6,6 +6,7 @@ export * from './useFadingSwitch';
 export * from './useFitsWidth';
 export * from './useFocusHandoff';
 export * from './useHiddenCount';
+export * from './useLatePart';
 export * from './useIntentPrefetch';
 export * from './useIntroPhase';
 export * from './useIntroTracker';

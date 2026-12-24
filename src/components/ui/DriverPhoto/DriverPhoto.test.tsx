@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PlacesChange } from '../PlacesChange';
 import { DriverPhoto } from './DriverPhoto';
 
@@ -8,6 +9,21 @@ describe('DriverPhoto', () => {
   it('shows the code when there is no photo', () => {
     render(<DriverPhoto driver={{ ...driver, photo: null }} sizes="100px" />);
     expect(screen.getByText('VER')).toBeInTheDocument();
+  });
+
+  it('falls back when the photo failed before the page hydrated', async () => {
+    const photo = <DriverPhoto driver={driver} sizes="100px" />;
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(photo);
+    const img = container.querySelector('img')!;
+    // As the browser leaves an image that failed
+    Object.defineProperties(img, {
+      complete: { value: true },
+      currentSrc: { value: img.src },
+      naturalWidth: { value: 0 }
+    });
+    render(photo, { container, hydrate: true });
+    await waitFor(() => expect(container).toHaveTextContent('VER'));
   });
 
   it('falls back to the code when the photo won’t load, and tries another driver’s', () => {
