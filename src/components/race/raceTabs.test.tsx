@@ -250,7 +250,7 @@ describe('Compare', () => {
     expect(screen.getByRole('row', { name: /PIA/, hidden: false })).toBeTruthy();
     expect(screen.getAllByText('1.5s behind')).toHaveLength(1);
     fireEvent.keyDown(gap, { key: 'Escape' });
-    expect(screen.getByText('Point at a chart to read a lap.')).toBeInTheDocument();
+    expect(screen.getByText('Point at or tap a chart to read a lap.')).toBeInTheDocument();
     await screen.findByRole('slider', { name: 'Speed' });
   });
 

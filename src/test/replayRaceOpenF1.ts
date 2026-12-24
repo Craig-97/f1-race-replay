@@ -34,7 +34,9 @@ export const RACE_ROWS: Record<string, unknown[]> = {
   pit: pits,
   race_control: raceControl,
   session_result: results,
-  weather
+  weather,
+  team_radio: [],
+  overtakes: []
 };
 
 /*

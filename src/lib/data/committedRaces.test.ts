@@ -4,6 +4,7 @@ import path from 'node:path';
 import { cacheLife } from 'next/cache';
 import { REPLAY_VERSION } from '~/lib/replay';
 import { weekendRaces } from '~/lib/season';
+import { rankQualifying } from './buildQualifying';
 import { committedReplayKeys, getCommittedReplay, getCommittedResults } from './committedRaces';
 import { getFastestLaps } from './fastestLaps';
 import { getFinishedSeason, raceDataSeasons } from './finishedSeasons';
@@ -87,6 +88,36 @@ describe('the committed races', () => {
     expect(to - from).toBeGreaterThan(9000);
     expect(replay.positionQuality).toBe('good');
     expect(raceInvariantProblems(replay)).toEqual([]);
+  });
+
+  it('agree with how qualifying is ranked now', () => {
+    const outdated = finished.filter(({ sessionKey, year }) => {
+      const { qualifying } = getCommittedResults(sessionKey);
+      return (
+        qualifying &&
+        JSON.stringify(rankQualifying(qualifying, { year })) !== JSON.stringify(qualifying)
+      );
+    });
+    expect(outdated.map(race => `${race.year} ${race.name}`)).toEqual([]);
+  });
+
+  // Tyres and the lap chart are drawn from these
+  it('have laps for every car classified, disqualified ones too, in stints of a lap or more', () => {
+    const problems = finished.flatMap(({ sessionKey, year, name }) => {
+      const { classification, laps } = getCommittedResults(sessionKey);
+      if (!laps) return [];
+      const ran = new Map(laps.drivers.map(driver => [driver.driverNumber, driver]));
+      return classification!.flatMap(({ driverNumber, code, status, laps: done }) => {
+        const own = ran.get(driverNumber);
+        const lost = !own && (done > 0 || status === 'dsq');
+        const empty = own?.stints.some(({ firstLap, lastLap }) => lastLap < firstLap);
+        return [
+          ...(lost ? [`${year} ${name}: no laps for ${code}`] : []),
+          ...(empty ? [`${year} ${name}: empty stint for ${code}`] : [])
+        ];
+      });
+    });
+    expect(problems).toEqual([]);
   });
 
   it('have nothing for a race without files', () => {

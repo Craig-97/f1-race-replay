@@ -24,6 +24,8 @@ interface HighlightChartProps {
   yTicks: ChartTick[];
   // The labels at the lines' ends: a value each, for its height
   endLabels: { id: string; at: number }[];
+  // Three-letter codes, or longer names, which take more room
+  labels?: 'codes' | 'names';
   // The chart's height
   className: string;
   // With no line picked out
@@ -51,6 +53,7 @@ export const HighlightChart = ({
   xTicks,
   yTicks,
   endLabels,
+  labels = 'codes',
   className,
   hint,
   describe
@@ -81,14 +84,14 @@ export const HighlightChart = ({
         xTicks={xTicks}
         yTicks={yTicks}
         highlighted={highlighted}
-        endLabels
+        endLabels={labels}
         className={className}>
         <div aria-hidden="true">
           {endLabels.map(({ id, at }) => (
             <span
               key={id}
               className={cn(
-                'absolute left-full -translate-y-1/2 pl-2 font-display text-xs leading-none font-semibold transition-colors duration-150',
+                'absolute left-full -translate-y-1/2 pl-2 font-display text-xs leading-none font-semibold whitespace-nowrap transition-colors duration-150',
                 highlighted === null || id === highlighted ? 'text-text' : 'text-faint'
               )}
               style={{ top: `${valueY(at, domain)}%` }}>

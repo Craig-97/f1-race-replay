@@ -9,6 +9,7 @@ const CAR = /(?:\bCARS? )?\b\d+ \(([A-Z]{3})\)/g;
 
 /* Written in capitals even in a sentence, or with their own capitals */
 const PROPER = [
+  [/\bvirtual safety car\b/gi, 'Virtual Safety Car'],
   [/\bsafety car\b/gi, 'Safety Car'],
   [/\b(vsc|drs|fia)\b/gi, (word: string) => word.toUpperCase()],
   [/\bp(\d+)\b/g, 'P$1']
@@ -43,8 +44,11 @@ export const raceControlText = (message: string) => {
 const TONES: [RegExp, FeedTone][] = [
   [/^RED FLAG/, 'red'],
   [/PENALTY FOR|DISQUALIFIED|^BLACK( AND (WHITE|ORANGE))? FLAG/, 'penalty'],
-  [/^(TRACK CLEAR|GREEN|PIT LANE CLEAR|SAFETY CAR IN THIS LAP|VSC ENDING)/, 'green'],
-  [/YELLOW IN|^SAFETY CAR|^VSC|SLIPPERY/, 'yellow']
+  [
+    /^(TRACK CLEAR|GREEN|PIT LANE CLEAR|SAFETY CAR IN THIS LAP|(VSC|VIRTUAL SAFETY CAR) ENDING)/,
+    'green'
+  ],
+  [/YELLOW IN|^(VIRTUAL )?SAFETY CAR|^VSC|SLIPPERY/, 'yellow']
 ];
 
 export const raceControlTone = (message: string): FeedTone =>
@@ -52,6 +56,6 @@ export const raceControlTone = (message: string): FeedTone =>
 
 /* Messages that change the race. The rest (a lap time deleted, marshals out) are only in the feed */
 const MAJOR =
-  /^(RED FLAG|SAFETY CAR (DEPLOYED|IN THIS LAP)|VSC|RACE WILL RESUME|CHEQUERED FLAG|BLACK)|^(?!.*PENALTY SERVED).*(PENALTY FOR|DISQUALIFIED)/;
+  /^(RED FLAG|SAFETY CAR (DEPLOYED|IN THIS LAP)|VSC|VIRTUAL SAFETY CAR|RACE WILL RESUME|CHEQUERED FLAG|BLACK)|^(?!.*PENALTY SERVED).*(PENALTY FOR|DISQUALIFIED)/;
 
 export const isMajorMessage = (message: string) => MAJOR.test(message);

@@ -24,4 +24,4 @@ export type RaceTabKey = (typeof RACE_TABS)[number]['key'] | typeof SPRINT_TAB.k
 export const RACE_TAB_BAR = 'sticky top-0 z-20 mt-12 bg-bg sm:mt-16';
 
 // All eight fit from xl; below it the bar scrolls sideways, a cut-off tab showing there are more
-export const RACE_TAB_WIDTH = 'w-30 text-base sm:w-36 sm:text-lg';
+export const RACE_TAB_WIDTH = 'w-27 text-base sm:w-36 sm:text-lg';

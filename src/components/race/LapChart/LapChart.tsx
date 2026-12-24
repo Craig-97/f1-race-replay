@@ -11,7 +11,8 @@ import { LAP_CHART_HEIGHT, PLACE_TICKS } from './constants';
 const ending = ({ status, finish, places }: LapChartDriver) => {
   if (status === 'dsq') return 'Disqualified';
   if (status === 'finished' && finish !== null) return `Finished P${finish}`;
-  return `Out after lap ${places.findLastIndex(place => place !== null)}`;
+  const last = places.findLastIndex(place => place !== null);
+  return last > 0 ? `Out after lap ${last}` : 'Out on lap 1';
 };
 
 /* "Started P3 · Finished P1" */

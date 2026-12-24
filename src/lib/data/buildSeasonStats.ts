@@ -86,11 +86,16 @@ export const buildSeasonStats = ({
 
   const seasonDrivers = [...numbers].map(([code, driverNumber]): SeasonDriver => {
     const bySession = new Map(resultsByCode.get(code)?.map(row => [row.sessionKey, row]));
+    const standings = standingsByCode.get(code) ?? [];
     const resultIn = (session: Pick<Race, 'sessionKey' | 'qualifyingKey'> | null) => {
       const row = session && bySession.get(session.sessionKey);
       if (!row) return null;
       const grid = gridOf.get(`${session.qualifyingKey}:${row.driverNumber}`) ?? null;
-      return { position: row.position, status: resultStatus(row), grid, points: row.points };
+      // OpenF1's results lack some of 2023's points, which the championship did count
+      const standing = standings.find(({ sessionKey }) => sessionKey === session.sessionKey);
+      const gained = (standing?.pointsCurrent ?? 0) - (standing?.pointsStart ?? 0);
+      const points = row.points || Math.max(0, gained);
+      return { position: row.position, status: resultStatus(row), grid, points };
     };
     const { name, surname, team, teamColour } = entrant(driverNumber, latest.get(code));
     const raceResults = races.map(resultIn);
@@ -101,7 +106,7 @@ export const buildSeasonStats = ({
       team,
       teamColour,
       photo: latest.get(code)?.photo ?? null,
-      ...overSeason(races, standingsByCode.get(code) ?? []),
+      ...overSeason(races, standings),
       wins: countUpTo(raceResults, 1),
       podiums: countUpTo(raceResults, 3),
       results: raceResults,

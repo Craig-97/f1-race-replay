@@ -16,13 +16,17 @@ const q2Cars = (year: number) => (year >= 2026 ? 16 : 15);
 type Entry = Pick<QualifyingRow, 'position' | 'times'>;
 
 /*
- * Which part a driver went out in: by place, so one who reached Q2 but set no time in it went out
- * in Q2, but never before a part they set a time in (the places move up when others lose theirs)
+ * The cars that reached a part: those with a time in it, disqualified ones too, then by place those
+ * who got there but set none, up to the cars it takes. Not by place alone: a disqualification moves
+ * everyone below it up.
  */
-const exitOf = ({ position, times }: Entry, { year }: { year: number }): QualifyingExit => {
-  if (position === null) return 'unplaced';
-  if (position <= Q3_CARS || times[2] !== null) return null;
-  return position <= q2Cars(year) || times[1] !== null ? 'Q2' : 'Q1';
+const reached = <Row extends Entry>(
+  rows: Row[],
+  { session, cars }: { session: 1 | 2; cars: number }
+) => {
+  const timed = rows.filter(row => row.times[session] !== null);
+  const untimed = rows.filter(row => row.times[session] === null && row.position !== null);
+  return new Set([...timed, ...untimed.slice(0, Math.max(0, cars - timed.length))]);
 };
 
 const lastTime = ({ times }: Entry) => times.findLast(time => time !== null) ?? null;
@@ -30,6 +34,13 @@ const lastTime = ({ times }: Entry) => times.findLast(time => time !== null) ?? 
 /* What a qualifying's places and times say about each driver, for rows in order */
 export const rankQualifying = <Row extends Entry>(rows: Row[], { year }: { year: number }) => {
   const bests = SESSIONS.map(session => best(rows, session));
+  const inQ2 = reached(rows, { session: 1, cars: q2Cars(year) });
+  const inQ3 = reached(rows, { session: 2, cars: Q3_CARS });
+  const exitOf = (row: Row): QualifyingExit => {
+    if (row.position === null) return 'unplaced';
+    if (inQ3.has(row)) return null;
+    return inQ2.has(row) ? 'Q2' : 'Q1';
+  };
   const pole = rows.find(row => row.position === 1);
   const poleTime = pole ? lastTime(pole) : null;
 
@@ -42,7 +53,7 @@ export const rankQualifying = <Row extends Entry>(rows: Row[], { year }: { year:
         session => row.times[session] !== null && row.times[session] === bests[session]
       ) as QualifyingRow['fastest'],
       gap: hasGap ? Math.round((time - poleTime) * 1000) / 1000 : null,
-      exit: exitOf(row, { year })
+      exit: exitOf(row)
     };
   });
 };

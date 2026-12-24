@@ -59,7 +59,7 @@ export const PaceComparison = ({ drivers, histories, totalLaps }: PaceComparison
       </h3>
       <ChartPanel>
         <CompareReadout
-          caption={lap === null ? 'Point at a chart to read a lap.' : `Lap ${lap + 1}`}
+          caption={lap === null ? 'Point at or tap a chart to read a lap.' : `Lap ${lap + 1}`}
           columns={['Lap time', 'Gap']}
           rows={drivers.map((driver, side) => ({
             id: String(driver.driverNumber),

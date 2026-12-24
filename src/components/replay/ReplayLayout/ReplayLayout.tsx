@@ -43,7 +43,8 @@ export const ReplayLayout = ({
     <div className="lg:hidden">{statusBar}</div>
     {/* On phones its children join the page column, so the controls can stick across the tower */}
     <div className="flex min-h-0 flex-col gap-3 max-lg:contents lg:col-start-1 lg:row-start-2">
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl panel p-3 sm:p-5">
+      {/* On phones the feed button and event cards have the bottom strip, clear of the track */}
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl panel p-3 max-sm:pb-15 sm:p-5">
         {map}
       </div>
       {panel}

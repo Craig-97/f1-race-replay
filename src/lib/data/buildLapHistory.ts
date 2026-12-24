@@ -1,10 +1,47 @@
 import { Lap, Stint } from '~/lib/openf1';
 import { lapStarts, replayStints } from '~/lib/replay';
-import { ClassificationRow, LapHistory } from '~/lib/season';
+import { ClassificationRow, LapHistory, LapStint } from '~/lib/season';
 
 /*
- * A race lap by lap for the lap chart, tyres and comparison, in finishing order. The race starts
- * at the earliest lap-1 start: after a red flag OpenF1 can move a car's own to the restart.
+ * When the race started: the earliest lap-1 start, as after a red flag OpenF1 can move a car's own to
+ * the restart. Where every lap 1 lacks its start (Miami 2025), the earliest lap 2 less lap 1's time.
+ */
+const raceStart = (laps: Lap[]) => {
+  const starts = (own: Lap[]) => own.flatMap(lap => lap.startTime ?? []);
+  const first = laps.filter(lap => lap.lapNumber === 1);
+  if (starts(first).length > 0) return Math.min(...starts(first));
+  const firstTimes = new Map(first.map(lap => [lap.driverNumber, lap.duration]));
+  const worked = laps.flatMap(({ lapNumber, driverNumber, startTime }) => {
+    const time = firstTimes.get(driverNumber);
+    return lapNumber === 2 && startTime !== null && time != null ? [startTime - time * 1000] : [];
+  });
+  return worked.length > 0 ? Math.min(...worked) : null;
+};
+
+/* The laps a car completed: OpenF1 gives none for one disqualified after the flag, so its own say */
+const completedLaps = ({ laps, status }: ClassificationRow, own: Lap[]) => {
+  if (laps > 0 || status !== 'dsq') return laps;
+  return Math.max(0, ...own.filter(lap => lap.duration !== null).map(lap => lap.lapNumber));
+};
+
+/*
+ * Stints with no laps left out, and none running into the next: tyres changed on the grid or under
+ * a red flag leave some of -1 laps or that overlap (Monaco and Australia 2025)
+ */
+const tidyStints = (stints: LapStint[]) => {
+  const tidy: LapStint[] = [];
+  let next = Infinity;
+  for (const stint of stints.toReversed()) {
+    const lastLap = Math.min(stint.lastLap, next - 1);
+    if (lastLap < stint.firstLap) continue;
+    tidy.unshift({ ...stint, lastLap });
+    next = stint.firstLap;
+  }
+  return tidy;
+};
+
+/*
+ * A race lap by lap for the lap chart, tyres and comparison, in finishing order.
  * Null when OpenF1 has no lap 1 yet.
  */
 export const buildLapHistory = ({
@@ -16,15 +53,16 @@ export const buildLapHistory = ({
   stints: Stint[];
   classification: ClassificationRow[];
 }): LapHistory | null => {
-  const firstLaps = laps.filter(lap => lap.lapNumber === 1 && lap.startTime !== null);
   const totalLaps = Math.max(0, ...classification.map(row => row.laps));
-  if (firstLaps.length === 0 || totalLaps === 0) return null;
-  const startedAt = Math.min(...firstLaps.map(lap => lap.startTime!));
+  const startedAt = raceStart(laps);
+  if (startedAt === null || totalLaps === 0) return null;
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
   const stintsByDriver = Map.groupBy(replayStints(stints, totalLaps), ([driver]) => driver);
 
-  const drivers = classification.flatMap(({ driverNumber, laps: completed }) => {
+  const drivers = classification.flatMap(row => {
+    const { driverNumber } = row;
     const own = lapsByDriver.get(driverNumber) ?? [];
+    const completed = Math.min(totalLaps, completedLaps(row, own));
     const byNumber = new Map(own.map(lap => [lap.lapNumber, lap]));
     const starts = lapStarts(own, { lightsOut: startedAt, totalLaps: totalLaps + 1 });
     const ends: number[] = [];
@@ -46,13 +84,15 @@ export const buildLapHistory = ({
           return duration == null ? null : Math.round(duration * 1000);
         }),
         // OpenF1 can leave the last stint running past a retired car's last lap
-        stints: (stintsByDriver.get(driverNumber) ?? [])
-          .filter(([, firstLap]) => firstLap <= ends.length)
-          .map(([, firstLap, lastLap, compound]) => ({
-            firstLap,
-            lastLap: Math.min(lastLap, ends.length),
-            compound
-          }))
+        stints: tidyStints(
+          (stintsByDriver.get(driverNumber) ?? [])
+            .filter(([, firstLap]) => firstLap <= ends.length)
+            .map(([, firstLap, lastLap, compound]) => ({
+              firstLap,
+              lastLap: Math.min(lastLap, ends.length),
+              compound
+            }))
+        )
       }
     ];
   });

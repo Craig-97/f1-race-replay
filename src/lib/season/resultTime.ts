@@ -2,13 +2,14 @@ import { ClassificationRow, StandingChange } from './types';
 
 const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
-/* 5167.469 s → "1:26:07.469" (h:mm:ss.sss) */
+/* 5167.469 s → "1:26:07.469"; a sprint's 2388.162 s → "39:48.162" */
 export const formatRaceTime = (seconds: number) => {
   const millis = Math.round(seconds * 1000);
   const hours = Math.floor(millis / 3_600_000);
   const minutes = Math.floor(millis / 60_000) % 60;
   const secs = Math.floor(millis / 1000) % 60;
-  return `${hours}:${pad(minutes, 2)}:${pad(secs, 2)}.${pad(millis % 1000, 3)}`;
+  const rest = `${pad(secs, 2)}.${pad(millis % 1000, 3)}`;
+  return hours > 0 ? `${hours}:${pad(minutes, 2)}:${rest}` : `${minutes}:${rest}`;
 };
 
 /* 18.085 → "18.085" (seconds to the millisecond) */

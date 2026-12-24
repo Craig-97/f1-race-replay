@@ -89,6 +89,30 @@ describe('buildQualifying', () => {
     expect(build(results).at(-1)).toMatchObject({ driverNumber: 3, exit: 'unplaced', gap: 0.2 });
   });
 
+  // Singapore 2025: both Williams lost their Q2 places, so P14 and P15 had gone out in Q1
+  it('counts the disqualified among those who reached a part', () => {
+    const results = session(20).map(row => {
+      if (row.driverNumber === 12) return { ...row, position: null };
+      return row.driverNumber > 12 ? { ...row, position: row.driverNumber - 1 } : row;
+    });
+    expect(build(results).find(row => row.driverNumber === 16)).toMatchObject({
+      position: 15,
+      exit: 'Q1'
+    });
+  });
+
+  // Miami 2026: Hadjar was disqualified from Q3, so P10 had gone out in Q2
+  it('does not put the driver behind a disqualified one in Q3', () => {
+    const results = session(20).map(row => {
+      if (row.driverNumber === 5) return { ...row, position: null };
+      return row.driverNumber > 5 ? { ...row, position: row.driverNumber - 1 } : row;
+    });
+    expect(build(results).find(row => row.driverNumber === 11)).toMatchObject({
+      position: 10,
+      exit: 'Q2'
+    });
+  });
+
   it('has a negative gap for a time quicker than pole, set before the rain', () => {
     const [pole, ...rest] = session(20);
     const wet = { ...pole, qualifyingTimes: [90, 89, 95] };

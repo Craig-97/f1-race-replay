@@ -33,6 +33,35 @@ describe('buildLapHistory', () => {
     ]);
   });
 
+  // OpenF1 gives a disqualified car 0 laps (2025 Las Vegas: Norris and Piastri, all 50 done)
+  it('keeps the laps of a car disqualified after the race', () => {
+    const disqualified = classification.map(row =>
+      row.driverNumber === 3 ? { ...row, position: null, laps: 0, status: 'dsq' as const } : row
+    );
+    const own = buildLapHistory({ laps, stints, classification: disqualified })!.drivers;
+    expect(own.find(({ driverNumber }) => driverNumber === 3)?.ends).toHaveLength(2);
+  });
+
+  // 2025 Monaco: Bearman's first stint is laps 1 to 0, his tyres changed on the grid
+  it('leaves out a stint with no laps', () => {
+    const [first] = stints.filter(stint => stint.driverNumber === 1);
+    const changed = [
+      { ...first, stintNumber: 0, compound: 'soft' as const, lapStart: 1, lapEnd: 0 },
+      ...stints
+    ];
+    const own = buildLapHistory({ laps, stints: changed, classification })!.drivers;
+    expect(own.find(({ driverNumber }) => driverNumber === 1)!.stints).toEqual([
+      { firstLap: 1, lastLap: 3, compound: 'medium' }
+    ]);
+  });
+
+  // 2025 Miami: every lap 1 has its time but no start, and the replay is built all the same
+  it('works out the start when lap 1 has none', () => {
+    const noStart = laps.map(lap => (lap.lapNumber === 1 ? { ...lap, startTime: null } : lap));
+    const own = buildLapHistory({ laps: noStart, stints, classification });
+    expect(own?.drivers.map(({ ends }) => ends.length)).toEqual([3, 2, 1]);
+  });
+
   it('is null while OpenF1 has no laps', () => {
     expect(buildLapHistory({ laps: [], stints, classification })).toBeNull();
   });

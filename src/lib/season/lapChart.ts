@@ -30,8 +30,9 @@ export const buildLapChart = ({
 }): LapChartDriver[] => {
   const historyOf = new Map(laps.drivers.map(driver => [driver.driverNumber, driver]));
   const cars = classification.flatMap(row => {
-    const ends = historyOf.get(row.driverNumber)?.ends;
-    return ends?.length ? [{ row, ends }] : [];
+    const ends = historyOf.get(row.driverNumber)?.ends ?? [];
+    // One that went out on lap 1 has its place on the grid alone
+    return ends.length > 0 || row.status === 'dnf' ? [{ row, ends }] : [];
   });
   const dashed = secondInTeam(
     cars
@@ -48,9 +49,10 @@ export const buildLapChart = ({
 
   // The grid as it was, with a gap for a car that never completed a lap
   const lastSlot = Math.max(0, ...classification.map(row => row.grid ?? 0));
+  const firstEnd = ({ ends }: (typeof cars)[number]) => ends[0] ?? Number.MAX_SAFE_INTEGER;
   const slotless = cars
     .filter(({ row }) => row.grid === null)
-    .toSorted((a, b) => a.ends[0] - b.ends[0]);
+    .toSorted((a, b) => firstEnd(a) - firstEnd(b));
   for (const car of cars) {
     const place = car.row.grid ?? lastSlot + 1 + slotless.indexOf(car);
     places.get(car.row.driverNumber)!.push(lastSlot === 0 ? null : place);

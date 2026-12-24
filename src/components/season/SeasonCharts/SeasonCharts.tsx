@@ -52,6 +52,7 @@ export const SeasonCharts = ({ stats }: { stats: SeasonStats }) => {
             domain={domain}
             xTicks={countTicks(steps, { first: 0 })}
             yTicks={niceTicks(domain, { count: 5 })}
+            labels={shown === 'drivers' ? 'codes' : 'names'}
             endLabels={spacedLabels(series, domain)}
             describe={(line, step) => {
               const at = step ?? steps - 1;

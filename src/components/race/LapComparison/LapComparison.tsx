@@ -85,7 +85,7 @@ export const LapComparison = ({ sessionKey, drivers }: LapComparisonProps) => {
         <CompareReadout
           caption={
             distance === null
-              ? 'Point at a chart to read a place on the lap.'
+              ? 'Point at or tap a chart to read a place on the lap.'
               : `${(distance / 1000).toFixed(2)} km round the lap`
           }
           columns={TELEMETRY_CHARTS.map(chart => chart.title)}

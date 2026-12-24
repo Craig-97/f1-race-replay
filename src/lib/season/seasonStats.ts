@@ -19,7 +19,8 @@ export const championshipSeries = ({
     })),
     teams: teams.map(({ team, teamColour, pointsByRound }) => ({
       id: team,
-      label: team,
+      // "Red Bull Racing" and "Haas F1 Team" don't fit at a line's end
+      label: team.replace(/ (Racing|F1 Team)$/, ''),
       name: team,
       colour: teamColour,
       dashed: false,

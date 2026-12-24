@@ -90,7 +90,10 @@ export const Classification = ({
                 <td className={cn(CELL, WIDE_ONLY, 'text-muted')}>
                   <Grid row={row} />
                 </td>
-                <td className={cn(CELL, WIDE_ONLY, 'text-right num text-muted')}>{row.laps}</td>
+                <td className={cn(CELL, WIDE_ONLY, 'text-right num text-muted')}>
+                  {/* OpenF1 has no laps for a car disqualified after the flag */}
+                  {row.status === 'dsq' && row.laps === 0 ? '–' : row.laps}
+                </td>
                 <td
                   className={cn(
                     CELL,

@@ -36,7 +36,7 @@ export const DriverPoints = ({ driver, rounds }: DriverPointsProps) => {
       <div className={`${PANEL} flex flex-col gap-4 p-4 sm:p-6`}>
         {/* As tall as its longest text wraps to on a phone, so the chart doesn't move */}
         <p className="flex min-h-10 items-center text-sm text-pretty text-muted">
-          {round === null ? 'Point at the chart to read a round.' : textAt(round)}
+          {round === null ? 'Point at or tap the chart to read a round.' : textAt(round)}
         </p>
         <CursorChart
           title="Championship points"

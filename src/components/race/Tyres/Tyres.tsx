@@ -66,28 +66,24 @@ export const Tyres = ({ rows, totalLaps }: TyresProps) => {
                         } as CSSProperties
                       }>
                       {stints.map(stint => {
-                        const share = (stint.laps / totalLaps) * 100;
                         const text = `${COMPOUND_NAME[stint.compound]}, ${lapsLabel(stint.laps)}, laps ${stint.firstLap} to ${stint.lastLap}`;
                         return (
                           <li
                             key={stint.firstLap}
                             title={text}
                             className={cn(
-                              'mr-0.5 flex min-w-0 items-center gap-1.5 rounded-[3px] px-1.5 font-display text-xs leading-none font-bold last:mr-0',
+                              '@container mr-0.5 min-w-0 rounded-[3px] font-display text-xs leading-none font-bold last:mr-0',
                               stint.compound === 'unknown' ? 'text-text' : 'text-bg',
-                              share < FITS_LAPS && 'justify-center px-0',
                               COMPOUND_FILL[stint.compound]
                             )}
                             style={{ flex: `${stint.laps} 1 0` }}>
                             <span className="sr-only">{text}</span>
-                            {share >= FITS_LETTER ? (
-                              <span aria-hidden="true">{COMPOUND_LETTER[stint.compound]}</span>
-                            ) : null}
-                            {share >= FITS_LAPS ? (
-                              <span aria-hidden="true" className="num font-medium">
-                                {stint.laps}
-                              </span>
-                            ) : null}
+                            <span
+                              aria-hidden="true"
+                              className="flex h-full items-center justify-center gap-1.5">
+                              <span className={FITS_LETTER}>{COMPOUND_LETTER[stint.compound]}</span>
+                              <span className={cn(FITS_LAPS, 'num font-medium')}>{stint.laps}</span>
+                            </span>
                           </li>
                         );
                       })}

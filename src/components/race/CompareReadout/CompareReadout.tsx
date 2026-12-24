@@ -15,7 +15,7 @@ export const CompareReadout = ({ caption, columns, rows }: CompareReadoutProps) 
     {/* Tighter than the other tables' headers, so four fit a phone */}
     <thead className="font-display text-xs font-semibold tracking-wide text-faint uppercase">
       <tr>
-        <th scope="col" className="w-20 pb-1">
+        <th scope="col" className="w-16 pb-1 sm:w-20">
           <span className="sr-only">Driver</span>
         </th>
         {columns.map(column => (

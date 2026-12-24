@@ -51,9 +51,9 @@ describe('buildLapChart', () => {
     expect(places(2)!.at(-1)).toBe(3);
   });
 
-  it('puts a pit-lane start behind the grid, and leaves out a car with no lap', () => {
+  it('puts a pit-lane start behind the grid, and keeps a car out on lap 1 to its grid place', () => {
     expect(places(4)).toEqual([5, 4, 2, 2]);
-    expect(places(5)).toBeUndefined();
+    expect(places(5)).toEqual([3, null, null, null]);
   });
 
   it('starts from lap 1 when OpenF1 has no grid at all', () => {

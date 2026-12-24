@@ -14,8 +14,8 @@ interface ChartFrameProps {
   baseline?: number;
   // The line brought forward, the others faded
   highlighted?: string | null;
-  // Leaves room on the right for labels at the lines' ends
-  endLabels?: boolean;
+  // What the labels at the lines' ends are, for the room to leave on the right
+  endLabels?: keyof typeof PLOT_RIGHT;
   // The chart's height
   className: string;
   // Drawn over the plot, and placed in it by percentages
@@ -35,12 +35,12 @@ export const ChartFrame = ({
   yTicks,
   baseline,
   highlighted = null,
-  endLabels = false,
+  endLabels = 'none',
   className,
   children
 }: ChartFrameProps) => (
   <div className={cn('relative w-full', className)}>
-    <div className={cn(PLOT, PLOT_RIGHT[endLabels ? 'labels' : 'none'])}>
+    <div className={cn(PLOT, PLOT_RIGHT[endLabels])}>
       <div aria-hidden="true" className="num text-xs text-faint">
         {yTicks.map(tick => (
           <span

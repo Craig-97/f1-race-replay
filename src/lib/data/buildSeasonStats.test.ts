@@ -58,7 +58,7 @@ const standing = (
   pointsCurrent: points
 });
 
-const stats = buildSeasonStats({
+const season: Parameters<typeof buildSeasonStats>[0] = {
   year: 2024,
   races,
   drivers: [
@@ -90,7 +90,8 @@ const stats = buildSeasonStats({
     { ...standing(22, { driverNumber: 0, points: 25, position: 2 }), teamName: 'Ferrari' },
     { ...standing(22, { driverNumber: 0, points: 33, position: 1 }), teamName: 'Red Bull' }
   ]
-});
+};
+const stats = buildSeasonStats(season);
 
 describe('buildSeasonStats', () => {
   it('lists drivers in championship order with their points after each round', () => {
@@ -127,5 +128,20 @@ describe('buildSeasonStats', () => {
       ['Red Bull', 1, [null, 33]],
       ['Ferrari', 1, [25, 25]]
     ]);
+  });
+
+  // The United States 2023: Norris is second with no points in the results
+  it('takes points the results lack from the championship', () => {
+    const results = season.results.map(row => ({ ...row, points: 0 }));
+    const { drivers } = buildSeasonStats({
+      ...season,
+      results,
+      driverStandings: season.driverStandings.map(row =>
+        row.sessionKey === 22 && row.driverNumber === 1 ? { ...row, pointsStart: 8 } : row
+      )
+    });
+    const ver = drivers.find(({ code }) => code === 'VER')!;
+    expect(ver.results.map(row => row?.points)).toEqual([0, 25]);
+    expect(ver.sprints[1]?.points).toBe(8);
   });
 });

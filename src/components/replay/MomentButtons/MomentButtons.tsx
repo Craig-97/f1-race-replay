@@ -1,5 +1,6 @@
 'use client';
 
+import { MouseEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { cn } from '~/lib/cn';
 import { momentFrom } from '~/lib/replay';
@@ -26,6 +27,12 @@ export const MomentButtons = () => {
   );
   if (!any) return null;
 
+  const jump = (direction: 1 | -1) => (event: MouseEvent<HTMLButtonElement>) => {
+    seekMoment(direction);
+    // Let go after a pointer's click (Enter and Space have no detail), so Space plays and pauses
+    if (event.detail > 0) event.currentTarget.blur();
+  };
+
   return (
     <div className="flex shrink-0 items-center">
       <button
@@ -33,7 +40,7 @@ export const MomentButtons = () => {
         aria-label="Previous moment"
         title="Previous moment (P)"
         aria-disabled={!hasPrevious}
-        onClick={() => seekMoment(-1)}
+        onClick={jump(-1)}
         className={cn(BUTTON_CLASS, 'w-11')}>
         <MomentIcon className="-scale-x-100" />
       </button>
@@ -42,7 +49,7 @@ export const MomentButtons = () => {
         aria-label="Next moment"
         title="Next moment (N)"
         aria-disabled={!hasNext}
-        onClick={() => seekMoment(1)}
+        onClick={jump(1)}
         className={cn(BUTTON_CLASS, 'min-w-11 px-2 @3xl:px-0')}>
         <span aria-hidden="true" className="@3xl:hidden">
           Next moment

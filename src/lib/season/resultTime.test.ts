@@ -48,7 +48,7 @@ describe('formatRaceTime', () => {
   });
 
   it('carries rounding into the seconds', () => {
-    expect(formatRaceTime(59.9996)).toBe('0:01:00.000');
+    expect(formatRaceTime(59.9996)).toBe('1:00.000');
   });
 });
 

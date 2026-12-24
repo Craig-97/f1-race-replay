@@ -39,6 +39,9 @@ describe('raceControlText', () => {
     ['SAFETY CAR DEPLOYED', 'yellow', true],
     ['DOUBLE YELLOW IN TRACK SECTOR 13', 'yellow', false],
     ['VSC ENDING', 'green', true],
+    // How race control wrote it until 2025
+    ['VIRTUAL SAFETY CAR DEPLOYED', 'yellow', true],
+    ['VIRTUAL SAFETY CAR ENDING', 'green', true],
     ['FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 18 (STR) - TRACK LIMITS', 'penalty', true],
     [
       'FIA STEWARDS: PENALTY SERVED - 5 SECOND TIME PENALTY FOR CAR 18 (STR) - TRACK LIMITS',
