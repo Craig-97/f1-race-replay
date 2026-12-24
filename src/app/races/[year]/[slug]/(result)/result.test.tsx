@@ -195,7 +195,7 @@ describe('the race page and its tabs', () => {
       'practice-1': [{ ...sampleClassification[0], time: 83.5, gap: null, laps: 21 }]
     });
     await renderTab('classification');
-    expect(screen.getByRole('table')).toHaveTextContent('Max Verstappen1:23.500');
+    expect(screen.getByRole('table')).toHaveTextContent('Max Verstappen21 laps1:23.500');
     expect(screen.getByRole('link', { name: 'Practice 1' })).toHaveAttribute(
       'aria-current',
       'page'
