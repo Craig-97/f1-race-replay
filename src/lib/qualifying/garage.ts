@@ -3,8 +3,13 @@ const STILL_METRES = 10;
 const PARKED_FOR = 15;
 /* Rolled about in its garage: two stops this close (seconds) are one */
 const SAME_STOP = 20;
+/* The garages stand together, over no more than this (metres); a stop this long is likely in one */
+const GARAGES_METRES = 400;
+const LONG_STOP = 60;
 /* How far past the outermost garage still counts as being in the pits (metres) */
 const GARAGE_MARGIN = 60;
+/* A stopped car is pushed no further than this while the clock stands still (metres) */
+const PUSHED_METRES = 300;
 /* On track, only a stop this long (seconds) is for good: a car can wait to find a gap */
 const STOPPED_FOR = 90;
 
@@ -44,32 +49,58 @@ const parkedSpans = (series: number[], length: number) => {
 };
 
 /*
+ * Where the garages are, as places on the lap: the stretch that the most long stops are in. Not
+ * where the cars start: they may be queuing at the pit exit, or have broken down on the way.
+ */
+const findGarages = (spans: Parked[]) => {
+  const places = spans
+    .filter(({ from, to }) => to - from >= LONG_STOP)
+    .map(({ place }) => place)
+    .toSorted((a, b) => a - b);
+  const stretches = places.map((first, index) =>
+    places.slice(index).filter(place => place <= first + GARAGES_METRES)
+  );
+  const fullest = stretches.reduce<number[]>(
+    (most, stretch) => (stretch.length > most.length ? stretch : most),
+    []
+  );
+  return { first: (fullest[0] ?? 0) - GARAGE_MARGIN, last: (fullest.at(-1) ?? 0) + GARAGE_MARGIN };
+};
+
+/* Whether a part's clock runs, stands still in a red flag, or the part is over or not begun */
+export type ClockState = 'runs' | 'stopped' | 'off';
+
+/*
  * When each car was in its garage, and when it stopped on track for good (null if it didn't), in
- * seconds into its series. The garages are where the cars are parked as the session starts. A car
- * that waits at the pit exit while the clock is stopped isn't out.
+ * seconds into its series. A car that waits at the pit exit while the clock is stopped isn't out, but
+ * one that stopped just before is, even if it was pushed aside since.
  */
 export const garageTimes = (
   progress: Record<number, number[]>,
-  { length, clockRuns }: { length: number; clockRuns: (second: number) => boolean }
+  { length, clockAt }: { length: number; clockAt: (second: number) => ClockState }
 ) => {
   const parked = Object.entries(progress).map(([driver, series]) => ({
     driver: Number(driver),
-    lastSecond: series.length - 1,
+    series,
     spans: parkedSpans(series, length)
   }));
-  const garages = parked.flatMap(({ spans }) => (spans[0]?.from === 0 ? spans[0].place : []));
-  const first = Math.min(...garages) - GARAGE_MARGIN;
-  const last = Math.max(...garages) + GARAGE_MARGIN;
+  const { first, last } = findGarages(parked.flatMap(({ spans }) => spans));
   const inGarage = ({ place }: Parked) => place >= first && place <= last;
 
-  return parked.map(({ driver, spans, lastSecond }) => {
+  const stoppedWhileRunning = (series: number[], from: number) => {
+    let second = from;
+    while (second > 0 && clockAt(second) === 'stopped') second--;
+    return clockAt(second) === 'runs' && series[from] - series[second] <= PUSHED_METRES;
+  };
+
+  return parked.map(({ driver, spans, series }) => {
     const final = spans.at(-1);
     const broken =
       final !== undefined &&
       !inGarage(final) &&
-      final.to === lastSecond &&
+      final.to === series.length - 1 &&
       final.to - final.from >= STOPPED_FOR &&
-      clockRuns(final.from);
+      stoppedWhileRunning(series, final.from);
     return {
       driver,
       garage: spans.filter(inGarage).map(({ from, to }) => ({ from, to })),

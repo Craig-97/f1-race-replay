@@ -13,7 +13,7 @@ interface Options {
   start: number;
   settled: number;
   deletions: LapDeletion[];
-  /* A driver's official best in the part (ms), null for none */
+  /* A driver's official best in the part (ms), null for none; 0 when OpenF1 leaves it out */
   official: (driver: number) => number | null;
 }
 
@@ -30,8 +30,8 @@ export const timedLaps = (laps: Lap[]) =>
 
 /*
  * Every change of a driver's best time in one part, oldest first. A deleted lap counts from its
- * end until race control deletes it, and not at all when that came first. A lap quicker than the
- * official time that nobody said was deleted never counted either.
+ * end until race control deletes it, not at all when that came first, and again if race control
+ * gives it back. A lap quicker than the official time that nobody said was deleted never counted.
  */
 export const bestTimes = (
   laps: Lap[],
@@ -44,20 +44,22 @@ export const bestTimes = (
   return [...byDriver]
     .flatMap(([driver, own]) => {
       const counting = own.flatMap(lap => {
-        const deletion = deletions.find(
-          gone => gone.driver === driver && gone.lap === lap.lapNumber
+        const gone = deletions.filter(
+          deletion => deletion.driver === driver && deletion.lap === lap.lapNumber
         );
-        if (!deletion && lap.ms < (official(driver) ?? Infinity)) return [];
-        return { ...lap, until: deletion?.time ?? Infinity };
+        if (gone.length === 0 && lap.ms < (official(driver) ?? Infinity)) return [];
+        const countsAt = (time: number) =>
+          lap.end <= time &&
+          !gone.some(deletion => deletion.time <= time && time < (deletion.until ?? Infinity));
+        const moments = gone.flatMap(({ time, until }) => [time, until ?? time]);
+        return { ms: lap.ms, countsAt, moments: [lap.end, ...moments] };
       });
-      const moments = [
-        ...new Set(counting.flatMap(({ end, until }) => (until > end ? [end, until] : [])))
-      ]
-        .filter(time => time <= settled)
+      const moments = [...new Set(counting.flatMap(lap => lap.moments))]
+        .filter(time => time > start && time <= settled)
         .toSorted((a, b) => a - b);
       const changes: BestTime[] = [];
       for (const time of moments) {
-        const standing = counting.filter(({ end, until }) => end <= time && until > time);
+        const standing = counting.filter(({ countsAt }) => countsAt(time));
         const best = standing.length > 0 ? Math.min(...standing.map(({ ms }) => ms)) : null;
         if (best !== (changes.at(-1)?.best ?? null)) changes.push({ time, driver, best });
       }

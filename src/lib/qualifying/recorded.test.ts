@@ -1,9 +1,10 @@
 import { decodeTimeline, driverLapsAt } from '~/lib/replay';
+import { QualifyingRow } from '~/lib/season';
 import { partAt, qualifyingOf, timeLeft } from './clock';
 import { qualifyingFeed, qualifyingMoments } from './feed';
 import { withLapTags } from './lapTags';
 import { goThrough, qualifyingTowerAt } from './tower';
-import { recordedQualifying, RecordedSession } from '~/test/qualifying';
+import { recordedQualifying, recordedRows, RecordedSession } from '~/test/qualifying';
 
 /* The whole session, second by second, from recorded race control, laps and results */
 const load = (name: RecordedSession) => {
@@ -134,12 +135,40 @@ describe('what race control does to a lap', () => {
     expect(tagsAt(deletedAt / 10 + 1).get(1)).toBe('out');
   });
 
-  it('counts a reinstated lap all along', () => {
+  it('gives a reinstated lap back when race control does', () => {
     const { qualifying } = load('british2026');
+    // Deleted and given back between Q1 and Q2, so it never stops counting in the replay
+    const [at, , , until] = qualifying.deleted.find(([, driver]) => driver === 11)!;
+    expect(until).toBe(at);
     expect(qualifying.times.some(([, driver, best]) => driver === 11 && best === 91_451)).toBe(
       true
     );
-    expect(qualifying.deleted.some(([, driver]) => driver === 11)).toBe(false);
+  });
+});
+
+describe('drivers without the usual data', () => {
+  it('works out a time OpenF1 leaves out of a disqualified driver’s from their laps', () => {
+    const rows = recordedQualifying('monaco2024').qualifying!.results;
+    const own = rows.find(([driver]) => driver === 27)!;
+    const results = recordedRows('monaco2024').map((row): QualifyingRow =>
+      row.driverNumber === 27 ? { ...row, times: [null, row.times[1], null] } : row
+    );
+    const without = recordedQualifying('monaco2024', { results }).qualifying!;
+    expect(without.results.find(([driver]) => driver === 27)).toEqual(own);
+  });
+
+  it('keeps a car that broke down out in the next part, and one with no positions off the map', () => {
+    const { timeline, qualifying } = load('british2026');
+    const at = qualifying.parts[1].start / 10;
+    const statusOf = (driver: number, own: typeof timeline) =>
+      qualifyingTowerAt(own, at).rows.find(row => row.driver === driver)!.status;
+    const stopped = {
+      ...timeline,
+      qualifying: { ...qualifying, stopped: [[100, 12]] as [number, number][] }
+    };
+    expect(statusOf(12, stopped)).toBe('out');
+    const unseen = { ...timeline, progress: { ...timeline.progress, 12: new Float32Array() } };
+    expect(statusOf(12, unseen)).toBe('garage');
   });
 });
 

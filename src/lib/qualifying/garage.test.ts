@@ -1,4 +1,4 @@
-import { garageTimes } from './garage';
+import { ClockState, garageTimes } from './garage';
 
 const LENGTH = 5000;
 const still = (seconds: number, at: number) => Array.from({ length: seconds }, () => at);
@@ -6,8 +6,11 @@ const driving = ({ from, metres }: { from: number; metres: number }) =>
   Array.from({ length: metres / 50 }, (_, index) => from + (index + 1) * 50);
 const lapFrom = (start: number, metres = LENGTH) => driving({ from: start, metres });
 
-const times = (series: number[], clockRuns = () => true) =>
-  garageTimes({ 1: series }, { length: LENGTH, clockRuns });
+// Three cars that stay in their garages
+const others = Object.fromEntries([2, 3, 4].map(driver => [driver, still(300, 100)]));
+
+const times = (series: number[], clockAt: (second: number) => ClockState = () => 'runs') =>
+  garageTimes({ 1: series, ...others }, { length: LENGTH, clockAt }).slice(0, 1);
 
 describe('garageTimes', () => {
   it('has a car in the garage where it started, before and after its run', () => {
@@ -31,8 +34,36 @@ describe('garageTimes', () => {
 
   it('does not take a car waiting while the clock is stopped, or slowly for a gap, for a broken one', () => {
     const waiting = [...still(60, 100), ...lapFrom(100, 2500), ...still(200, 2600)];
-    expect(times(waiting, () => false)[0].stopped).toBeNull();
+    expect(times(waiting, () => 'off')[0].stopped).toBeNull();
     const slow = [...still(60, 100), ...lapFrom(100, 2500), ...still(60, 2600), ...lapFrom(2600)];
     expect(times(slow)[0].stopped).toBeNull();
+  });
+
+  it('has a car as out that stopped just before a red flag and was pushed aside in it', () => {
+    const pushed = [
+      ...still(100, 0),
+      ...lapFrom(0, 2500),
+      ...still(10, 2500),
+      ...lapFrom(2500, 100),
+      ...still(200, 2600)
+    ];
+    // The clock stops as the car does
+    expect(times(pushed, second => (second < 155 ? 'runs' : 'stopped'))[0].stopped).toBe(161);
+    // Driven round under the red flag to wait at the pit exit
+    const back = [...still(100, 0), ...lapFrom(0, 2500), ...still(200, 2500)];
+    expect(times(back, second => (second < 110 ? 'runs' : 'stopped'))[0].stopped).toBeNull();
+  });
+
+  it('finds the garages where the cars park most, not where they queue as it starts', () => {
+    const queued = [
+      ...still(20, 0),
+      ...lapFrom(0),
+      ...still(300, 5250),
+      ...lapFrom(5250),
+      ...still(300, 10250)
+    ];
+    const { garage, stopped } = times(queued)[0];
+    expect(garage).toHaveLength(2);
+    expect(stopped).toBeNull();
   });
 });

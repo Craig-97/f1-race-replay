@@ -14,7 +14,7 @@ import { QualifyingRow } from '~/lib/season';
 import { TrackShape } from '~/lib/track';
 import { bestTimes } from './bestTimes';
 import { lapDeletions, withOwnLapNumber } from './deletions';
-import { garageTimes } from './garage';
+import { ClockState, garageTimes } from './garage';
 import { RawPart } from './parts';
 import { replayTime } from './replayTime';
 import { QualifyingWindow } from './window';
@@ -123,15 +123,38 @@ export const buildQualifyingTimeline = ({
     ])
   );
 
-  const deletions = lapDeletions(raceControl, laps);
-  const clockRuns = (time: number) =>
-    parts.some(({ runs }) => runs.some(({ from, to }) => time >= from && time <= to));
+  const official = new Map(results.map(row => [row.driverNumber, row.times.map(toMs)]));
+  const deletions = lapDeletions(raceControl, {
+    laps,
+    official: driver => (official.get(driver) ?? []).filter(time => time !== null)
+  });
+  // OpenF1 leaves out some times of a driver disqualified later: with one in the next part, their
+  // own laps say what it was
+  const isLeftOut = (driver: number, part: number) => {
+    const times = official.get(driver) ?? [];
+    return times[part] === null && times.slice(part + 1).some(time => time !== null);
+  };
+  const times = parts.map((part, index) =>
+    bestTimes(laps, {
+      start: part.start,
+      settled: settled[index],
+      deletions,
+      official: driver => (isLeftOut(driver, index) ? 0 : (official.get(driver)?.[index] ?? null))
+    })
+  );
+  const bestIn = (driver: number, part: number) =>
+    isLeftOut(driver, part)
+      ? (times[part]?.findLast(change => change.driver === driver)?.best ?? null)
+      : (official.get(driver)?.[part] ?? null);
+  const clockAt = (time: number): ClockState => {
+    const part = parts.find(({ start, flag }) => time >= start && time <= flag);
+    if (!part) return 'off';
+    return part.runs.some(({ from, to }) => time >= from && time <= to) ? 'runs' : 'stopped';
+  };
   const garages = garageTimes(progress, {
     length: track.length,
-    clockRuns: second => clockRuns(secondOf(second))
+    clockAt: second => clockAt(secondOf(second))
   });
-  const officialTime = (driver: number, part: number) =>
-    toMs(results.find(row => row.driverNumber === driver)?.times[part] ?? null);
   const reds = raceControl.filter(
     message => isTrackFlag(message, ['RED']) && cut.has(message.time)
   );
@@ -198,29 +221,29 @@ export const buildQualifyingTimeline = ({
           .map(({ to }, run) => [tenths(to), tenths(part.runs[run + 1]?.from ?? part.flag)]),
         chequered: part.chequered
       })),
-      times: parts.flatMap((part, index) =>
-        bestTimes(laps, {
-          start: part.start,
-          settled: settled[index],
-          deletions,
-          official: driver => officialTime(driver, index)
-        }).map(({ time, driver, best }): [number, number, number | null] => [
+      times: times
+        .flat()
+        .map(({ time, driver, best }): [number, number, number | null] => [
           tenths(time),
           driver,
           best
-        ])
-      ),
+        ]),
       outLaps: laps
         .filter(lap => lap.isPitOutLap || lap.lapNumber === 1)
         .map(({ driverNumber, lapNumber }) => [driverNumber, lapNumber]),
       deleted: deletions
         .filter(({ time }) => time >= t0)
-        .map(({ time, driver, lap }) => [tenths(time), driver, lap]),
+        .map(({ time, driver, lap, until }) => [
+          tenths(time),
+          driver,
+          lap,
+          until === null ? null : tenths(until)
+        ]),
       stopped: garages.flatMap(({ driver, stopped }): [number, number][] =>
         stopped === null ? [] : [[tenths(secondOf(stopped)), driver]]
       ),
       results: results.map(row => {
-        const [q1, q2, q3] = row.times.map(toMs);
+        const [q1, q2, q3] = [0, 1, 2].map(part => bestIn(row.driverNumber, part));
         return [row.driverNumber, q1, q2, q3, lastPart(row)];
       })
     }

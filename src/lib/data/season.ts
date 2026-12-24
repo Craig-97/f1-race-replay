@@ -125,8 +125,14 @@ export const getLatestSprint = async (): Promise<Race | null> => {
   return null;
 };
 
+/* As `getReplaySession`, but only a race or a sprint */
+export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+  const session = await getReplaySession(sessionKey);
+  return session && !isQualifying(session.kind) ? session.race : null;
+};
+
 /*
- * The race or sprint with this session key in any season we show, or null. Searches the committed finished
+ * The race, sprint or qualifying with this session key in any season we show, or null. Searches the committed finished
  * seasons first (no request), then the others newest first, so an older race costs no season
  * requests and an unknown key costs OpenF1 nothing once the current season is cached. Its own
  * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in
@@ -134,12 +140,6 @@ export const getLatestSprint = async (): Promise<Race | null> => {
  * `hours` until then; anything else is rechecked after a minute (the season itself refreshes
  * hourly).
  */
-export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
-  const session = await getReplaySession(sessionKey);
-  return session && !isQualifying(session.kind) ? session.race : null;
-};
-
-/* As `getRaceBySessionKey`, but any session that can have a replay: qualifying too */
 export const getReplaySession = async (sessionKey: number): Promise<ReplaySession | null> => {
   'use cache';
   cacheTag(`replay-${sessionKey}`);

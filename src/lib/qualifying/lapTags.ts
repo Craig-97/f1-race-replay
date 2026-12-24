@@ -9,7 +9,8 @@ export const withLapTags = (
   const { deleted, outLaps } = qualifyingOf(timeline);
   const tagged = (row: LapRow): LapRow => {
     const isDeleted = deleted.some(
-      ([at, own, lap]) => own === driver && lap === row.lap && at <= time * 10
+      ([at, own, lap, until]) =>
+        own === driver && lap === row.lap && at <= time * 10 && time * 10 < (until ?? Infinity)
     );
     if (isDeleted) return { ...row, tag: 'deleted' };
     const isOut = outLaps.some(([own, lap]) => own === driver && lap === row.lap);

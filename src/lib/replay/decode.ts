@@ -172,7 +172,7 @@ const decodeDriverLaps = (
       sectorEnds: [firstEnd, firstEnd === null || s2 === null ? null : firstEnd + s2, end],
       time,
       pitted: pits.some(pit => pit.from >= start && pit.from < (end ?? Infinity)),
-      deleted: deleted?.some(([, , gone]) => gone === lap) ?? false,
+      deleted: deleted?.some(([, , gone, until]) => gone === lap && until === null) ?? false,
       events: [null, null, null]
     };
   });

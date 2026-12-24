@@ -64,12 +64,12 @@ const orderBefore = (
 
 const statusAt = (
   timeline: DecodedTimeline,
-  { driver, part, time }: { driver: number; part: number; time: number }
+  { driver, time }: { driver: number; time: number }
 ): CarStatus => {
-  const { parts, stopped } = qualifyingOf(timeline);
-  const from = part === 0 ? 0 : parts[part - 1].end;
-  const isStopped = stopped.some(([at, own]) => own === driver && at >= from && at <= time * 10);
-  if (isStopped) return 'out';
+  const { stopped } = qualifyingOf(timeline);
+  if (stopped.some(([at, own]) => own === driver && at <= time * 10)) return 'out';
+  // Never seen on track: it took no part
+  if (!timeline.progress[driver]?.length) return 'garage';
   const inGarage = timeline.pits[driver]?.some(pit => pit.from <= time && time <= pit.to);
   return inGarage ? 'garage' : 'running';
 };
@@ -139,7 +139,7 @@ export const qualifyingTowerAt = (timeline: DecodedTimeline, time: number): Towe
       gap: isIn && best !== null && fastest !== null ? { seconds: (best - fastest) / 1000 } : null,
       interval: null,
       compound: compoundOf(timeline.stints[driver] ?? [], Math.max(lap, 1)),
-      status: isIn ? statusAt(timeline, { driver, part, time }) : 'out',
+      status: isIn ? statusAt(timeline, { driver, time }) : 'out',
       best,
       eliminated: last < part || (isSettled && last === part && part < parts.length - 1)
     };

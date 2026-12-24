@@ -54,8 +54,8 @@ export interface QualifyingTimeline {
   times: [number, number, number | null][];
   /* [driver, lap] of the laps that began in the garage */
   outLaps: [number, number][];
-  /* [time, driver, lap] */
-  deleted: [number, number, number][];
+  /* [time, driver, lap, when race control gave it back, or null if it didn't] */
+  deleted: [number, number, number, number | null][];
   /* [time, driver] of cars that stopped on track and didn't come back */
   stopped: [number, number][];
   /*

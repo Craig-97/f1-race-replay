@@ -64,6 +64,10 @@ const exitOf = ({ position, times }: Pick<QualifyingRow, 'position' | 'times'>) 
   return times[1] === null ? ('Q1' as const) : ('Q2' as const);
 };
 
+/* The official result as `buildQualifying` ranks it */
+export const recordedRows = (name: RecordedSession) =>
+  recordedInputs(name).results.map(row => ({ ...row, exit: exitOf(row) }) as QualifyingRow);
+
 /* A recorded session as the server builds it, ready to decode; override any of the inputs */
 export const recordedQualifying = (
   name: RecordedSession,
@@ -98,7 +102,7 @@ export const recordedQualifying = (
     weather: [],
     radio: [],
     gmtOffset: '00:00:00',
-    results: results.map(row => ({ ...row, exit: exitOf(row) }) as QualifyingRow),
+    results: recordedRows(name),
     progress: Object.fromEntries(results.map(({ driverNumber }) => [driverNumber, parked])),
     positionQuality: 'good',
     ...overrides
