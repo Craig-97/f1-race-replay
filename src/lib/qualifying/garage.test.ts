@@ -54,6 +54,13 @@ describe('garageTimes', () => {
     expect(times(back, second => (second < 110 ? 'runs' : 'stopped'))[0].stopped).toBeNull();
   });
 
+  it('has a car that stops after the flag as out only if the next part goes on without it', () => {
+    const crashed = [...still(60, 100), ...lapFrom(100, 2500), ...still(200, 2600)];
+    const flag = (second: number) => second < 105 || second > 150;
+    expect(times(crashed, second => (flag(second) ? 'runs' : 'off'))[0].stopped).toBe(109);
+    expect(times(crashed, second => (second < 105 ? 'runs' : 'off'))[0].stopped).toBeNull();
+  });
+
   it('finds the garages where the cars park most, not where they queue as it starts', () => {
     const queued = [
       ...still(20, 0),

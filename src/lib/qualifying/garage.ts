@@ -93,6 +93,13 @@ export const garageTimes = (
     return clockAt(second) === 'runs' && series[from] - series[second] <= PUSHED_METRES;
   };
 
+  // As a car that breaks down after the flag does, when its driver goes through all the same
+  const isStillWhileRunning = ({ from, to }: Parked) => {
+    let seconds = 0;
+    for (let second = from; second <= to; second++) if (clockAt(second) === 'runs') seconds++;
+    return seconds >= STOPPED_FOR;
+  };
+
   return parked.map(({ driver, spans, series }) => {
     const final = spans.at(-1);
     const broken =
@@ -100,7 +107,7 @@ export const garageTimes = (
       !inGarage(final) &&
       final.to === series.length - 1 &&
       final.to - final.from >= STOPPED_FOR &&
-      stoppedWhileRunning(series, final.from);
+      (stoppedWhileRunning(series, final.from) || isStillWhileRunning(final));
     // Before anyone pushed it aside
     const stop = spans.find(
       ({ from, to }) => final && series[final.from] - series[to] <= PUSHED_METRES
