@@ -71,7 +71,7 @@ export const formatResultGap = (gap: number | { laps: number }) => {
   return `+${gap.laps} ${gap.laps === 1 ? 'Lap' : 'Laps'}`;
 };
 
-const STATUS_LABELS = { dnf: 'DNF', dns: 'DNS', dsq: 'DSQ' } as const;
+export const STATUS_LABELS = { dnf: 'DNF', dns: 'DNS', dsq: 'DSQ' } as const;
 
 /*
  * A classification row's Time/Gap: the race time for the winner, the gap for the others,

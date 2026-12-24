@@ -7,6 +7,7 @@ export * from './localDate';
 export * from './resultTime';
 export * from './round';
 export * from './seasonInUrl';
+export * from './seasonStats';
 export * from './slug';
 export * from './sprint';
 export * from './status';

@@ -35,9 +35,13 @@ fetched from OpenF1 and cached by Next.js.
   support view transitions.
 - **Season calendar** for 2023 to the current season, with a card per round, the winner, and the
   circuit outline drawing itself as the card scrolls in.
-- **Race page** with the podium and three tabs, each with its own URL: the full classification,
-  the drivers' and constructors' championship after the race (showing what the weekend changed),
-  and every driver's fastest lap with its sectors.
+- **Race page** with the podium (with the drivers' photos and the places they made up from the
+  grid) and a tab for each view of the race, each with its own URL: the full classification;
+  qualifying, with every driver's Q1, Q2 and Q3 times; a lap chart of every position change;
+  everyone's tyre stints; the fastest laps with their sectors; two drivers compared (gap, lap
+  times and the telemetry of their quickest laps); the championship after the race, showing what
+  the weekend changed; and the sprint, on sprint weekends.
+- **Season standings**: both championships round by round, and a page for every driver's season.
 - **Replay player**:
   - Track map with every car in its team colour, placed on the drawn racing line.
   - Timing tower: position, interval or gap to the leader, tyre compound, PIT and OUT. Rows
@@ -59,10 +63,16 @@ fetched from OpenF1 and cached by Next.js.
     coloured like live timing (purple for the fastest so far, green for a personal best), with
     the lap in progress filling in sector by sector. Nothing from later in the race shows, so
     the replay stays spoiler-free.
+  - Race feed: race control's messages, overtakes, pit stops, retirements and team radio as they
+    happen, the big ones as a card over the map too. Radio clips play by themselves at 1× and 2×,
+    if you leave that on.
+  - Key moments: a mark on the scrubber for each, and buttons to jump to the next or the one
+    before.
+  - Sprints have a replay of their own.
   - Play/pause, six speeds (1× to 60×), a race clock, and a scrubber with a tick per lap and
     coloured bands for Safety Car, VSC and red-flag periods.
-  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`, M (mute), Home / End and Esc
-    (close the driver panel).
+  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`, N / P (next and
+    previous key moment), F (race feed), M (mute), Home / End and Esc (close the panel).
 - Works at 375px wide. Every control works by keyboard, and reduced motion is respected.
 
 ## How it's rendered
@@ -71,15 +81,20 @@ Every route uses Cache Components: a static shell is sent straight away, cached 
 (`'use cache'` with `cacheLife`) fills it in, and anything that waits on the URL streams in
 behind `<Suspense>` with a skeleton the same shape as the content.
 
-| Route                         | How it's rendered                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                           | Fully static: the hero, with a short excerpt of the latest race's opening lap, and the current season's calendar are cached data, so the whole page is in the build. It refreshes hourly without a redeploy, and every minute while a race is running or waiting to count as finished. If the replay data is missing, a still latest-race hero takes its place.                                                                             |
-| `/races/[year]`               | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                                                                                                                                              |
-| `/races/[year]/[slug]`        | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                                                                                                                                               |
-| `/races/[year]/[slug]/replay` | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the player starts that download with `preload()`, which is in the server HTML, so it doesn't wait for hydration.                                                                                                                                                                                            |
-| `/api/replays/[sessionKey]`   | A cached route handler (ISR) that serves a race's replay timeline as JSON. Every committed race's timeline (`src/data/races`) is prerendered, so it is served as a static file. The latest race's is built during the build when it isn't committed yet; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet. |
-| `/races/latest/replay`        | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                                                                                                                                              |
-| `/api/cron/replays`           | A daily Vercel Cron job that requests the newest finished races' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                                                                                                          |
+| Route                                                                                                              | How it's rendered                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                                                                                | Fully static: the hero, with a short excerpt of the latest race's opening lap, and the current season's calendar are cached data, so the whole page is in the build. It refreshes hourly without a redeploy, and every minute while a race is running or waiting to count as finished. If the replay data is missing, a still latest-race hero takes its place.                                                                             |
+| `/races/[year]`                                                                                                    | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                                                                                                                                              |
+| `/races/[year]/[slug]`                                                                                             | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                                                                                                                                               |
+| `/races/[year]/[slug]/replay`                                                                                      | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the player starts that download with `preload()`, which is in the server HTML, so it doesn't wait for hydration.                                                                                                                                                                                            |
+| `/api/replays/[sessionKey]`                                                                                        | A cached route handler (ISR) that serves a race's replay timeline as JSON. Every committed race's timeline (`src/data/races`) is prerendered, so it is served as a static file. The latest race's is built during the build when it isn't committed yet; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet. |
+| `/races/latest/replay`                                                                                             | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                                                                                                                                              |
+| `/races/[year]/[slug]/qualifying`, `/lap-chart`, `/tyres`, `/fastest-laps`, `/compare`, `/championship`, `/sprint` | The race page's tabs. The latest race's are prerendered (bar the sprint); the others are stored after their first visit. Compare's telemetry comes from the route handler below.                                                                                                                                                                                                                                                            |
+| `/races/[year]/[slug]/sprint/replay`                                                                               | As the race replay, for the sprint. The latest sprint's page is prerendered.                                                                                                                                                                                                                                                                                                                                                                |
+| `/races/[year]/standings`                                                                                          | Every season is prerendered.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `/races/[year]/drivers/[driver]`                                                                                   | The newest season's drivers are prerendered; the others are stored after their first visit.                                                                                                                                                                                                                                                                                                                                                 |
+| `/api/telemetry/[sessionKey]/[driver]`                                                                             | A cached route handler that serves the speed, throttle, brake and gear of a driver's quickest race lap, at even distances round the track. Built from OpenF1 on its first request (one or two requests), then cached for good.                                                                                                                                                                                                              |
+| `/api/cron/replays`                                                                                                | A daily Vercel Cron job that requests the newest finished races' and sprints' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                                                                                             |
 
 Why the timeline comes from a route handler, not page props: at about 480 KB it would bloat every
 page payload and prefetch. As a separate URL it is cached once for everyone and fetched only by
@@ -95,8 +110,9 @@ OpenF1 gives raw car positions at about 3.7 Hz with noisy timestamps, about 2.5 
 race. The server turns that into one small timeline per race (`src/lib/data/assembleTimeline.ts`,
 pure helpers in `src/lib/replay` and `src/lib/track`):
 
-1. **Fetch.** Laps, positions, intervals, stints, pit stops, race control, results and weather,
-   then location for the race window only, 5 drivers per request. About 14 OpenF1 requests per
+1. **Fetch.** Laps, positions, intervals, stints, pit stops, race control, results, weather,
+   team radio and overtakes,
+   then location for the race window only, 5 drivers per request. About 16 OpenF1 requests per
    race.
 2. **Project.** The track outline comes from the quickest lap with good data, resampled every
    5 m. Each car's position samples are projected onto it and unwrapped into distance covered
@@ -142,13 +158,15 @@ only listen while the page is shown.
 
 A finished race's data can't change, so the replays and results of the **last three finished
 seasons** are committed under `src/data/races`: the timeline as brotli JSON
-(`<session key>.v<version>.br`) and the classification, fastest laps and championship as JSON.
+(`<session key>.v<version>.br`) and the classification, qualifying, lap history, fastest laps and championship as
+JSON. Their sprints' replays and classifications are there too, and every finished season's
+standings are in `src/data/standings`.
 The app reads those files first (`src/lib/data/committedRaces.ts`), so nobody waits for a first
 build and a deploy starts with every one of those replays ready. OpenF1 is only asked about
 other races: older seasons, and a season still running.
 
 `npm run data:races` writes the files that are missing, about 35 s a race at OpenF1's limits, and
-deletes those of any other race or an older `REPLAY_VERSION`. When a season ends, the **Commit
+deletes those of any other race or an older `REPLAY_VERSION`. It writes the season standings too. When a season ends, the **Commit
 finished seasons** workflow runs it, and its pull request adds that season and drops the oldest.
 After raising `REPLAY_VERSION`, run it by hand: the app builds from OpenF1 until then.
 
@@ -160,12 +178,12 @@ any minute, with at most 8 open at once, and retries 429s and server errors with
 responses are never cached, only the processed results.
 
 - **Build:** none while the latest race and every season are committed. Otherwise about 4 requests
-  per uncommitted season for the calendars, about 14 to build the latest race's replay and 2 for
+  per uncommitted season for the calendars, about 16 to build the latest race's replay and 2 for
   its result: just over 30, so a clean build waits for the next minute and takes a little over one.
   `staticPageGenerationTimeout` in `next.config.ts` allows for that wait.
   `experimental.cpus: 1` keeps the build to one worker, and the throttle is shared across the
   server bundles in it, so there is one budget.
-- **At runtime:** none for a committed race. About 14 requests for any other race replayed for the
+- **At runtime:** none for a committed race. About 16 requests for any other race replayed for the
   first time, which takes about 14–23 seconds on its own (longer when several first builds share
   the budget). After that the replay is served from cache. The current season's data refreshes at
   most hourly and past
@@ -182,18 +200,18 @@ npm run dev        # http://localhost:3000
 
 ## Scripts
 
-| Script                  | What it does                                                        |
-| ----------------------- | ------------------------------------------------------------------- |
-| `npm run dev`           | Development server on port 3000                                     |
-| `npm run build`         | Production build (also checks prerendering and caching)             |
-| `npm run start`         | Serves the production build                                         |
-| `npm test`              | Vitest in watch mode (`npx vitest run` for one run)                 |
-| `npm run typecheck`     | Generates route types, then `tsc --noEmit`                          |
-| `npm run lint`          | ESLint                                                              |
-| `npm run format:check`  | Prettier                                                            |
-| `npm run shots`         | Screenshots for visual QA (`scripts/qa/shots.mts`)                  |
-| `npm run data:races`    | Writes finished races' replays and results (`src/data/races`)       |
-| `npm run data:circuits` | Rebuilds the calendar's circuit outlines (`src/data/circuits.json`) |
+| Script                  | What it does                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run dev`           | Development server on port 3000                                                                           |
+| `npm run build`         | Production build (also checks prerendering and caching)                                                   |
+| `npm run start`         | Serves the production build                                                                               |
+| `npm test`              | Vitest in watch mode (`npx vitest run` for one run)                                                       |
+| `npm run typecheck`     | Generates route types, then `tsc --noEmit`                                                                |
+| `npm run lint`          | ESLint                                                                                                    |
+| `npm run format:check`  | Prettier                                                                                                  |
+| `npm run shots`         | Screenshots for visual QA (`scripts/qa/shots.mts`)                                                        |
+| `npm run data:races`    | Writes finished races' replays and results, and season standings (`src/data/races`, `src/data/standings`) |
+| `npm run data:circuits` | Rebuilds the calendar's circuit outlines (`src/data/circuits.json`)                                       |
 
 ## Disclaimer
 

@@ -86,3 +86,20 @@ export const countTicks = (steps: number, { count = 6, first = 1 }: CountTickOpt
   );
   return [first, ...ticks.map(tick => tick.at)].map(at => ({ at: at - first, label: String(at) }));
 };
+
+/* The least room between two labels at the lines' ends, in % of the plot's height */
+const LABEL_GAP = 5;
+
+/* The labels that fit at the lines' ends without touching, from the first of the series down */
+export const spacedLabels = (series: ChartSeries[], domain: ChartDomain) => {
+  const kept: { id: string; at: number }[] = [];
+  for (const { id, values } of series) {
+    const at = values.at(-1) ?? null;
+    if (at === null) continue;
+    const clear = kept.every(
+      label => Math.abs(valueY(label.at, domain) - valueY(at, domain)) >= LABEL_GAP
+    );
+    if (clear) kept.push({ id, at });
+  }
+  return kept;
+};

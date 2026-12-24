@@ -67,9 +67,10 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
-- The last three finished seasons' races are committed in `src/data/races` and read before OpenF1
+- The last three finished seasons' races and sprints are committed in `src/data/races` (and every
+  finished season's standings in `src/data/standings`) and read before OpenF1
   (`src/lib/data/committedRaces.ts`). `npm run data:races` adds the missing ones and drops the
-  rest. Run it in the same PR as a `REPLAY_VERSION` bump (about 40 minutes for every race), or
+  rest. Run it in the same PR as a `REPLAY_VERSION` bump (about 75 minutes for every race and sprint), or
   each replay is a slow first build again; after a change to how timelines or results are built
   with no bump, delete the files first. Tests see no committed race unless they
   `vi.unmock('~/lib/data/committedRaces')`.

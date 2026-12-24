@@ -99,7 +99,8 @@ const qualifyingTimes = z.array(z.number().nullable());
 const sessionResultSchema = z
   .object({
     session_key: z.number().int(),
-    position: z.number().int().nullable(),
+    // "RT" for a driver who set no time in qualifying (Singapore 2026)
+    position: z.union([z.number().int(), z.string().transform(() => null)]).nullable(),
     driver_number: z.number().int(),
     number_of_laps: z.number().int().nullable(),
     points: z.number().nullish(),

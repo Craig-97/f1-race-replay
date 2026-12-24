@@ -11,7 +11,7 @@ import { openF1RequestCount } from '~/lib/openf1';
  * cache, without asking OpenF1.
  */
 
-// A cold build makes ~14-18 OpenF1 requests: ~14 for the race, plus up to 4 when its season isn't
+// A cold build makes ~16-20 OpenF1 requests: ~16 for the race, plus up to 4 when its season isn't
 // committed and not cached yet. Starting one at most every 40 s keeps the run under OpenF1's 30 a
 // minute. The first waits too, for the season lookup that listed the races.
 const COLD_BUILD_GAP_MS = 40_000;

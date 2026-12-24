@@ -1,6 +1,12 @@
-import Link from 'next/link';
 import { PrefetchReplayLink } from '~/components/links';
-import { buttonVariants, CircuitOutline, Entrance, EntranceItem, PlayIcon } from '~/components/ui';
+import {
+  BackLink,
+  buttonVariants,
+  CircuitOutline,
+  Entrance,
+  EntranceItem,
+  PlayIcon
+} from '~/components/ui';
 import { circuitTransitionName, ROUTES } from '~/constants';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
@@ -21,16 +27,7 @@ export const RaceHero = ({ race, outline }: RaceHeroProps) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href={ROUTES.season(race.year)}
-        className="group inline-flex w-fit items-center gap-2 rounded-sm text-sm text-muted transition-colors hover:text-text">
-        <span
-          aria-hidden="true"
-          className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5">
-          ←
-        </span>
-        All {race.year} races
-      </Link>
+      <BackLink href={ROUTES.season(race.year)}>All {race.year} races</BackLink>
       <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
         <Entrance className="flex flex-col items-start gap-4">
           <EntranceItem>

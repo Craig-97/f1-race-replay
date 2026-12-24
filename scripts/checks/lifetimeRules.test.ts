@@ -8,6 +8,7 @@ import { checkLifetimes, PrerenderManifest, RaceEnd, THIRTY_DAYS_S } from './lif
 const HOUR = 3600;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RACE = '/races/2026/abu-dhabi';
+const TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
 const ENDS_AT = Date.parse('2026-12-06T15:00:00Z');
 
 /* A build's manifest: the latest race's routes at `lifetimes`, the 404 page static */
@@ -28,14 +29,15 @@ const manifestWith = (
       '/_not-found': route('/_not-found', { path: '/_not-found', fallback: false }),
       '/races/2025': route('/races/[year]', { path: '/races/2025', fallback: 86400 }),
       [RACE]: route('/races/[year]/[slug]', { path: RACE, fallback: THIRTY_DAYS_S }),
-      [`${RACE}/fastest-laps`]: route('/races/[year]/[slug]/fastest-laps', {
-        path: `${RACE}/fastest-laps`,
-        fallback: THIRTY_DAYS_S
-      }),
-      [`${RACE}/championship`]: route('/races/[year]/[slug]/championship', {
-        path: `${RACE}/championship`,
-        fallback: THIRTY_DAYS_S
-      }),
+      ...Object.fromEntries(
+        TABS.map(tab => [
+          `${RACE}/${tab}`,
+          route(`/races/[year]/[slug]/${tab}`, {
+            path: `${RACE}/${tab}`,
+            fallback: THIRTY_DAYS_S
+          })
+        ])
+      ),
       [`${RACE}/replay`]: route('/races/[year]/[slug]/replay', {
         path: `${RACE}/replay`,
         fallback: THIRTY_DAYS_S
@@ -60,13 +62,9 @@ const check = (
 const raceAt = (seconds: number) =>
   manifestWith(
     Object.fromEntries(
-      [
-        RACE,
-        `${RACE}/fastest-laps`,
-        `${RACE}/championship`,
-        `${RACE}/replay`,
-        '/api/replays/11436'
-      ].map(path => [path, seconds])
+      [RACE, ...TABS.map(tab => `${RACE}/${tab}`), `${RACE}/replay`, '/api/replays/11436'].map(
+        path => [path, seconds]
+      )
     )
   );
 
@@ -139,8 +137,8 @@ describe('the build lifetime check', () => {
     expect(check(raceAt(HOUR), { daysAfter: 1 }).errors).toEqual([]);
 
     const { errors } = check(manifestWith({ [RACE]: HOUR }), { daysAfter: 1 });
-    // The race page is right; the other four kept 30 days would serve a changed result late
-    expect(errors).toHaveLength(4);
+    // The race page is right; the other eight kept 30 days would serve a changed result late
+    expect(errors).toHaveLength(8);
     expect(errors[0]).toContain('expected at most 3600 s (the race is settling)');
   });
 
@@ -163,7 +161,7 @@ describe('the build lifetime check', () => {
 
   it('requires it to be hourly only until an hour before 3 days', () => {
     expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 }).errors).toEqual([]);
-    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 - 0.001 }).errors).toHaveLength(5);
+    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 - 0.001 }).errors).toHaveLength(9);
   });
 
   it('allows an estimated end 6 hours more either way', () => {
@@ -174,7 +172,7 @@ describe('the build lifetime check', () => {
     expect(check(raceAt(HOUR), { daysAfter: 5.3, end: estimate }).errors).toHaveLength(2);
     // Nor still settling
     expect(check(manifestWith(), { daysAfter: 2.71, end: estimate }).errors).toEqual([]);
-    expect(check(manifestWith(), { daysAfter: 2.7, end: estimate }).errors).toHaveLength(5);
+    expect(check(manifestWith(), { daysAfter: 2.7, end: estimate }).errors).toHaveLength(9);
   });
 
   it('accepts either lifetime, with a warning, when the race end is unknown', () => {

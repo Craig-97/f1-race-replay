@@ -335,4 +335,9 @@ describe('OpenF1 schemas', () => {
       parse('position', [{ date: '2025-12-07T12:05:19', driver_number: 1, position: 1 }])
     ).toThrow();
   });
+
+  it('reads the text OpenF1 gives for a qualifying with no time as no place', () => {
+    const [row] = parse('session_result', [{ ...sessionResult[0], position: 'RT' }]);
+    expect(row.position).toBeNull();
+  });
 });

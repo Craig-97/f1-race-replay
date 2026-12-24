@@ -3,13 +3,19 @@ import { render, renderHook, screen } from '@testing-library/react';
 import { getRace } from '~/lib/data/season';
 import { Race } from '~/lib/season';
 import ChampionshipPage, { generateMetadata as championshipMetadata } from './championship/page';
+import ComparePage, { generateMetadata as compareMetadata } from './compare/page';
 import FastestLapsPage, { generateMetadata as fastestLapsMetadata } from './fastest-laps/page';
+import LapChartPage, { generateMetadata as lapChartMetadata } from './lap-chart/page';
 import RacePage, { generateMetadata as raceMetadata } from './page';
+import QualifyingPage, { generateMetadata as qualifyingMetadata } from './qualifying/page';
+import TyresPage, { generateMetadata as tyresMetadata } from './tyres/page';
 import { makeRace } from '~/test/races';
 
 vi.mock('~/lib/data/season', () => ({ getRace: vi.fn(), getLatestRace: vi.fn() }));
 vi.mock('~/lib/data/raceResult', () => ({ getRaceResult: vi.fn() }));
 vi.mock('~/lib/data/fastestLaps', () => ({ getFastestLaps: vi.fn() }));
+vi.mock('~/lib/data/qualifying', () => ({ getQualifying: vi.fn() }));
+vi.mock('~/lib/data/lapHistory', () => ({ getLapHistory: vi.fn() }));
 vi.mock('~/lib/data/raceStandings', () => ({ getRaceStandings: vi.fn() }));
 
 /* The React Compiler gives these components hooks, so they're called inside one */
@@ -37,6 +43,10 @@ describe('each results tab', () => {
 
   it.each([
     { Page: RacePage, heading: 'Classification', subject: 'the results' },
+    { Page: QualifyingPage, heading: 'Qualifying', subject: 'the qualifying times' },
+    { Page: LapChartPage, heading: 'Lap chart', subject: 'the lap chart' },
+    { Page: TyresPage, heading: 'Tyres', subject: 'the tyre data' },
+    { Page: ComparePage, heading: 'Compare', subject: 'the lap times' },
     { Page: FastestLapsPage, heading: 'Fastest laps', subject: 'the lap times' },
     { Page: ChampionshipPage, heading: 'Championship', subject: 'the standings' }
   ])('replaces only its own content when $heading fails', ({ Page, heading, subject }) => {
@@ -71,6 +81,18 @@ describe('each results tab', () => {
       expect(championship).toEqual({});
     }
   );
+
+  it.each([
+    { tab: 'Qualifying', generate: qualifyingMetadata },
+    { tab: 'Lap chart', generate: lapChartMetadata },
+    { tab: 'Tyres', generate: tyresMetadata },
+    { tab: 'Compare drivers', generate: compareMetadata }
+  ])('titles the $tab tab of a finished race only', async ({ tab, generate }) => {
+    vi.mocked(getRace).mockResolvedValue(makeRace());
+    expect((await call(() => generate(props()))).title).toBe(`${tab}: Abu Dhabi Grand Prix 2025`);
+    vi.mocked(getRace).mockResolvedValue(makeRace({ status: 'upcoming', winner: undefined }));
+    expect(await call(() => generate(props()))).toEqual({});
+  });
 
   it('has no metadata for an unknown race', async () => {
     expect(await metadataFor(null)).toEqual([{}, {}, {}]);

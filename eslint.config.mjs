@@ -54,7 +54,7 @@ const MOTION_DOM_MAX = {
 const REPLAY_BARREL = {
   regex: '^(~/components/|(\\.\\./)+(components/)?)replay(/index(\\.tsx?)?)?/?$',
   message:
-    "Only the replay page and the home live hero show the player; its barrel adds ~100 KB to any other page. The replay link is in '~/components/links'."
+    "Only the replay pages and the home live hero show the player; its barrel adds ~100 KB to any other page. The replay link is in '~/components/links'."
 };
 const USE_CLIENT = {
   selector: "Program > ExpressionStatement[directive='use client']",
@@ -150,7 +150,8 @@ export default defineConfig([
     ignores: [
       'src/components/replay/**',
       'src/components/home/LiveRaceHero/**',
-      'src/app/races/*/*/replay/**'
+      'src/app/races/*/*/replay/**',
+      'src/app/races/*/*/sprint/replay/**'
     ],
     rules: {
       'no-restricted-imports': [

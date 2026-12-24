@@ -4,7 +4,15 @@ import { getDrivers, getMeetings, getSessionResults, getSessions, Session } from
 import { recordOpenF1Attempt } from '~/lib/openf1/usage';
 import { Race } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
-import { getLatestRace, getRace, getRaceBySessionKey, getSeason, getSeasonYears } from './season';
+import {
+  getLatestRace,
+  getLatestSprint,
+  getRace,
+  getRaceBySessionKey,
+  getSeason,
+  getSeasonYears
+} from './season';
+import { makeRace } from '~/test/races';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 // No committed seasons unless a test adds one, so OpenF1's mocked seasons are read
@@ -260,6 +268,38 @@ describe('getLatestRace', () => {
     vi.setSystemTime(Date.parse('2026-01-15T12:00:00Z'));
 
     await expect(getLatestRace()).resolves.toMatchObject({ sessionKey: 9839, year: 2025 });
+  });
+});
+
+describe('getLatestSprint', () => {
+  const sprint = (status: 'finished' | 'upcoming') => ({
+    sessionKey: 9000,
+    qualifyingKey: null,
+    startsAt: '2025-10-18T17:00:00Z',
+    endsAt: '2025-10-18T18:00:00Z',
+    localDate: '2025-10-18',
+    status
+  });
+
+  it('is the last Grand Prix weekend whose sprint has finished, last season’s if need be', async () => {
+    vi.mocked(getFinishedSeason).mockImplementation(year => {
+      const races: Partial<Record<number, Race[]>> = {
+        2025: [
+          makeRace({ slug: 'austin', sprint: sprint('finished') }),
+          makeRace({ slug: 'qatar', sprint: sprint('finished') }),
+          makeRace({ slug: 'abu-dhabi' })
+        ],
+        2026: [makeRace({ slug: 'chinese', sprint: sprint('upcoming') })]
+      };
+      return races[year];
+    });
+
+    expect((await getLatestSprint())?.slug).toBe('qatar');
+    vi.mocked(getFinishedSeason).mockReset();
+  });
+
+  it('is null without one', async () => {
+    expect(await getLatestSprint()).toBeNull();
   });
 });
 

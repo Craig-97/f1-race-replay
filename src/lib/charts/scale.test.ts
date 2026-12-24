@@ -1,4 +1,12 @@
-import { linePath, nearestSeries, niceTicks, stepAt, valueY } from './scale';
+import {
+  countTicks,
+  linePath,
+  nearestSeries,
+  niceTicks,
+  spacedLabels,
+  stepAt,
+  valueY
+} from './scale';
 import { ChartSeries } from './types';
 
 const domain = { min: 0, max: 10 };
@@ -56,5 +64,39 @@ describe('picking', () => {
 
   it('puts every value in the middle of an empty range', () => {
     expect(valueY(3, { min: 3, max: 3 })).toBe(50);
+  });
+});
+
+describe('countTicks', () => {
+  it('starts at the first step, then round numbers clear of it', () => {
+    expect(countTicks(58)).toEqual(
+      [1, 10, 20, 30, 40, 50].map(at => ({ at: at - 1, label: String(at) }))
+    );
+    expect(countTicks(24, { first: 0 }).map(({ label }) => label)).toEqual([
+      '0',
+      '5',
+      '10',
+      '15',
+      '20'
+    ]);
+  });
+
+  it('is only the first for a single step', () => {
+    expect(countTicks(1)).toEqual([{ at: 0, label: '1' }]);
+  });
+});
+
+describe('spacedLabels', () => {
+  it('labels line ends from the first down, leaving out those that would touch', () => {
+    const lines = [
+      series('a', [0, 10]),
+      series('b', [0, 9.8]),
+      series('c', [0, 5]),
+      series('d', [1, null])
+    ];
+    expect(spacedLabels(lines, domain)).toEqual([
+      { id: 'a', at: 10 },
+      { id: 'c', at: 5 }
+    ]);
   });
 });

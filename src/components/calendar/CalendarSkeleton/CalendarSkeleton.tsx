@@ -14,6 +14,7 @@ export const CalendarSkeleton = () => (
       <div className="flex flex-col gap-3">
         <Skeleton className="h-12 w-72 max-w-full sm:h-[4.5rem] sm:w-[28rem]" />
         <p className="text-lg text-pretty text-muted">{INTRO}</p>
+        <Skeleton className="mt-2 h-11 w-32" />
       </div>
       <div className="flex border-b border-line pt-2 pb-3">
         <Skeleton className="h-5 w-full max-w-72" />

@@ -159,7 +159,9 @@ describe('the race page and its tabs', () => {
     {
       race: 'another race',
       slug: 'qatar',
-      shells: ['/races/2025/abu-dhabi/fastest-laps', '/races/2025/abu-dhabi/championship']
+      shells: ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'].map(
+        tab => `/races/2025/abu-dhabi/${tab}`
+      )
     },
     { race: 'the built race', slug: 'abu-dhabi', shells: [] },
     { race: 'a race when none was built', slug: 'qatar', shells: [], built: null }

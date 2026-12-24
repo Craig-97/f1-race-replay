@@ -8,7 +8,8 @@ import {
   formatSector,
   formatTyreAge,
   resultTime,
-  standingChange
+  standingChange,
+  placesGained
 } from './resultTime';
 import { ClassificationRow } from './types';
 
@@ -167,5 +168,16 @@ describe('byPreviousPosition', () => {
       { id: 'd', previousPosition: null }
     ];
     expect(rows.toSorted(byPreviousPosition).map(row => row.id)).toEqual(['c', 'a', 'b', 'd']);
+  });
+});
+
+describe('placesGained', () => {
+  it.each([
+    { grid: 8, position: 3, gained: 5 },
+    { grid: 2, position: 6, gained: -4 },
+    { grid: null, position: 6, gained: null },
+    { grid: 4, position: null, gained: null }
+  ])('is $gained from grid $grid to $position', ({ gained, ...row }) => {
+    expect(placesGained(row)).toBe(gained);
   });
 });

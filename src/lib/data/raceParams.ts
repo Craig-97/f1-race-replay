@@ -3,11 +3,17 @@ import { notFound, redirect } from 'next/navigation';
 import { ROUTES } from '~/constants';
 import { getRaceResult } from './raceResult';
 import { resultOptions } from './resultOptions';
-import { getRace } from './season';
+import { getRace, getSeasonYears } from './season';
 
-/* What the race page and its tabs share to turn their URL into data */
+/* What the pages under /races share to turn their URL into data */
 
 type RaceParams = Promise<{ year: string; slug: string }>;
+
+/* The season the URL names, if it's one we show */
+export const seasonFrom = async (params: Promise<{ year: string }>) => {
+  const [{ year }, years] = await Promise.all([params, getSeasonYears()]);
+  return years.find(candidate => String(candidate) === year);
+};
 
 /* The race the URL names, or null (unknown year or slug, or a cancelled race) */
 export const raceFrom = async (params: RaceParams) => {

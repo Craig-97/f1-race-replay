@@ -20,6 +20,8 @@ const route = (srcRoute: string, initialRevalidateSeconds: number | false) => ({
   initialRevalidateSeconds
 });
 
+const TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
+
 /* A build whose latest race is `race`, every route of it at `seconds`, replay key `key` */
 const writeBuild = ({
   race,
@@ -38,8 +40,9 @@ const writeBuild = ({
   const routes = {
     '/_not-found': route('/_not-found', false),
     [race]: route('/races/[year]/[slug]', seconds),
-    [`${race}/fastest-laps`]: route('/races/[year]/[slug]/fastest-laps', seconds),
-    [`${race}/championship`]: route('/races/[year]/[slug]/championship', seconds),
+    ...Object.fromEntries(
+      TABS.map(tab => [`${race}/${tab}`, route(`/races/[year]/[slug]/${tab}`, seconds)])
+    ),
     [`${race}/replay`]: route('/races/[year]/[slug]/replay', seconds),
     [`/api/replays/${key}`]: route('/api/replays/[sessionKey]', seconds)
   };
