@@ -19,6 +19,9 @@ export const ROUTES = {
   raceChampionship: (year: number, slug: string) => `/races/${year}/${slug}/championship`,
   replay: (year: number, slug: string) => `/races/${year}/${slug}/replay`,
   sprintReplay: (year: number, slug: string) => `/races/${year}/${slug}/sprint/replay`,
+  qualifyingReplay: (year: number, slug: string) => `/races/${year}/${slug}/qualifying/replay`,
+  sprintQualifyingReplay: (year: number, slug: string) =>
+    `/races/${year}/${slug}/sprint-qualifying/replay`,
   // The replay timeline's route handler, fetched by the player
   replayTimeline: (sessionKey: number) => `/api/replays/${sessionKey}`,
   // A driver's quickest lap, fetched by the Compare tab

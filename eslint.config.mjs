@@ -52,7 +52,7 @@ const MOTION_DOM_MAX = {
 // `~/components/replay` and relative forms (`../../replay`, `../../components/replay`), with or
 // without `/index`
 const REPLAY_BARREL = {
-  regex: '^(~/components/|(\\.\\./)+(components/)?)replay(/index(\\.tsx?)?)?/?$',
+  regex: '^(~/components/|(\\.\\./)+(components/)?)(replay|qualifyingReplay)(/index(\\.tsx?)?)?/?$',
   message:
     "Only the replay pages show the whole player; its barrel adds ~100 KB to any other page. Import a single piece from its own folder. The replay link is in '~/components/links'."
 };
@@ -149,8 +149,10 @@ export default defineConfig([
     files: ['src/components/**', 'src/app/**'],
     ignores: [
       'src/components/replay/**',
+      'src/components/qualifyingReplay/**',
       'src/app/races/*/*/replay/**',
-      'src/app/races/*/*/sprint/replay/**'
+      'src/app/races/*/*/sprint/replay/**',
+      'src/app/races/*/*/{qualifying,sprint-qualifying}/replay/**'
     ],
     rules: {
       'no-restricted-imports': [

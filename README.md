@@ -70,7 +70,10 @@ fetched from OpenF1 and cached by Next.js.
     if you leave that on.
   - Key moments: a mark on the scrubber for each, and buttons to jump to the next or the one
     before.
-  - Sprints have a replay of their own.
+  - Sprints have a replay of their own, and so do qualifying and sprint qualifying: the same
+    player, with the tower by best lap time and a line above the elimination zone, the time left
+    in Q1, Q2 or Q3, laps that count until race control deletes them, and the breaks between the
+    parts skipped.
   - Play/pause, six speeds (1× to 60×), a race clock, and a scrubber with a tick per lap and
     coloured bands for Safety Car, VSC and red-flag periods.
   - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`, N / P (next and
@@ -89,6 +92,7 @@ behind `<Suspense>` with a skeleton the same shape as the content.
 | `/races/[year]`                                                                                                    | Every season is prerendered at build (`generateStaticParams`). Each page refreshes once a day.                                                                                                                                                                                                                                                                                                                                              |
 | `/races/[year]/[slug]`                                                                                             | The latest race is prerendered at build. Any other race gets the static shell instantly, streams in the podium and classification, and is stored (ISR) after its first visit.                                                                                                                                                                                                                                                               |
 | `/races/[year]/[slug]/replay`                                                                                      | Same as the race page. The page holds only the title and the player shell; the timeline comes from the route handler below, and the player starts that download with `preload()`, which is in the server HTML, so it doesn't wait for hydration.                                                                                                                                                                                            |
+| `/races/[year]/[slug]/qualifying/replay`, `/sprint-qualifying/replay`                                              | As the race replay, for qualifying and sprint qualifying. The latest of each is prerendered.                                                                                                                                                                                                                                                                                                                                                |
 | `/api/replays/[sessionKey]`                                                                                        | A cached route handler (ISR) that serves a race's replay timeline as JSON. Every committed race's timeline (`src/data/races`) is prerendered, so it is served as a static file. The latest race's is built during the build when it isn't committed yet; any other race is built on its first request, then cached for 30 days and refreshed in the background after that. 404 for an unknown race, 409 for one that can't be replayed yet. |
 | `/races/latest/replay`                                                                                             | A route handler that answers 307 with the latest race's replay URL. It reads only cached data, so it is prerendered and moves to a new race a few minutes after it counts as finished: 30 minutes after it ends, once OpenF1 has its result (the lookup is rechecked every minute until then).                                                                                                                                              |
 | `/races/[year]/[slug]/qualifying`, `/lap-chart`, `/tyres`, `/fastest-laps`, `/compare`, `/championship`, `/sprint` | The race page's tabs. The latest race's are prerendered (bar the sprint); the others are stored after their first visit. Compare's telemetry comes from the route handler below.                                                                                                                                                                                                                                                            |
@@ -96,7 +100,7 @@ behind `<Suspense>` with a skeleton the same shape as the content.
 | `/races/[year]/standings`                                                                                          | Every season is prerendered.                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `/races/[year]/drivers/[driver]`                                                                                   | The newest season's drivers are prerendered; the others are stored after their first visit.                                                                                                                                                                                                                                                                                                                                                 |
 | `/api/telemetry/[sessionKey]/[driver]`                                                                             | A cached route handler that serves the speed, throttle, brake and gear of a driver's quickest race lap, at even distances round the track. Built from OpenF1 on its first request (one or two requests), then cached for good.                                                                                                                                                                                                              |
-| `/api/cron/replays`                                                                                                | A daily Vercel Cron job that requests the newest finished races' and sprints' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                                                                                             |
+| `/api/cron/replays`                                                                                                | A daily Vercel Cron job that requests the newest finished races', sprints' and qualifying sessions' timelines one at a time, so visitors rarely wait for a first build. It needs `CRON_SECRET` in the Vercel project.                                                                                                                                                                                                                       |
 
 Why the timeline comes from a route handler, not page props: at about 480 KB it would bloat every
 page payload and prefetch. As a separate URL it is cached once for everyone and fetched only by
@@ -131,6 +135,12 @@ pure helpers in `src/lib/replay` and `src/lib/track`):
 Sizes from real races: 2026 Qatar is 476 KB of JSON and about 136 KB gzipped. Only timelines
 that pass a completeness check are cached.
 
+Qualifying and sprint qualifying go through the same steps in `src/lib/data/assembleQualifying.ts`
+(helpers in `src/lib/qualifying`), with three differences: race control's messages say when each
+part ran, a car's distance comes from its positions alone (a lap out of the garage has the wait in
+it), and the breaks are cut out of every time. From a part's last lap on, its times are the
+official ones.
+
 In the browser, a car's position at any moment comes from monotone cubic interpolation of the 1
 Hz series (smooth, never runs backwards), placed on the 5 m outline. So cars stay on the drawn
 line through corners, even though the timeline holds one sample a second.
@@ -161,7 +171,8 @@ only listen while the page is shown.
 A finished race's data can't change, so the replays and results of the **last three finished
 seasons** are committed under `src/data/races`: the timeline as brotli JSON
 (`<session key>.v<version>.br`) and the classification, qualifying, lap history, fastest laps and championship as
-JSON. Their sprints' replays and classifications are there too, and every finished season's
+JSON. Their sprints' replays and classifications and
+the replays of their qualifying and sprint qualifying are there too, and every finished season's
 standings are in `src/data/standings`.
 The app reads those files first (`src/lib/data/committedRaces.ts`), so nobody waits for a first
 build and a deploy starts with every one of those replays ready. OpenF1 is only asked about
