@@ -86,13 +86,13 @@ New OpenF1 endpoints: `starting_grid` (by qualifying session), `team_radio`, `ov
 - `src/data/races/<key>.json` gains `qualifying` and `laps`; sprints get files too.
 - `src/data/standings/<year>.json`: a finished season's points and results by round.
 
-| Route                                  | Rendering                                                             |
-| -------------------------------------- | --------------------------------------------------------------------- |
+| Route                                  | Rendering                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
 | New race tabs                          | as Fastest laps: shell + Suspense, latest race prerendered, ISR, `max` when final |
-| `/races/[year]/[slug]/sprint/replay`   | as the replay page; the latest sprint prerendered                     |
-| `/races/[year]/standings`              | every season prerendered; `max` for finished ones, `hours` otherwise |
-| `/races/[year]/drivers/[driver]`       | the newest season's prerendered, others ISR                          |
-| `/api/telemetry/[sessionKey]/[driver]` | ISR route handler, `max` once final; 404 for an unknown race or driver |
+| `/races/[year]/[slug]/sprint/replay`   | as the replay page; the latest sprint prerendered                                 |
+| `/races/[year]/standings`              | every season prerendered; `max` for finished ones, `hours` otherwise              |
+| `/races/[year]/drivers/[driver]`       | the newest season's prerendered, others ISR                                       |
+| `/api/telemetry/[sessionKey]/[driver]` | ISR route handler, `max` once final; 404 for an unknown race or driver            |
 
 Client: charts, pickers, feed, moments. Telemetry loads with TanStack Query when its chart nears the screen.
 
@@ -145,3 +145,10 @@ and radio, Next moment, chart entrance and highlight, podium entrance.
   committed: it would more than double each race's build.
 - 2026-12-24: key moments are kept to the top three so the scrubber stays readable; the feed lists more.
 - 2026-12-24: F1 keeps one current photo per driver, so older seasons show today's kit.
+- 2026-12-24: only the big events get a card (flags, Safety Cars, penalties, retirements, radio, passes
+  for the top ten, pit stops from the top three); the rest are in the feed alone. Key moments within 8
+  s of each other are one.
+- 2026-12-24: the mute button stays for the whole race when there is team radio, not only the start.
+- 2026-12-24: line-end labels on the standings chart leave out those that would touch; the buttons
+  under it name every line.
+- 2026-12-24: telemetry on Compare is each driver's fastest race lap only.

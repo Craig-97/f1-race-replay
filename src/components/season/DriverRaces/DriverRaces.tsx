@@ -35,17 +35,12 @@ const RaceRow = ({ round, href, name, isSprint, result }: RaceRowProps) => {
       <th scope="row" className={cn(CELL, 'font-normal')}>
         <Link
           href={href}
+          aria-label={isSprint ? `${name} Sprint` : undefined}
           className={cn(
             'rounded-sm text-pretty decoration-faint underline-offset-4 hover:underline',
             isSprint && 'text-muted'
           )}>
-          {isSprint ? (
-            <>
-              <span className="sr-only">{name} </span>Sprint
-            </>
-          ) : (
-            name
-          )}
+          {isSprint ? 'Sprint' : name}
         </Link>
       </th>
       {result ? (

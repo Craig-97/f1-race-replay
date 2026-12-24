@@ -46,7 +46,7 @@ describe('a driver’s season', () => {
     render(<DriverSeason stats={sampleSeason} driver={sampleSeason.drivers[0]} />);
     expect(screen.getByRole('heading', { level: 1, name: 'Max Verstappen' })).toBeInTheDocument();
     expect(screen.getByText('Best finish').nextSibling).toHaveTextContent('P1');
-    expect(row(/1 Australian Grand Prix 4 1 Up 3 places 25/)).toBeInTheDocument();
+    expect(row(/1 Australian Grand Prix 4 1 ?Up 3 places 25/)).toBeInTheDocument();
     expect(row(/Chinese Grand Prix 2 DNF 0/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Chinese Grand Prix Sprint' })).toHaveAttribute(
       'href',
