@@ -1,0 +1,370 @@
+{
+  "out": "docs/specs/richer-races/screenshots",
+  "baseUrl": "http://localhost:3100",
+  "shots": [
+    {
+      "name": "race-classification-desktop",
+      "path": "/races/2026/abu-dhabi",
+      "fullPage": true
+    },
+    {
+      "name": "race-classification-mobile",
+      "path": "/races/2026/abu-dhabi",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "race-qualifying-desktop",
+      "path": "/races/2026/abu-dhabi/qualifying",
+      "fullPage": true
+    },
+    {
+      "name": "race-qualifying-mobile",
+      "path": "/races/2026/abu-dhabi/qualifying",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "race-lap-chart-desktop",
+      "path": "/races/2026/abu-dhabi/lap-chart",
+      "fullPage": true
+    },
+    {
+      "name": "race-lap-chart-mobile",
+      "path": "/races/2026/abu-dhabi/lap-chart",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "race-tyres-desktop",
+      "path": "/races/2026/abu-dhabi/tyres",
+      "fullPage": true
+    },
+    {
+      "name": "race-tyres-mobile",
+      "path": "/races/2026/abu-dhabi/tyres",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "race-compare-desktop",
+      "path": "/races/2026/abu-dhabi/compare",
+      "fullPage": true
+    },
+    {
+      "name": "race-compare-mobile",
+      "path": "/races/2026/abu-dhabi/compare",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "race-sprint-desktop",
+      "path": "/races/2026/singapore/sprint",
+      "fullPage": true
+    },
+    {
+      "name": "race-sprint-mobile",
+      "path": "/races/2026/singapore/sprint",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "sprint-replay-desktop",
+      "path": "/races/2026/singapore/sprint/replay",
+      "ready": "role=button[name='Play']"
+    },
+    {
+      "name": "sprint-replay-mobile",
+      "path": "/races/2026/singapore/sprint/replay",
+      "viewport": "mobile",
+      "ready": "role=button[name='Play']",
+      "fullPage": true
+    },
+    {
+      "name": "standings-desktop",
+      "path": "/races/2026/standings",
+      "fullPage": true
+    },
+    {
+      "name": "standings-mobile",
+      "path": "/races/2026/standings",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "driver-desktop",
+      "path": "/races/2026/drivers/ver",
+      "fullPage": true
+    },
+    {
+      "name": "driver-mobile",
+      "path": "/races/2026/drivers/ver",
+      "viewport": "mobile",
+      "fullPage": true
+    },
+    {
+      "name": "season-desktop",
+      "path": "/races/2026"
+    },
+    {
+      "name": "season-mobile",
+      "path": "/races/2026",
+      "viewport": "mobile"
+    },
+    {
+      "name": "replay-next-moment-desktop",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "wait": 300
+        }
+      ]
+    },
+    {
+      "name": "replay-feed-desktop",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "f"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "replay-driver-desktop",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "click": "role=button[name=/Verstappen/]"
+        },
+        {
+          "wait": 700
+        }
+      ]
+    },
+    {
+      "name": "replay-next-moment-mobile",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "wait": 300
+        }
+      ],
+      "viewport": "mobile"
+    },
+    {
+      "name": "replay-feed-mobile",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "f"
+        },
+        {
+          "wait": 500
+        }
+      ],
+      "viewport": "mobile"
+    },
+    {
+      "name": "replay-driver-mobile",
+      "path": "/races/2026/abu-dhabi/replay",
+      "ready": "role=button[name='Play']",
+      "steps": [
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "press": "n"
+        },
+        {
+          "click": "role=button[name=/Verstappen/]"
+        },
+        {
+          "wait": 700
+        }
+      ],
+      "viewport": "mobile"
+    }
+  ]
+}

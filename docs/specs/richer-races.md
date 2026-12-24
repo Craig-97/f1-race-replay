@@ -1,6 +1,6 @@
 # Richer race pages, replay events and season standings
 
-Status: Approved
+Status: Built
 Branch: `claude/practical-feynman-3vpjwi`
 
 ## Why
