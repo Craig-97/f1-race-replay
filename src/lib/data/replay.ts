@@ -3,10 +3,11 @@ import { cacheLife, cacheTag } from 'next/cache';
 import { unstable_rethrow } from 'next/navigation';
 import { measureOpenF1Usage } from '~/lib/openf1';
 import { NotReplayableError, ReplayTimeline } from '~/lib/replay';
-import { resultMayChange } from '~/lib/season';
+import { isQualifying, QualifyingKind, resultMayChange } from '~/lib/season';
+import { assembleQualifying } from './assembleQualifying';
 import { assembleTimeline } from './assembleTimeline';
 import { getCommittedReplay } from './committedRaces';
-import { getRaceBySessionKey } from './season';
+import { getReplaySession } from './season';
 
 /*
  * How long each lifetime the timeline uses stays fresh (Next's default `cacheLife` profiles'
@@ -25,10 +26,10 @@ type TimelineLife = keyof typeof TIMELINE_REVALIDATE_S;
 const STALE_MARGIN_MS = 1000;
 
 /*
- * A race's timeline. Until its result is final (`resultMayChange`: 3 days after the race), the
- * result may still change and OpenF1 may still fill in positions and weather: every car must
- * have location and tyres before it is built, and a built timeline is kept for hours, so a later
- * visit rebuilds it. After that, whatever there is is kept for the longest lifetime (`max`; gaps
+ * A race's or qualifying session's timeline. Until its result is final (`resultMayChange`: 3 days
+ * after it), the result may still change and OpenF1 may still fill in positions and weather: every
+ * car must have location and tyres before it is built, and a built timeline is kept for hours, so a
+ * later visit rebuilds it. After that, whatever there is is kept for the longest lifetime (`max`; gaps
  * follow the lap timing): read 30 days after it was built, it is served and rebuilt in the
  * background. A timeline built without weather, pit stops, radio or overtakes because their request failed is
  * kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete to replay
@@ -39,15 +40,18 @@ const STALE_MARGIN_MS = 1000;
  * Kept in the shared remote cache, so a new instance (and a deploy, if the cache keeps entries
  * across deployments) reads it instead of building it again. A timeline is 0.5-0.7 MB, inside
  * the Runtime Cache's 2 MB item limit.
+ * `qualifying` is left out for a race, so races' entries keep the key they were cached under.
  */
 const buildTimeline = async ({
   sessionKey,
+  qualifying,
   sessionStart,
   endsAt,
   circuitKey,
   gmtOffset
 }: {
   sessionKey: number;
+  qualifying?: QualifyingKind;
   sessionStart: number;
   /* ISO */
   endsAt: string;
@@ -67,13 +71,14 @@ const buildTimeline = async ({
   return measureOpenF1Usage(
     async (): Promise<ReplayResult> => {
       try {
-        const built = await assembleTimeline({
-          sessionKey,
-          sessionStart,
-          circuitKey,
-          gmtOffset,
-          settling
-        });
+        const session = { sessionKey, circuitKey, gmtOffset, settling };
+        const built = qualifying
+          ? await assembleQualifying({
+              ...session,
+              sprint: qualifying === 'sprint-qualifying',
+              year: new Date(sessionStart).getUTCFullYear()
+            })
+          : await assembleTimeline({ ...session, sessionStart });
         partial = built.missing.length > 0;
         const { timeline } = built;
         if (settling || partial) {
@@ -139,9 +144,9 @@ export type ReplayResult =
   | { ok: false; reason: 'not-found' | 'not-finished' | 'failed' };
 
 /*
- * A race's replay timeline, or why there isn't one. A committed one (`committedRaces`) needs no
- * lookup, so its route is static until the next deploy. Not cached itself, so for any other race
- * the route's lifetime is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
+ * A race's, sprint's or qualifying session's replay timeline, or why there isn't one. A committed
+ * one (`committedRaces`) needs no lookup, so its route is static until the next deploy. Not cached
+ * itself, so for any other race the route's lifetime is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
  * settling or when it was built without weather, pit stops, radio or overtakes), `minutes` (rechecked after a
  * minute) for a key we don't know or a race that isn't finished. Incomplete data is kept for
  * `minutes` while the race is settling and `weeks` after, though the race lookup keeps the whole
@@ -153,12 +158,14 @@ export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResul
     if (committed) return { ok: true, timeline: committed, partial: false };
 
     // A season lookup can fail like a build (OpenF1 busy, cold seasons too slow for the cache)
-    const race = await getRaceBySessionKey(sessionKey);
-    if (!race) return { ok: false, reason: 'not-found' };
+    const session = await getReplaySession(sessionKey);
+    if (!session) return { ok: false, reason: 'not-found' };
+    const { race, kind } = session;
     if (race.status !== 'finished') return { ok: false, reason: 'not-finished' };
 
     return await buildTimeline({
       sessionKey,
+      ...(isQualifying(kind) ? { qualifying: kind } : {}),
       sessionStart: Date.parse(race.startsAt),
       endsAt: race.endsAt,
       circuitKey: race.circuitKey,

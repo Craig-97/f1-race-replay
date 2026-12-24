@@ -4,6 +4,7 @@ import { measureOpenF1Usage } from '~/lib/openf1';
 import {
   cachedResultMayChange,
   FIRST_SEASON,
+  isQualifying,
   isSettling,
   pickLatestRace,
   Race,
@@ -11,7 +12,8 @@ import {
   sprintIsDone,
   sprintRace,
   weekendIsSettling,
-  weekendRaces
+  ReplaySession,
+  replaySessions
 } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
 import { loadSeason } from './loadSeason';
@@ -123,8 +125,14 @@ export const getLatestSprint = async (): Promise<Race | null> => {
   return null;
 };
 
+/* As `getReplaySession`, but only a race or a sprint */
+export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+  const session = await getReplaySession(sessionKey);
+  return session && !isQualifying(session.kind) ? session.race : null;
+};
+
 /*
- * The race or sprint with this session key in any season we show, or null. Searches the committed finished
+ * The race, sprint or qualifying with this session key in any season we show, or null. Searches the committed finished
  * seasons first (no request), then the others newest first, so an older race costs no season
  * requests and an unknown key costs OpenF1 nothing once the current season is cached. Its own
  * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in
@@ -132,7 +140,7 @@ export const getLatestSprint = async (): Promise<Race | null> => {
  * `hours` until then; anything else is rechecked after a minute (the season itself refreshes
  * hourly).
  */
-export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | null> => {
+export const getReplaySession = async (sessionKey: number): Promise<ReplaySession | null> => {
   'use cache';
   cacheTag(`replay-${sessionKey}`);
 
@@ -141,17 +149,18 @@ export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | nu
   const committed = (year: number) => getFinishedSeason(year) !== undefined;
   // Committed seasons first (no request), then the rest newest first
   const order = [...years.filter(committed), ...years.filter(year => !committed(year))];
-  let race: Race | null = null;
+  let session: ReplaySession | null = null;
   for (const year of order) {
-    race =
+    session =
       (await getSeason(year))
-        .flatMap(weekendRaces)
-        .find(candidate => candidate.sessionKey === sessionKey) ?? null;
-    if (race) break;
+        .flatMap(replaySessions)
+        .find(candidate => candidate.race.sessionKey === sessionKey) ?? null;
+    if (session) break;
   }
+  const race = session?.race;
   if (race) cacheTag(`season-${race.year}`);
   if (race?.status !== 'finished') cacheLife('minutes');
   else if (!cachedResultMayChange(race.endsAt, Date.now())) cacheLife('max');
   else cacheLife('hours');
-  return race;
+  return session;
 };

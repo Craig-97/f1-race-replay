@@ -18,6 +18,8 @@ export interface LapRow {
   time: LapCell | null;
   /* The car entered the pit lane during the lap (on the live lap: it's in the lane now) */
   pitted: boolean;
+  /* Qualifying: the lap out of the garage, or one race control has deleted by now */
+  tag?: 'out' | 'deleted';
 }
 
 export interface DriverStint {
@@ -81,25 +83,31 @@ export const driverLapsAt = (
   // towards its best, as they do towards everyone's, though its unfinished lap is gone
   const sectorShown = (lap: DecodedLap, sector: number) =>
     happened(lap.events[2]) || happened(lap.events[sector]);
+  const counting = own.filter(lap => !lap.deleted);
   const bestAt = (list: number[]) => (shown > 0 ? list[shown - 1] : Infinity);
   const sectorMarks = [0, 1, 2].map(sector => ({
     best: bestAt(timeline.bestSector[sector]),
-    personal: minOf(own.filter(lap => sectorShown(lap, sector)).map(lap => lap.sectors[sector]))
+    personal: minOf(
+      counting.filter(lap => sectorShown(lap, sector)).map(lap => lap.sectors[sector])
+    )
   }));
-  const lapMarks = { best: bestAt(timeline.bestLap), personal: minOf(completed.map(l => l.time)) };
+  const lapMarks = {
+    best: bestAt(timeline.bestLap),
+    personal: minOf(completed.filter(lap => !lap.deleted).map(l => l.time))
+  };
 
   const row = (lap: DecodedLap): LapRow => {
     const live = lap === liveLap;
     const cell = (sector: number): LapCell | null => {
       if (!sectorShown(lap, sector)) return null;
       const time = lap.sectors[sector];
-      return { time, mark: mark(time, sectorMarks[sector]) };
+      return { time, mark: lap.deleted ? null : mark(time, sectorMarks[sector]) };
     };
     return {
       lap: lap.lap,
       sectors: [cell(0), cell(1), cell(2)],
-      time: live ? null : { time: lap.time, mark: mark(lap.time, lapMarks) },
-      pitted: live ? lap.pitted && status === 'pit' : lap.pitted
+      time: live ? null : { time: lap.time, mark: lap.deleted ? null : mark(lap.time, lapMarks) },
+      pitted: live ? lap.pitted && (status === 'pit' || status === 'garage') : lap.pitted
     };
   };
 

@@ -59,9 +59,10 @@ export const DriverPanel = () => {
 
 export const FeedPanel = () => {
   const { Part, failed, trying, retry } = useLatePart(FEED_PANEL);
-  const { open, keyboard, toggleFeed } = useReplayStore(
+  const { open, name, keyboard, toggleFeed } = useReplayStore(
     useShallow(s => ({
       open: s.feedOpen,
+      name: s.session.feedName,
       keyboard: s.feedByKeyboard,
       toggleFeed: s.toggleFeed
     }))
@@ -71,7 +72,7 @@ export const FeedPanel = () => {
   return open ? (
     <PanelWaiting
       id={FEED_PANEL_ID}
-      title="Race feed"
+      title={name}
       shown="feed"
       keyboard={keyboard}
       onClose={toggleFeed}

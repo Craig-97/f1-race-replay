@@ -3,13 +3,12 @@ import { motionValue, MotionValue } from 'motion/react';
 import {
   DecodedTimeline,
   FeedEvent,
-  keyMoments,
   Moment,
   momentFrom,
   momentStart,
-  raceFeed,
+  RACE_SESSION,
+  SessionKind,
   TowerRow,
-  towerAt,
   TowerView
 } from '~/lib/replay';
 
@@ -20,7 +19,8 @@ export const SEEK_STEP = 10;
 
 export type Speed = (typeof SPEEDS)[number];
 
-export type GapMode = 'interval' | 'leader';
+/* `time`: the best lap time (qualifying only) */
+export type GapMode = 'interval' | 'leader' | 'time';
 
 /* A seek further than this (seconds) moves the tower rows without layout animation */
 const JUMP_SECONDS = 30;
@@ -37,6 +37,10 @@ export interface ReplayState {
   /* Every event of the race feed and the key moments, oldest first. Set once, as `timeline` */
   feed: FeedEvent[];
   moments: Moment[];
+  /* Where Shift + ← / → goes, and the scrubber's ticks: seconds, oldest first. Set once */
+  stops: number[];
+  /* How the kind of session being played works. Set once, as `timeline` */
+  session: SessionKind;
   /*
    * Replay time in seconds from t0, advanced every frame by `useReplayClock`. A motion value,
    * not state: the map reads it without React rendering. Set once at creation, never replaced.
@@ -79,7 +83,7 @@ export interface ReplayState {
    * The moment the scrubber reports: moved by a seek, a pause, the end or a reset, never by
    * playback, so a screen reader on it isn't talked at while the replay runs
    */
-  reported: { time: number; lap: number; clock: number };
+  reported: { time: number; text: string };
   /* The pointer is holding the scrubber: the clock waits, even while `playing` */
   scrubbing: boolean;
   /*
@@ -136,6 +140,8 @@ const sameRow = (a: TowerRow | undefined, b: TowerRow) =>
   a.position === b.position &&
   a.compound === b.compound &&
   a.status === b.status &&
+  a.best === b.best &&
+  a.eliminated === b.eliminated &&
   sameGap(a.gap, b.gap) &&
   sameGap(a.interval, b.interval);
 
@@ -156,6 +162,8 @@ const shareTower = (current: TowerView, next: TowerView) => {
     next.lap === current.lap &&
     next.trackStatus === current.trackStatus &&
     next.clock === current.clock &&
+    next.part === current.part &&
+    next.left === current.left &&
     next.sectorsShown === current.sectorsShown &&
     next.weather === current.weather
   ) {
@@ -164,21 +172,11 @@ const shareTower = (current: TowerView, next: TowerView) => {
   return { ...next, rows: sameRows ? current.rows : rows };
 };
 
-const momentOf = (tower: TowerView, time: number) => ({
-  time,
-  lap: tower.lap,
-  clock: tower.clock
-});
-
 const clamp = (time: number, duration: number) => Math.min(Math.max(time, 0), duration);
 
-/* Where Shift + ← / → goes from `time`, using the leader's lap starts */
-const lapTarget = (
-  timeline: DecodedTimeline,
-  { time, direction }: { time: number; direction: 1 | -1 }
-) => {
-  const starts = timeline.leaderLaps;
-  if (direction === 1) return starts.find(start => start > time) ?? timeline.duration;
+/* Where Shift + ← / → goes from `time`: a race's lap starts (the leader's), qualifying's parts */
+const stopTarget = (starts: number[], { time, direction }: { time: number; direction: 1 | -1 }) => {
+  if (direction === 1) return starts.find(start => start > time) ?? Infinity;
   return starts.findLast(start => start < time - LAP_START_GRACE) ?? 0;
 };
 
@@ -186,8 +184,19 @@ const lapTarget = (
  * One replay's player state. Created per mount by `ReplayStoreProvider`, never at module level:
  * the server would share it between requests.
  */
-export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =>
+export const createReplayStore = ({
+  timeline,
+  session = RACE_SESSION
+}: {
+  timeline: DecodedTimeline;
+  session?: SessionKind;
+}) =>
   createStore<ReplayState>()((set, get) => {
+    const towerNow = (time: number) => session.towerAt(timeline, time);
+    const momentOf = (tower: TowerView, time: number) => ({
+      time,
+      text: session.describe(timeline, tower)
+    });
     const clock = motionValue(0);
 
     const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
@@ -203,7 +212,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       clock.set(target);
       const ended = target >= timeline.duration;
       set(s => {
-        const tower = shareTower(s.tower, towerAt(timeline, target));
+        const tower = shareTower(s.tower, towerNow(target));
         return {
           tower,
           reported: momentOf(tower, target),
@@ -219,17 +228,17 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
     const settle = (changes: Partial<ReplayState>) => {
       const time = clock.get();
       set(s => {
-        const tower = shareTower(s.tower, towerAt(timeline, time));
+        const tower = shareTower(s.tower, towerNow(time));
         return { tower, reported: momentOf(tower, time), jumped: false, ...changes };
       });
     };
 
     const opening = () => {
-      const tower = towerAt(timeline, 0);
+      const tower = towerNow(0);
       return {
         playing: false,
         speed: 1 as Speed,
-        gapMode: 'interval' as GapMode,
+        gapMode: session.figures as GapMode,
         highlighted: null,
         pinned: null,
         pinnedByKeyboard: false,
@@ -248,8 +257,10 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
 
     return {
       timeline,
-      feed: raceFeed(timeline),
-      moments: keyMoments(timeline),
+      session,
+      feed: session.feed(timeline),
+      moments: session.moments(timeline),
+      stops: session.stops(timeline),
       clock,
       playButtonRef: { current: null },
       seekId: 0,
@@ -268,7 +279,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
         }),
       seek: time => jumpTo(time),
       seekBy: seconds => jumpTo(clock.get() + seconds),
-      seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
+      seekLap: direction => jumpTo(stopTarget(get().stops, { time: clock.get(), direction })),
       seekMoment: direction => {
         const now = performance.now();
         // Pressed again soon after a jump, it goes on from there: at 60× playback is already well

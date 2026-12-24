@@ -1,6 +1,7 @@
 'use client';
 
 import { useShallow } from 'zustand/react/shallow';
+import { withLapTags } from '~/lib/qualifying/lapTags';
 import { currentTyreAge, driverLapsAt, ReplayDriver, TowerRow } from '~/lib/replay';
 import { formatTyreAge } from '~/lib/season';
 import { useReplayStore } from '~/state/replay';
@@ -25,20 +26,25 @@ interface DriverLapsViewProps {
  * area with the stint list above the table, so the table keeps its room in a 280px panel.
  */
 export const DriverLapsView = ({ driver, row, headingId }: DriverLapsViewProps) => {
-  const { timeline, shown, started, jumped } = useReplayStore(
+  const { timeline, shown, started, time, jumped } = useReplayStore(
     useShallow(s => ({
       timeline: s.timeline,
       shown: s.tower.sectorsShown,
       started: s.tower.clock >= 0,
+      // Only moves with the figures the panel shows of qualifying
+      time: s.timeline.qualifying ? s.tower.clock + s.timeline.lightsOut : 0,
       jumped: s.jumped
     }))
   );
-  const laps = driverLapsAt(timeline, {
+  const all = driverLapsAt(timeline, {
     driver: driver.number,
     shown,
     status: row?.status ?? 'running',
     started
   });
+  const laps = timeline.qualifying
+    ? withLapTags(all, { timeline, driver: driver.number, time })
+    : all;
   const age = currentTyreAge(laps);
   // 0 on the grid, so the strip shows no lap raced yet
   const lapNow = laps.live?.lap ?? laps.laps[0]?.lap ?? 0;

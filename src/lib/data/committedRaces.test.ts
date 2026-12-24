@@ -2,8 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { cacheLife } from 'next/cache';
-import { REPLAY_VERSION } from '~/lib/replay';
-import { weekendRaces } from '~/lib/season';
+import { qualifyingTowerAt } from '~/lib/qualifying';
+import { decodeTimeline, REPLAY_VERSION } from '~/lib/replay';
+import { isQualifying, replaySessions, weekendRaces } from '~/lib/season';
 import { rankQualifying } from './buildQualifying';
 import {
   committedReplayKeys,
@@ -43,6 +44,14 @@ const NO_REPLAY = new Set([11299]);
 // Vegas: Practice 1 was so wet that nobody set a time
 const NO_WEEKEND = new Set([11420]);
 const replayable = finished.filter(race => !NO_REPLAY.has(race.sessionKey));
+// 2025 Azerbaijan: OpenF1 has no laps of it
+const NO_QUALIFYING_REPLAY = new Set([9900]);
+const qualifyings = raceDataSeasons()
+  .flatMap(year => getFinishedSeason(year)!)
+  .flatMap(replaySessions)
+  .filter(({ kind, race }) => isQualifying(kind) && race.status === 'finished')
+  .map(({ race }) => race)
+  .filter(({ sessionKey }) => !NO_QUALIFYING_REPLAY.has(sessionKey));
 const sprints = new Set(finished.flatMap(({ sprint }) => sprint?.sessionKey ?? []));
 const abuDhabi = finished.find(race => race.year === 2025 && race.slug === 'abu-dhabi')!;
 
@@ -58,14 +67,32 @@ describe('the committed races', () => {
     expect(missing.map(race => `${race.year} ${race.name} ${race.sessionKey}`)).toEqual([]);
   });
 
+  it('hold the replay of every qualifying and sprint qualifying, ending in its result', () => {
+    const keys = new Set(committedReplayKeys());
+    const missing = qualifyings.filter(({ sessionKey }) => !keys.has(sessionKey));
+    expect(missing.map(race => `${race.year} ${race.name} ${race.sessionKey}`)).toEqual([]);
+
+    const wrong = qualifyings.flatMap(({ sessionKey, year, name }) => {
+      const timeline = decodeTimeline(getCommittedReplay(sessionKey)!);
+      const { parts, results } = timeline.qualifying!;
+      const order = qualifyingTowerAt(timeline, timeline.duration).rows.map(({ driver }) => driver);
+      const isRight =
+        parts.length === 3 &&
+        order.slice(0, results.length).join() === results.map(([driver]) => driver).join();
+      return isRight ? [] : [`${year} ${name} ${sessionKey}`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
   it('hold no other files: not an older version, nor a dropped season', () => {
-    const known = new Set(
-      finished.flatMap(({ sessionKey }) => [
+    const known = new Set([
+      ...qualifyings.map(({ sessionKey }) => `${sessionKey}.v${REPLAY_VERSION}.br`),
+      ...finished.flatMap(({ sessionKey }) => [
         `${sessionKey}.json`,
         `${sessionKey}.v${REPLAY_VERSION}.br`,
         ...(sprints.has(sessionKey) ? [] : [`${sessionKey}.weekend.json`])
       ])
-    );
+    ]);
     expect(fs.readdirSync(DIR).filter(file => !known.has(file))).toEqual([]);
   });
 

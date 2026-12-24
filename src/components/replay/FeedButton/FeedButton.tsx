@@ -7,8 +7,8 @@ import { useReplayStore } from '~/state/replay';
 
 /* Opens and closes the race feed, over the map's bottom-right corner. Icon only on phones */
 export const FeedButton = () => {
-  const { open, toggleFeed } = useReplayStore(
-    useShallow(s => ({ open: s.feedOpen, toggleFeed: s.toggleFeed }))
+  const { open, toggleFeed, name } = useReplayStore(
+    useShallow(s => ({ open: s.feedOpen, toggleFeed: s.toggleFeed, name: s.session.feedName }))
   );
 
   return (
@@ -40,7 +40,7 @@ export const FeedButton = () => {
         className="size-5">
         <path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h7" />
       </svg>
-      <span className="max-sm:sr-only">Race feed</span>
+      <span className="max-sm:sr-only">{name}</span>
     </button>
   );
 };

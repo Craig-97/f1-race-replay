@@ -56,7 +56,9 @@ const groupByDriver = <T extends { driverNumber: number }>(rows: T[]) =>
  * One entry per car (OpenF1 can list a driver twice). Teammates share a colour, so the team's
  * higher car number gets a ring marker.
  */
-const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
+export const replayDrivers = (
+  drivers: Omit<Driver, 'meetingKey' | 'sessionKey'>[]
+): ReplayDriver[] => {
   const sorted = [
     ...new Map(drivers.map(driver => [driver.driverNumber, driver])).values()
   ].toSorted((a, b) => a.driverNumber - b.driverNumber);
@@ -128,7 +130,7 @@ const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(s
  * for the laps `lapStarts` found. A lap OpenF1 doesn't list has blank times, except a finisher's
  * last lap: it ends where the listed slow lap after the flag starts, or it would never end.
  */
-const lapTiming = (laps: Lap[], starts: number[]) => {
+export const lapTiming = (laps: Lap[], starts: number[]) => {
   const byNumber = new Map(laps.map(lap => [lap.lapNumber, lap]));
   const sectors: (number | null)[] = [];
   const lapTimes: [number, number | null][] = [];
@@ -148,7 +150,7 @@ const lapTiming = (laps: Lap[], starts: number[]) => {
  * Readings from the last one at or before t0 (moved to time 0) to the end of the window, in the
  * payload's whole-number units
  */
-const weatherReadings = (readings: Weather[], { t0, end }: ReplayWindow) => {
+export const weatherReadings = (readings: Weather[], { t0, end }: ReplayWindow) => {
   const sorted = readings.toSorted((a, b) => a.time - b.time);
   const first = Math.max(
     sorted.findLastIndex(reading => reading.time <= t0),

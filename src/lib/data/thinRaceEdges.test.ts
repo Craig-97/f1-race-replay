@@ -11,7 +11,7 @@ import { NotReplayableError, replayWindow } from '~/lib/replay';
 import { buildOutline } from '~/lib/track';
 import { assembleTimeline } from './assembleTimeline';
 import { getReplayTimeline } from './replay';
-import { getRaceBySessionKey } from './season';
+import { getReplaySession } from './season';
 import { at, laps, location, positions } from '~/test/fixtures/replayRace';
 import {
   answerFromRace,
@@ -27,7 +27,7 @@ vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPass
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 vi.mock('next/server', () => ({ connection: vi.fn() }));
 vi.mock('~/lib/openf1/client', () => ({ openf1Fetch: vi.fn() }));
-vi.mock('./season', () => ({ getRaceBySessionKey: vi.fn(), getLatestRace: vi.fn() }));
+vi.mock('./season', () => ({ getReplaySession: vi.fn(), getLatestRace: vi.fn() }));
 // The real helpers, unless a test swaps one for a step that throws something else
 vi.mock('~/lib/replay', async importOriginal => {
   const actual = await importOriginal<{ replayWindow: typeof replayWindow }>();
@@ -52,7 +52,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.mocked(getRaceBySessionKey).mockResolvedValue(finishedRace);
+  vi.mocked(getReplaySession).mockResolvedValue({ kind: 'race', race: finishedRace });
 });
 
 afterEach(() => vi.restoreAllMocks());

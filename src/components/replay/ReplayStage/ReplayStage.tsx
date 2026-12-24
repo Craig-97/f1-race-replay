@@ -2,6 +2,7 @@
 
 import { ReactNode } from 'react';
 import { AnimatePresence, m } from 'motion/react';
+import { SessionKind } from '~/lib/replay';
 import { useReplayStoreReady } from '~/state/replay';
 import { ControlsSkeleton } from '../ControlsSkeleton';
 import { PlaybackControls } from '../PlaybackControls';
@@ -14,6 +15,18 @@ import { ReplayMap } from '../ReplayMap';
 import { TimingTower } from '../TimingTower';
 import { TowerSkeleton } from '../TowerSkeleton';
 
+/* A qualifying session's (`~/components/qualifyingReplay`) */
+export interface SessionParts {
+  session: SessionKind;
+  /* In place of the lap counter */
+  counter: ReactNode;
+  tower: ReactNode;
+  /* In place of the race clock */
+  clock: ReactNode;
+  /* Over the scrubber's bar */
+  marks: ReactNode;
+}
+
 interface ReplayStageProps {
   header: ReactNode;
   raceName: string;
@@ -21,6 +34,8 @@ interface ReplayStageProps {
   loader?: ReactNode;
   /* The timeline couldn't be loaded: the placeholders around the loader stop shimmering */
   failed?: boolean;
+  /* What a session that isn't a race shows in place of the race's own parts */
+  parts?: SessionParts;
 }
 
 /*
@@ -29,21 +44,31 @@ interface ReplayStageProps {
  * mounted (no second entrance; focus and the open disclosure are kept). The loader fades out
  * before the map comes in.
  */
-export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStageProps) => {
+export const ReplayStage = ({ header, raceName, loader, failed, parts }: ReplayStageProps) => {
   const ready = useReplayStoreReady();
 
   return (
     <div className="contents" data-still={failed || undefined}>
       <ReplayLayout
         header={header}
-        statusBar={ready ? <RaceStatus variant="bar" /> : <RaceStatusSkeleton variant="bar" />}
+        statusBar={
+          ready ? (
+            <RaceStatus variant="bar" counter={parts?.counter} />
+          ) : (
+            <RaceStatusSkeleton variant="bar" />
+          )
+        }
         towerHeader={
-          ready ? <RaceStatus variant="tower" /> : <RaceStatusSkeleton variant="tower" />
+          ready ? (
+            <RaceStatus variant="tower" counter={parts?.counter} />
+          ) : (
+            <RaceStatusSkeleton variant="tower" />
+          )
         }
         map={
           <AnimatePresence mode="wait" initial={false}>
             {ready ? (
-              <ReplayMap key="map" raceName={raceName} />
+              <ReplayMap key="map" raceName={raceName} startLights={!parts} />
             ) : (
               <m.div
                 key="loader"
@@ -63,10 +88,19 @@ export const ReplayStage = ({ header, raceName, loader, failed }: ReplayStagePro
             </>
           ) : null
         }
-        controls={ready ? <PlaybackControls /> : <ControlsSkeleton />}
-        tower={ready ? <TimingTower /> : <TowerSkeleton />}
+        controls={
+          ready ? (
+            <PlaybackControls clock={parts?.clock} marks={parts?.marks} />
+          ) : (
+            <ControlsSkeleton />
+          )
+        }
+        tower={
+          ready ? (parts?.tower ?? <TimingTower />) : <TowerSkeleton qualifying={Boolean(parts)} />
+        }
+        qualifying={Boolean(parts)}
       />
-      {ready ? <ReplayEngine /> : null}
+      {ready ? <ReplayEngine startSounds={!parts} /> : null}
     </div>
   );
 };

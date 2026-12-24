@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { towerAt } from '~/lib/replay';
 import { ReplayState, useReplayStoreApi } from '~/state/replay';
 
 /* Wall-clock ms between tower refreshes while playing */
@@ -19,7 +18,7 @@ export const useReplayClock = () => {
   const store = useReplayStoreApi();
 
   useEffect(() => {
-    const { clock, timeline } = store.getState();
+    const { clock, timeline, session } = store.getState();
     let frame: number | undefined;
     let lastFrame = 0;
     let lastSync = 0;
@@ -37,7 +36,7 @@ export const useReplayClock = () => {
       }
       if (now - lastSync >= TOWER_INTERVAL) {
         lastSync = now;
-        syncTower(towerAt(timeline, time));
+        syncTower(session.towerAt(timeline, time));
       }
       frame = requestAnimationFrame(tick);
     };

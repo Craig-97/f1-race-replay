@@ -37,7 +37,7 @@ type TimedLap = Lap & { startTime: number; duration: number };
 export type OptionalData = 'pit stops' | 'weather' | 'team radio' | 'overtakes';
 
 /* Each driver's quickest lap that is timed and not a pit out-lap, quickest first */
-const bestLaps = (laps: Lap[]) => {
+export const bestLaps = (laps: Lap[]) => {
   const seen = new Set<number>();
   return laps
     .filter(
@@ -55,7 +55,7 @@ const bestLaps = (laps: Lap[]) => {
  * request failed, or the deadline passed) and cancelled it: the build has failed, and says why.
  * An empty list is a real answer, not a failure.
  */
-const optional = async <T>(
+export const optional = async <T>(
   request: () => Promise<T>,
   { sessionKey, name }: { sessionKey: number; name: OptionalData }
 ): Promise<T | null> => {
@@ -74,7 +74,7 @@ const optional = async <T>(
  * OpenF1 timed implausibly short (too few samples) is skipped for the next. Throws
  * MissingDataError when no lap will do.
  */
-const outlineFrom = (
+export const outlineFrom = (
   candidates: TimedLap[],
   {
     samplesByDriver,
@@ -100,7 +100,7 @@ const outlineFrom = (
  * NotReplayableError: it's the data, not OpenF1 failing, so the answer is kept like any other
  * race that can't be replayed. Anything else passes through.
  */
-const fromData = <T>(step: () => T, sessionKey: number): T => {
+export const fromData = <T>(step: () => T, sessionKey: number): T => {
   try {
     return step();
   } catch (error) {

@@ -30,7 +30,7 @@ const RETRYING: Partial<Record<ReplayErrorKind, string>> = {
 };
 
 const ERROR_DETAIL: Partial<Record<ReplayErrorKind, string>> = {
-  'not-replayable': 'The data for this race isn’t complete enough to replay yet.',
+  'not-replayable': 'The data for this session isn’t complete enough to replay yet.',
   version: 'This page is out of date. Reload it to get the latest version.'
 };
 

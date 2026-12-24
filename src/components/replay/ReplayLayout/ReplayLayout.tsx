@@ -13,6 +13,8 @@ interface ReplayLayoutProps {
   panel?: ReactNode;
   controls: ReactNode;
   tower: ReactNode;
+  /* The replay of a qualifying session, whose shortcuts differ in name */
+  qualifying?: boolean;
 }
 
 /*
@@ -31,13 +33,14 @@ export const ReplayLayout = ({
   map,
   panel,
   controls,
-  tower
+  tower,
+  qualifying
 }: ReplayLayoutProps) => (
   <div className="page-container flex flex-col gap-4 py-4 lg:grid lg:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-5 lg:gap-y-3 lg:py-5">
     <div className="flex items-center justify-between gap-3 lg:col-start-1 lg:row-start-1">
       <div className="min-w-0 flex-1">{header}</div>
       <div className="max-lg:hidden">
-        <KeyboardShortcuts />
+        <KeyboardShortcuts qualifying={qualifying} />
       </div>
     </div>
     <div className="lg:hidden">{statusBar}</div>
@@ -53,7 +56,7 @@ export const ReplayLayout = ({
       </div>
     </div>
     <div className="lg:hidden">
-      <ShortcutsDisclosure />
+      <ShortcutsDisclosure qualifying={qualifying} />
     </div>
     <section
       aria-label="Timing tower"

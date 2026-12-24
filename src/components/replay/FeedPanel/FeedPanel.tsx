@@ -9,7 +9,7 @@ import { useReplayStore } from '~/state/replay';
 import { FeedRow } from '../FeedRow';
 import { RadioAutoPlaySwitch } from '../RadioAutoPlaySwitch';
 import { ReplayPanel } from '../ReplayPanel';
-import { FEED_FILTERS, FeedFilter, NOTHING_YET } from './constants';
+import { FEED_FILTERS, FeedFilter, NOTHING_YET, NOTHING_YET_QUALIFYING } from './constants';
 
 /*
  * The race feed, in the driver panel's place: everything race control and the drivers said and
@@ -29,9 +29,11 @@ interface OpenFeedProps {
 }
 
 const OpenFeed = ({ filter, onFilterChange }: OpenFeedProps) => {
-  const { feed, drivers, count, jumped, keyboard, toggleFeed } = useReplayStore(
+  const { feed, name, isQualifying, drivers, count, jumped, keyboard, toggleFeed } = useReplayStore(
     useShallow(s => ({
       feed: s.feed,
+      name: s.session.feedName,
+      isQualifying: s.timeline.qualifying !== undefined,
       drivers: s.timeline.drivers,
       // The store changes at least once a second while playing, and at every seek
       count: feedCountAt(s.feed, s.clock.get()),
@@ -64,7 +66,7 @@ const OpenFeed = ({ filter, onFilterChange }: OpenFeedProps) => {
           <h2
             id={headingId}
             className="font-display text-lg leading-tight font-bold tracking-wide uppercase italic">
-            Race feed
+            {name}
           </h2>
           {hasRadio ? <RadioAutoPlaySwitch /> : null}
         </div>
@@ -94,7 +96,9 @@ const OpenFeed = ({ filter, onFilterChange }: OpenFeedProps) => {
               ))}
             </ol>
           ) : (
-            <p className="py-2 text-sm text-pretty text-muted">{NOTHING_YET[filter]}</p>
+            <p className="py-2 text-sm text-pretty text-muted">
+              {(isQualifying ? NOTHING_YET_QUALIFYING : NOTHING_YET)[filter]}
+            </p>
           )}
         </div>
       </div>

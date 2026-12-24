@@ -26,6 +26,45 @@ export interface ReplayDriver {
   photo: string | null;
 }
 
+/* A part of a qualifying session: Q1, Q2 or Q3. Times are tenths from t0 */
+export interface QualifyingPart {
+  start: number;
+  /* When time ran out, or the part was called off under a red flag */
+  flag: number;
+  /* When the last lap begun before the flag was over: from here on the official times show */
+  settled: number;
+  end: number;
+  /* What its clock starts from */
+  length: number;
+  /* Red flags stop the clock: [from, to] */
+  stops: [number, number][];
+  /* It ended with the chequered flag */
+  chequered: boolean;
+}
+
+/* What a qualifying replay has and a race doesn't. Times are tenths from t0, lap times ms */
+export interface QualifyingTimeline {
+  /* "SQ1" rather than "Q1" */
+  sprint: boolean;
+  parts: QualifyingPart[];
+  /*
+   * [time, driver, their best lap in the part from then on, or null for none]: a quicker lap, or
+   * the one before it again when race control deletes it
+   */
+  times: [number, number, number | null][];
+  /* [driver, lap] of the laps that began in the garage */
+  outLaps: [number, number][];
+  /* [time, driver, lap, when race control gave it back, or null if it didn't] */
+  deleted: [number, number, number, number | null][];
+  /* [time, driver] of cars that stopped on track and didn't come back */
+  stopped: [number, number][];
+  /*
+   * [driver, official best in Q1, Q2 and Q3, the last part they reached (0 to 2)], in the order of
+   * the result
+   */
+  results: [number, number | null, number | null, number | null, 0 | 1 | 2][];
+}
+
 /*
  * The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded.
  * 3: `drivers[].surname`. 4: `weather`, `sectors`, `lapTimes`, stint tyre age, `track.north`.
@@ -101,4 +140,10 @@ export interface ReplayTimeline {
   /* [time, driver, driver passed, new position]: passes on track only (`onTrackPasses`) */
   overtakes: [number, number, number, number][];
   classification: { driver: number; position: number | null; status: FinishStatus }[];
+  /*
+   * Only on a qualifying session's replay, which leaves out the breaks between the parts: its times
+   * run on from the end of one to the start of the next. It has no `positions`, `gaps` or
+   * `overtakes`, `pits` is the time in the garage and `lightsOut` is the start of Q1.
+   */
+  qualifying?: QualifyingTimeline;
 }
