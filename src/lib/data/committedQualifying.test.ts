@@ -81,6 +81,18 @@ describe('the committed qualifying replays', () => {
     }
   });
 
+  it('have no car as out that goes on setting times', () => {
+    const wrong = sessions.flatMap(({ name, sessionKey }) => {
+      const { stopped, times } = load(sessionKey).qualifying;
+      return stopped
+        .filter(([from, driver]) =>
+          times.some(([at, own, best]) => own === driver && best !== null && at > from + 1200)
+        )
+        .map(([, driver]) => `${name}: ${driver}`);
+    });
+    expect(wrong).toEqual([]);
+  });
+
   it('go straight from part to part, and stop the clock for a red flag', () => {
     const wrong = sessions.flatMap(({ name, sessionKey }) => {
       const { timeline, qualifying } = load(sessionKey);

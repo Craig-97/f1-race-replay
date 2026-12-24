@@ -155,6 +155,11 @@ export const buildQualifyingTimeline = ({
     length: track.length,
     clockAt: second => clockAt(secondOf(second))
   });
+  // A car whose positions freeze looks stopped, but goes on setting laps
+  const drivesOn = (driver: number, from: number) =>
+    (lapsByDriver.get(driver) ?? []).some(
+      ({ startTime, duration }) => startTime !== null && startTime > from && duration !== null
+    );
   const reds = raceControl.filter(
     message => isTrackFlag(message, ['RED']) && cut.has(message.time)
   );
@@ -244,8 +249,9 @@ export const buildQualifyingTimeline = ({
         const row = results.find(({ driverNumber }) => driverNumber === driver);
         // A crash can leave a driver out of the result: then they got no further than Q1
         const last = parts[row ? lastPart(row) : 0];
-        const isIn = stopped !== null && secondOf(stopped) <= last.flag;
-        return isIn ? [[tenths(secondOf(stopped)), driver]] : [];
+        if (stopped === null) return [];
+        const time = secondOf(stopped);
+        return time > last.flag || drivesOn(driver, time) ? [] : [[tenths(time), driver]];
       }),
       results: results.map(row => {
         const [q1, q2, q3] = [0, 1, 2].map(part => bestIn(row.driverNumber, part));
