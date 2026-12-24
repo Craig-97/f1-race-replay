@@ -1,6 +1,7 @@
 import { Lap, RaceControlMessage } from '~/lib/replay/inputs';
 import { bestTimes } from './bestTimes';
 import { lapDeletions } from './deletions';
+import { recordedInputs, RecordedSession } from '~/test/qualifying';
 
 const lap = (lapNumber: number, duration: number): Lap => ({
   driverNumber: 1,
@@ -25,7 +26,7 @@ describe('lapDeletions', () => {
     {
       by: 'its number',
       message: 'CAR 1 (VER) LAP DELETED - TRACK LIMITS AT TURN 9 LAP 3 16:03:35 (PIT)',
-      expected: 3
+      expected: 2
     },
     {
       by: 'neither: the last one finished',
@@ -52,6 +53,67 @@ describe('lapDeletions', () => {
       says(2, 'CAR 99 (XXX) LAP DELETED - TRACK LIMITS AT TURN 9')
     ];
     expect(lapDeletions(messages, laps)).toEqual([]);
+  });
+});
+
+/*
+ * Race control counts one lap more than OpenF1: its "LAP 3" is OpenF1's lap 2. Every recorded
+ * message that gives the time as well as the number shows it
+ */
+describe('the lap a recorded message names', () => {
+  const recorded = (name: RecordedSession) => {
+    const inputs = recordedInputs(name);
+    return { ...inputs, deletions: lapDeletions(inputs.raceControl, inputs.laps) };
+  };
+  const lapsOf = (name: RecordedSession, driver: number) =>
+    recorded(name)
+      .deletions.filter(gone => gone.driver === driver)
+      .map(gone => gone.lap);
+
+  it.each<RecordedSession>(['saoPaulo2024', 'monaco2024', 'british2026'])(
+    'is one before its number in %s, going by the times given with it',
+    name => {
+      const { raceControl, laps: own } = recorded(name);
+      const offsets = raceControl.flatMap(({ message }) => {
+        const match = /^CAR (\d+) .*TIME (\d+):(\d+\.\d+) DELETED.* LAP (\d+)/.exec(message);
+        if (!match) return [];
+        const [driver, minutes, seconds, number] = match.slice(1).map(Number);
+        const timed = own.find(
+          ({ driverNumber, duration }) =>
+            driverNumber === driver && Math.abs((duration ?? 0) - minutes * 60 - seconds) < 0.0005
+        );
+        return timed ? number - timed.lapNumber : [];
+      });
+      expect(offsets.length).toBeGreaterThan(5);
+      expect(new Set(offsets)).toEqual(new Set([1]));
+    }
+  );
+
+  it('is found the same way when the message has no time', () => {
+    // "LAP 3 16:03:35 (PIT)": Alonso was on OpenF1's lap 2, 15:02:42 to 15:04:23 UTC
+    expect(lapsOf('british2026', 14)).toContain(2);
+    expect(lapsOf('british2026', 14)).not.toContain(3);
+    // "LAP 29 9:11:25 (PIT)", with no such lap in OpenF1's: his lap 28
+    expect(lapsOf('saoPaulo2024', 81)).toEqual([10, 28]);
+  });
+
+  it('leaves the next lap counting: Norris, Singapore 2026', () => {
+    const start = Date.parse('2026-10-10T13:31:22.020Z');
+    const outLap = { ...lap(1, 0), startTime: start, duration: null, isPitOutLap: true };
+    const valid = { ...lap(2, 94.23), startTime: Date.parse('2026-10-10T13:33:27.015Z') };
+    const own = [outLap, valid];
+    const deletions = lapDeletions(
+      [
+        says(
+          Date.parse('2026-10-10T13:33:57Z'),
+          'CAR 1 (NOR) LAP DELETED - DOUBLE YELLOW AT TURN 11 LAP 2 21:32:34'
+        )
+      ],
+      own
+    );
+    const settled = start + 1_000_000;
+    const times = bestTimes(own, { start, settled, deletions, official: () => 92_775 });
+    expect(times.map(({ best }) => best)).toEqual([94_230]);
   });
 });
 

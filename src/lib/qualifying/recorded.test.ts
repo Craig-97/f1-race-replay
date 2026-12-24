@@ -144,6 +144,14 @@ describe('what race control does to a lap', () => {
 });
 
 describe('the feed', () => {
+  it('names a deleted lap by the number the driver’s laps have', () => {
+    // Race control's "CAR 14 (ALO) LAP DELETED - TRACK LIMITS AT TURN 9 LAP 3"
+    const { timeline } = load('british2026');
+    expect(qualifyingFeed(timeline).map(({ text }) => text)).toContainEqual(
+      expect.stringMatching(/lap deleted: track limits at turn 9, lap 2$/)
+    );
+  });
+
   it('gives each event the part and the time left, and says who is out', () => {
     const { timeline } = load('british2026');
     const feed = qualifyingFeed(timeline);

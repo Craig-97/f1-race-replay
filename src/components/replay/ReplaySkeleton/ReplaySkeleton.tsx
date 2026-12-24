@@ -26,7 +26,7 @@ export const ReplaySkeleton = ({ qualifying }: { qualifying?: boolean }) => (
         </div>
       }
       controls={<ControlsSkeleton />}
-      tower={<TowerSkeleton />}
+      tower={<TowerSkeleton qualifying={qualifying} />}
       qualifying={qualifying}
     />
   </div>

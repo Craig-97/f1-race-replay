@@ -13,7 +13,7 @@ import { PositionQuality, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay/ty
 import { QualifyingRow } from '~/lib/season';
 import { TrackShape } from '~/lib/track';
 import { bestTimes } from './bestTimes';
-import { lapDeletions } from './deletions';
+import { lapDeletions, withOwnLapNumber } from './deletions';
 import { garageTimes } from './garage';
 import { RawPart } from './parts';
 import { replayTime } from './replayTime';
@@ -174,7 +174,7 @@ export const buildQualifyingTimeline = ({
       return [tenths(time), tenths(Math.min(resumed?.from ?? Infinity, stretch.to)), 'red'];
     }),
     chequered: tenths(parts.at(-1)!.flag),
-    raceControl: raceControlEvents(moved(raceControl), cutWindow),
+    raceControl: raceControlEvents(moved(raceControl.map(withOwnLapNumber)), cutWindow),
     // The recording's time is in its file name, so these are moved once they have it
     radio: radioEvents(radio, { window: { ...cutWindow, end: stretches.at(-1)!.to }, gmtOffset })
       .filter(([time]) => cut.has(t0 + time * 100))

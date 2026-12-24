@@ -14,6 +14,24 @@ export interface LapDeletion {
 const endOf = ({ startTime, duration }: Lap) =>
   startTime !== null && duration !== null ? startTime + duration * 1000 : null;
 
+/* Race control counts one lap more than OpenF1: its "LAP 3" is OpenF1's lap 2 */
+const lapNamed = (number: string) => Number(number) - 1;
+
+/*
+ * A message about a deleted lap with our number for it, as the driver's laps have it: "TURN 9
+ * LAP 3 16:03:35" is lap 2
+ */
+export const withOwnLapNumber = (message: RaceControlMessage): RaceControlMessage =>
+  /DELETED|REINSTATED/i.test(message.message)
+    ? {
+        ...message,
+        message: message.message.replace(
+          /\bLAP (\d+)\b/i,
+          (_text, number: string) => `LAP ${lapNamed(number)}`
+        )
+      }
+    : message;
+
 const toMs = (seconds: number) => Math.round(seconds * 1000);
 
 /*
@@ -29,7 +47,7 @@ export const lapDeletions = (raceControl: RaceControlMessage[], laps: Lap[]): La
     const back = REINSTATED.exec(text);
     if (back) {
       const index = deletions.findLastIndex(
-        ({ driver, lap }) => driver === Number(back[1]) && (!back[2] || lap === Number(back[2]))
+        ({ driver, lap }) => driver === Number(back[1]) && (!back[2] || lap === lapNamed(back[2]))
       );
       if (index !== -1) deletions.splice(index, 1);
       continue;
@@ -39,7 +57,7 @@ export const lapDeletions = (raceControl: RaceControlMessage[], laps: Lap[]): La
     const [, number, minutes = '0', seconds, lapNumber] = match;
     const driver = Number(number);
     const own = byDriver.get(driver) ?? [];
-    const named = own.find(({ lapNumber: n }) => n === Number(lapNumber));
+    const named = lapNumber ? own.find(({ lapNumber: n }) => n === lapNamed(lapNumber)) : undefined;
     const deletedTime = seconds ? toMs(Number(minutes) * 60 + Number(seconds)) : null;
     const timed =
       deletedTime === null

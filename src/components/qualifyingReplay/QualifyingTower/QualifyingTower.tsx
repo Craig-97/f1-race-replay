@@ -20,7 +20,13 @@ const FIGURES: SegmentedOption<GapMode>[] = [
 /* In the tyre's place: a car in its garage or stopped on track. Nothing once knocked out */
 const rowEnd = ({ status, eliminated }: Row) => {
   if (status === 'running') return undefined;
-  if (eliminated && status === 'out') return <span />;
+  if (eliminated && status === 'out') {
+    return (
+      <span>
+        <span className="sr-only">Knocked out</span>
+      </span>
+    );
+  }
   return (
     <span className={cn(statusTagClass(status), 'px-0.5 py-0.5 text-center text-[10px]')}>
       {STATUS_TAGS[status]}

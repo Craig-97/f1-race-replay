@@ -29,7 +29,10 @@ export const SoundToggle = () => {
   const { muted, toggleMuted } = useSoundMuted();
   const { open: starting } = useStartLights();
   const hasRadio = useReplayStore(s => s.timeline.radio.length > 0);
-  const open = starting || hasRadio;
+  // Qualifying has no start lights, so only its radio can be heard
+  const hasStart = useReplayStore(s => s.timeline.qualifying === undefined);
+  const open = (starting && hasStart) || hasRadio;
+  const start = hasRadio ? 'Start sounds and team radio play' : 'Start sounds play';
   const reduceMotion = useReducedMotion();
   const playButtonRef = useReplayStore(s => s.playButtonRef);
   const buttonRef = useFocusHandoff<HTMLButtonElement>({ leaving: !open, to: playButtonRef });
@@ -62,8 +65,7 @@ export const SoundToggle = () => {
             </IconSwap>
           </button>
           <span id={noteId} className="sr-only">
-            {hasRadio ? 'Start sounds and team radio play' : 'Start sounds play'} at 1&times; and
-            2&times;.
+            {hasStart ? start : 'Team radio plays'} at 1&times; and 2&times;.
           </span>
         </m.div>
       ) : null}

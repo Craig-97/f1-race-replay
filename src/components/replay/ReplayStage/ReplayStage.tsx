@@ -95,7 +95,9 @@ export const ReplayStage = ({ header, raceName, loader, failed, parts }: ReplayS
             <ControlsSkeleton />
           )
         }
-        tower={ready ? (parts?.tower ?? <TimingTower />) : <TowerSkeleton />}
+        tower={
+          ready ? (parts?.tower ?? <TimingTower />) : <TowerSkeleton qualifying={Boolean(parts)} />
+        }
         qualifying={Boolean(parts)}
       />
       {ready ? <ReplayEngine startSounds={!parts} /> : null}
