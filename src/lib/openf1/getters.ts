@@ -9,7 +9,7 @@ import { Comparison } from './query';
 
 type Keys = number | number[];
 
-/* Race (or other) sessions of a season */
+/* A season's sessions: all of them, or only those of one name ("Race") */
 export const getSessions = ({ year, sessionName }: { year: number; sessionName?: string }) =>
   openf1Fetch('sessions', { year, session_name: sessionName });
 
@@ -85,6 +85,27 @@ export const getRaceControl = ({ sessionKey }: { sessionKey: number }) =>
 /* Weather readings, one a minute (about 200 for a race, ~35 KB) */
 export const getWeather = ({ sessionKey }: { sessionKey: number }) =>
   openf1Fetch('weather', { session_key: sessionKey });
+
+/* The grid set by each qualifying (or sprint qualifying) session */
+export const getStartingGrid = ({ sessionKey }: { sessionKey: Keys }) =>
+  openf1Fetch('starting_grid', { session_key: sessionKey });
+
+export const getTeamRadio = ({ sessionKey }: { sessionKey: number }) =>
+  openf1Fetch('team_radio', { session_key: sessionKey });
+
+export const getOvertakes = ({ sessionKey }: { sessionKey: number }) =>
+  openf1Fetch('overtakes', { session_key: sessionKey });
+
+/* One car's telemetry in a time window (a lap is ~350 rows); never a whole session's */
+export const getCarData = ({
+  sessionKey,
+  driverNumber,
+  time
+}: {
+  sessionKey: number;
+  driverNumber: number;
+  time: Comparison;
+}) => openf1Fetch('car_data', { session_key: sessionKey, driver_number: driverNumber, date: time });
 
 /* Drivers' championship (beta) after each points session of the meetings */
 export const getDriverStandings = ({ meetingKey }: { meetingKey: Keys }) =>

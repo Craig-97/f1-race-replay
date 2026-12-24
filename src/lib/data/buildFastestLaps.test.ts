@@ -15,7 +15,9 @@ const driver = (driverNumber: number, code: string): ClassificationRow => ({
   points: 0,
   status: 'finished',
   duration: null,
-  gapToLeader: null
+  gapToLeader: null,
+  grid: null,
+  photo: null
 });
 
 const lap = (

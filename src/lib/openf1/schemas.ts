@@ -49,6 +49,7 @@ const COMPOUNDS: Partial<Record<string, Compound>> = {
 const sessionSchema = z
   .object({
     session_key: z.number().int(),
+    session_name: z.string(),
     meeting_key: z.number().int(),
     circuit_key: z.number().int(),
     circuit_short_name: z.string(),
@@ -62,6 +63,8 @@ const sessionSchema = z
   })
   .transform(s => ({
     sessionKey: s.session_key,
+    // "Race", "Sprint", "Qualifying", "Sprint Qualifying", "Practice 1"…
+    sessionName: s.session_name,
     meetingKey: s.meeting_key,
     circuitKey: s.circuit_key,
     circuitShortName: s.circuit_short_name,
@@ -90,6 +93,9 @@ const meetingSchema = z
     circuitShortName: m.circuit_short_name
   }));
 
+// A race has one duration and gap; qualifying has a list of three (Q1, Q2, Q3)
+const qualifyingTimes = z.array(z.number().nullable());
+
 const sessionResultSchema = z
   .object({
     session_key: z.number().int(),
@@ -100,8 +106,8 @@ const sessionResultSchema = z
     dnf: flag,
     dns: flag,
     dsq: flag,
-    duration: z.number().nullish(),
-    gap_to_leader: gap
+    duration: z.union([z.number(), qualifyingTimes]).nullish(),
+    gap_to_leader: z.union([gap, z.array(z.unknown())])
   })
   .transform(r => ({
     sessionKey: r.session_key,
@@ -112,9 +118,29 @@ const sessionResultSchema = z
     dnf: r.dnf,
     dns: r.dns,
     dsq: r.dsq,
-    duration: r.duration ?? null,
-    gapToLeader: r.gap_to_leader
+    duration: typeof r.duration === 'number' ? r.duration : null,
+    // Best time in Q1, Q2 and Q3 in seconds; null for a race
+    qualifyingTimes: Array.isArray(r.duration) ? r.duration : null,
+    gapToLeader: Array.isArray(r.gap_to_leader) ? null : r.gap_to_leader
   }));
+
+/* Where each car starts, by the session that set the grid (qualifying, or sprint qualifying) */
+const startingGridSchema = z
+  .object({
+    session_key: z.number().int(),
+    driver_number: z.number().int(),
+    position: z.number().int().nullable()
+  })
+  .transform(g => ({
+    sessionKey: g.session_key,
+    driverNumber: g.driver_number,
+    position: g.position
+  }));
+
+// The headshot's size is a path segment ("1col" is 93px); the largest one we show needs "6col"
+const HEADSHOT = /^https:\/\/(media|www)\.formula1\.com\/.+\.transform\/\d+col\/image\.png$/;
+const headshot = (url: string | null | undefined) =>
+  url && HEADSHOT.test(url) ? url.replace(/\/\d+col\/image\.png$/, '/6col/image.png') : null;
 
 const driverSchema = z
   .object({
@@ -125,7 +151,8 @@ const driverSchema = z
     full_name: z.string(),
     last_name: z.string().nullish(),
     team_name: z.string().nullish(),
-    team_colour: z.string().nullish()
+    team_colour: z.string().nullish(),
+    headshot_url: z.string().nullish()
   })
   .transform(d => ({
     meetingKey: d.meeting_key,
@@ -138,7 +165,9 @@ const driverSchema = z
     teamName: d.team_name ?? null,
     // "#RRGGBB", or null when OpenF1 has none (or sends something that isn't a hex colour)
     teamColour:
-      d.team_colour && HEX_COLOUR.test(d.team_colour) ? `#${d.team_colour.toUpperCase()}` : null
+      d.team_colour && HEX_COLOUR.test(d.team_colour) ? `#${d.team_colour.toUpperCase()}` : null,
+    // F1's current photo of the driver (658px, transparent); null when OpenF1 has none
+    photo: headshot(d.headshot_url)
   }));
 
 /* Sector 1, 2 and 3 times in seconds; null where OpenF1 has none */
@@ -219,14 +248,17 @@ const pitSchema = z
     driver_number: z.number().int(),
     lap_number: z.number().int().nullable(),
     lane_duration: z.number().nullish(),
-    pit_duration: z.number().nullish()
+    pit_duration: z.number().nullish(),
+    stop_duration: z.number().nullish()
   })
   .transform(p => ({
     time: p.date,
     driverNumber: p.driver_number,
     lapNumber: p.lap_number,
     // Seconds from pit entry to pit exit; older sessions only have `pit_duration`
-    laneDuration: p.lane_duration ?? p.pit_duration ?? null
+    laneDuration: p.lane_duration ?? p.pit_duration ?? null,
+    // Seconds standing still; null in older sessions
+    stopDuration: p.stop_duration ?? null
   }));
 
 const raceControlSchema = z
@@ -247,6 +279,50 @@ const raceControlSchema = z
     message: m.message,
     lapNumber: m.lap_number ?? null,
     driverNumber: m.driver_number ?? null
+  }));
+
+/*
+ * A team radio clip. `date` is when F1 published it, up to 10 minutes late; the file name holds the
+ * local time it was recorded at ("VER_3_20261206_174451.mp3").
+ */
+const teamRadioSchema = z
+  .object({
+    date: time,
+    driver_number: z.number().int(),
+    recording_url: z.string().startsWith('https://livetiming.formula1.com/')
+  })
+  .transform(r => ({ time: r.date, driverNumber: r.driver_number, url: r.recording_url }));
+
+/* One car getting past another, for any reason: pit stops and the first corner included */
+const overtakeSchema = z
+  .object({
+    date: time,
+    overtaking_driver_number: z.number().int(),
+    overtaken_driver_number: z.number().int(),
+    position: z.number().int()
+  })
+  .transform(o => ({
+    time: o.date,
+    driverNumber: o.overtaking_driver_number,
+    overtakenNumber: o.overtaken_driver_number,
+    position: o.position
+  }));
+
+/* A car's telemetry, about 4 samples a second: km/h, throttle and brake in %, gear 0 to 8 */
+const carDataSchema = z
+  .object({
+    date: time,
+    speed: z.number(),
+    throttle: z.number(),
+    brake: z.number(),
+    n_gear: z.number().int()
+  })
+  .transform(c => ({
+    time: c.date,
+    speed: c.speed,
+    throttle: c.throttle,
+    brake: c.brake,
+    gear: c.n_gear
   }));
 
 /*
@@ -319,6 +395,10 @@ export const ENDPOINT_SCHEMAS = {
   pit: pitSchema,
   race_control: raceControlSchema,
   weather: weatherSchema,
+  starting_grid: startingGridSchema,
+  team_radio: teamRadioSchema,
+  overtakes: overtakeSchema,
+  car_data: carDataSchema,
   championship_drivers: driverStandingSchema,
   championship_teams: teamStandingSchema
 } as const;
@@ -329,7 +409,8 @@ export type Endpoint = keyof typeof ENDPOINT_SCHEMAS;
  * Endpoints whose rows are parsed one by one, a bad row skipped (with a warning) instead of
  * failing the whole response, and the share of a response's rows that may be bad. One odd sample
  * among a race's ~450,000 locations mustn't stop a replay being built, but more than 1% bad
- * means the format changed, so that still fails. Weather is optional: any number may be bad.
+ * means the format changed, so that still fails. Weather, radio and overtakes are optional: any
+ * number may be bad.
  * Endpoints left out are strict: one bad row fails the response.
  */
 export const MAX_BAD_ROW_SHARE: Partial<Record<Endpoint, number>> = {
@@ -338,7 +419,10 @@ export const MAX_BAD_ROW_SHARE: Partial<Record<Endpoint, number>> = {
   position: 0.01,
   race_control: 0.01,
   pit: 0.01,
-  weather: 1
+  weather: 1,
+  team_radio: 1,
+  overtakes: 1,
+  car_data: 0.01
 };
 export type EndpointRow<E extends Endpoint> = z.output<(typeof ENDPOINT_SCHEMAS)[E]>;
 
@@ -354,5 +438,9 @@ export type Stint = EndpointRow<'stints'>;
 export type PitStop = EndpointRow<'pit'>;
 export type RaceControlMessage = EndpointRow<'race_control'>;
 export type Weather = EndpointRow<'weather'>;
+export type StartingGridPlace = EndpointRow<'starting_grid'>;
+export type TeamRadio = EndpointRow<'team_radio'>;
+export type Overtake = EndpointRow<'overtakes'>;
+export type CarSample = EndpointRow<'car_data'>;
 export type DriverStanding = EndpointRow<'championship_drivers'>;
 export type TeamStanding = EndpointRow<'championship_teams'>;

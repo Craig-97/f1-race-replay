@@ -5,10 +5,13 @@ import { FIRST_SEASON } from '~/lib/season';
 import { getBuiltRace } from './builtRace';
 import { getFastestLaps } from './fastestLaps';
 import { getFinishedSeason } from './finishedSeasons';
+import { getLapHistory } from './lapHistory';
 import { getOpeningLap } from './openingLap';
+import { getQualifying } from './qualifying';
 import { getRaceResult } from './raceResult';
 import { getRaceStandings } from './raceStandings';
 import { getReplayTimeline } from './replay';
+import { resultOptions } from './resultOptions';
 import { getLatestRace, getRace, getSeason, getSeasonYears } from './season';
 import { clearMemoized } from '~/test/memoize';
 import { committedRace, stubOpenF1 } from '~/test/openf1Stub';
@@ -42,6 +45,8 @@ const { memoized } = vi.hoisted(() => ({
 }));
 vi.mock('./raceData', importOriginal => memoized(importOriginal));
 vi.mock('./raceResult', importOriginal => memoized(importOriginal));
+vi.mock('./lapHistory', importOriginal => memoized(importOriginal));
+vi.mock('./qualifying', importOriginal => memoized(importOriginal));
 vi.mock('./fastestLaps', importOriginal => memoized(importOriginal));
 vi.mock('./raceStandings', importOriginal => memoized(importOriginal));
 vi.mock('./openingLap', importOriginal => memoized(importOriginal));
@@ -104,7 +109,11 @@ const racePage = async (year: number, slug: string) => {
   if (race?.status !== 'finished') throw new Error(`${year} ${slug} isn't a finished race`);
   await Promise.all([
     getBuiltRace(),
-    getRaceResult({ sessionKey: race.sessionKey, endsAt: race.endsAt })
+    getRaceResult({
+      sessionKey: race.sessionKey,
+      endsAt: race.endsAt,
+      qualifyingKey: race.qualifyingKey
+    })
   ]);
   return race;
 };
@@ -115,6 +124,10 @@ const CACHED = {
   // The getters answer from committed races first; what they fall back to is cached
   'raceResult.ts': ['fetchRaceResult'],
   'fastestLaps.ts': ['fetchFastestLaps'],
+  'qualifying.ts': ['fetchQualifying'],
+  'lapHistory.ts': ['fetchLapHistory'],
+  'seasonStats.ts': ['fetchSeasonStats'],
+  'telemetry.ts': ['fetchTelemetry'],
   'raceStandings.ts': ['fetchRaceStandings'],
   'openingLap.ts': ['cutOpeningLap'],
   'builtRace.ts': ['getBuiltRace'],
@@ -149,42 +162,61 @@ describe('the OpenF1 requests of a cold route', () => {
     vi.restoreAllMocks();
   });
 
-  it('sends 2 for a race page: the classification and its drivers', async () => {
+  it('sends 3 for a race page: the classification, its drivers and the grid', async () => {
     await racePage(2025, 'abu-dhabi');
 
-    expect(coldRequests()).toBe(2);
-    expect(coldEndpoints()).toEqual(['drivers', 'session_result']);
+    expect(coldRequests()).toBe(3);
+    expect(coldEndpoints()).toEqual(['drivers', 'session_result', 'starting_grid']);
+  });
+
+  it('adds 2 for Qualifying, and 2 for the lap chart, tyres and Compare together', async () => {
+    const race = await racePage(2025, 'abu-dhabi');
+    const page = coldRequests();
+
+    await getQualifying(resultOptions(race));
+    const qualifying = coldRequests() - page;
+    await getLapHistory(resultOptions(race));
+    await getLapHistory(resultOptions(race));
+    const laps = coldRequests() - page - qualifying;
+
+    expect([qualifying, laps]).toEqual([2, 2]);
   });
 
   it('adds 2 for Fastest laps and 3 for Championship', async () => {
     const race = await racePage(2025, 'abu-dhabi');
     const page = coldRequests();
 
-    await getFastestLaps({ sessionKey: race.sessionKey, endsAt: race.endsAt });
+    await getFastestLaps({
+      sessionKey: race.sessionKey,
+      endsAt: race.endsAt,
+      qualifyingKey: race.qualifyingKey
+    });
     const fastestLaps = coldRequests() - page;
     await getRaceStandings({ year: race.year, sessionKey: race.sessionKey });
     const championship = coldRequests() - page - fastestLaps;
 
-    expect([page, fastestLaps, championship]).toEqual([2, 2, 3]);
+    expect([page, fastestLaps, championship]).toEqual([3, 2, 3]);
   });
 
-  it('sends 10 for a 2023 replay, none of them for a season', async () => {
+  it('sends 12 for a 2023 replay, none of them for a season', async () => {
     // The replay page's lookup, then the replay route's timeline
     const race = await getRace(2023, 'abu-dhabi');
     const result = await getReplayTimeline(race!.sessionKey);
 
     expect(result.ok).toBe(true);
-    expect(coldRequests()).toBe(10);
+    expect(coldRequests()).toBe(12);
     expect(coldEndpoints()).toEqual([
       'drivers',
       'intervals',
       'laps',
       'location',
+      'overtakes',
       'pit',
       'position',
       'race_control',
       'session_result',
       'stints',
+      'team_radio',
       'weather'
     ]);
   });
@@ -198,11 +230,11 @@ describe('the OpenF1 requests of a cold route', () => {
     const result = await getReplayTimeline(committedRace(2023, 'abu-dhabi').race.sessionKey);
 
     expect(result.ok).toBe(true);
-    expect(coldRequests()).toBe(10);
+    expect(coldRequests()).toBe(12);
     expect(coldEndpoints()).not.toContain('sessions');
   });
 
-  it("sends 13 for a build's fills: the latest race's data, timeline and standings", async () => {
+  it("sends 16 for a build's fills: the latest race's data, timeline and standings", async () => {
     // Every page's `generateStaticParams`
     const [built, latest, years] = await Promise.all([
       getBuiltRace(),
@@ -212,7 +244,7 @@ describe('the OpenF1 requests of a cold route', () => {
     expect(latest).toEqual(committedRace(2026, 'abu-dhabi').race);
     expect(built).toEqual(latest);
     expect(years[0]).toBe(FIRST_SEASON);
-    const { year, slug, sessionKey, endsAt } = latest!;
+    const { year, slug, sessionKey } = latest!;
 
     await Promise.all([
       // `/`: the latest race's opening lap, and the calendar
@@ -221,14 +253,14 @@ describe('the OpenF1 requests of a cold route', () => {
       ...years.map(season => getSeason(season)),
       // The latest race's page and its tabs
       racePage(year, slug!),
-      getFastestLaps({ sessionKey, endsAt }),
+      getFastestLaps(resultOptions(latest!)),
       getRaceStandings({ year, sessionKey }),
       // Its replay page and replay route
       getRace(year, slug!),
       getReplayTimeline(sessionKey)
     ]);
 
-    expect(coldRequests()).toBe(13);
+    expect(coldRequests()).toBe(16);
     expect(coldEndpoints()).toEqual([
       'championship_drivers',
       'championship_teams',
@@ -238,11 +270,14 @@ describe('the OpenF1 requests of a cold route', () => {
       'intervals',
       'laps',
       'location',
+      'overtakes',
       'pit',
       'position',
       'race_control',
       'session_result',
+      'starting_grid',
       'stints',
+      'team_radio',
       'weather'
     ]);
   });

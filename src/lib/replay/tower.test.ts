@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { decodeTimeline } from './decode';
 import { towerAt } from './tower';
+import { ReplayTimeline } from './types';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 const timeline = decodeTimeline(sampleTimeline);
@@ -143,15 +144,14 @@ describe('towerAt', () => {
   });
 
   describe('pit windows', () => {
-    const withPits = (pits: [number, number, number][]) =>
-      decodeTimeline({ ...sampleTimeline, pits });
+    const withPits = (pits: ReplayTimeline['pits']) => decodeTimeline({ ...sampleTimeline, pits });
     const statusIn = (decoded: typeof timeline, time: number) =>
       towerAt(decoded, time).rows.find(r => r.driver === 3)!.status;
 
     it('shows PIT once per stop for a car with two stops, and running between', () => {
       const decoded = withPits([
-        [3, 300, 50],
-        [3, 600, 200]
+        [3, 300, 50, null],
+        [3, 600, 200, null]
       ]);
       expect(statusIn(decoded, 24.9)).toBe('running');
       expect(statusIn(decoded, 25)).toBe('pit');
@@ -165,14 +165,14 @@ describe('towerAt', () => {
 
     it('handles a pit-lane start: in the lane from before the replay opens until the exit', () => {
       // Leaves the lane at 15 s after 25 s in it, so it entered at -10 s
-      const decoded = withPits([[3, 150, 250]]);
+      const decoded = withPits([[3, 150, 250, null]]);
       expect(statusIn(decoded, 0)).toBe('pit');
       expect(statusIn(decoded, 15)).toBe('pit');
       expect(statusIn(decoded, 15.1)).toBe('running');
     });
 
     it('never shows PIT once the chequered flag has fallen', () => {
-      const decoded = withPits([[3, Math.round(timeline.chequered * 10) + 50, 300]]);
+      const decoded = withPits([[3, Math.round(timeline.chequered * 10) + 50, 300, null]]);
       expect(statusIn(decoded, decoded.chequered)).toBe('running');
     });
   });

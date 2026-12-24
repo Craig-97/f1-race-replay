@@ -7,17 +7,18 @@ import {
   localDate,
   Race,
   raceStatus,
+  Sprint,
   Winner
 } from '~/lib/season';
 
 interface SeasonInputs {
   year: number;
-  /* The year's race sessions */
+  /* The year's sessions, of every kind */
   sessions: Session[];
   meetings: Meeting[];
-  /* P1 rows of the races that have ended */
+  /* P1 rows of the races and sprints that have ended */
   results: SessionResult[];
-  /* Drivers of the races that have ended */
+  /* Drivers of the races and sprints that have ended */
   drivers: Driver[];
   /* Epoch ms the statuses are worked out at */
   now: number;
@@ -38,7 +39,11 @@ export const buildSeason = ({
   drivers,
   now
 }: SeasonInputs): Race[] => {
-  const sorted = sessions.toSorted((a, b) => a.startTime - b.startTime);
+  const sorted = sessions
+    .filter(session => session.sessionName === 'Race')
+    .toSorted((a, b) => a.startTime - b.startTime);
+  const sessionOf = (meetingKey: number, name: string) =>
+    sessions.find(s => s.meetingKey === meetingKey && s.sessionName === name);
   const meetingNames = new Map(meetings.map(meeting => [meeting.meetingKey, meeting.meetingName]));
   const names = sorted.map(
     session => meetingNames.get(session.meetingKey) ?? `${session.countryName} Grand Prix`
@@ -56,28 +61,41 @@ export const buildSeason = ({
   );
   const driversByEntry = new Map(drivers.map(d => [`${d.sessionKey}:${d.driverNumber}`, d]));
 
-  return sorted.map((session, index) => {
+  /* What a Grand Prix and a sprint are each worked out from their own session */
+  const outcome = (session: Session) => {
     const winnerNumber = winners.get(session.sessionKey);
     const status = raceStatus({ ...session, hasWinner: winnerNumber !== undefined }, now);
-    const race: Race = {
-      year,
-      round: rounds[index],
-      slug: slugs[index],
+    const times = {
       sessionKey: session.sessionKey,
-      meetingKey: session.meetingKey,
-      circuitKey: session.circuitKey,
-      name: names[index],
-      circuit: session.circuitShortName,
-      country: session.countryName,
-      countryCode: session.countryCode,
       startsAt: new Date(session.startTime).toISOString(),
       endsAt: new Date(session.endTime).toISOString(),
-      gmtOffset: session.gmtOffset,
       localDate: localDate(session.startTime, session.gmtOffset),
       status
     };
-    if (status !== 'finished' || winnerNumber === undefined) return race;
+    if (status !== 'finished' || winnerNumber === undefined) return times;
     const driver = driversByEntry.get(`${session.sessionKey}:${winnerNumber}`);
-    return { ...race, winner: toWinner(winnerNumber, driver) };
-  });
+    return { ...times, winner: toWinner(winnerNumber, driver) };
+  };
+  const sprintOf = (meetingKey: number): Sprint | null => {
+    const session = sessionOf(meetingKey, 'Sprint');
+    if (!session || session.isCancelled) return null;
+    const qualifyingKey = sessionOf(meetingKey, 'Sprint Qualifying')?.sessionKey ?? null;
+    return { ...outcome(session), qualifyingKey };
+  };
+
+  return sorted.map((session, index) => ({
+    year,
+    round: rounds[index],
+    slug: slugs[index],
+    qualifyingKey: sessionOf(session.meetingKey, 'Qualifying')?.sessionKey ?? null,
+    meetingKey: session.meetingKey,
+    circuitKey: session.circuitKey,
+    name: names[index],
+    circuit: session.circuitShortName,
+    country: session.countryName,
+    countryCode: session.countryCode,
+    gmtOffset: session.gmtOffset,
+    sprint: session.isCancelled ? null : sprintOf(session.meetingKey),
+    ...outcome(session)
+  }));
 };

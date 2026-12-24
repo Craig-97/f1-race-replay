@@ -11,6 +11,7 @@ import { cachedResultMayChange, RaceStandings } from '~/lib/season';
 import { absentDriverNumbers, buildDriverStandings, buildTeamStandings } from './buildStandings';
 import { getCommittedResults } from './committedRaces';
 import { getRaceResult } from './raceResult';
+import { resultOptions } from './resultOptions';
 import { rethrowFresh } from './rethrowFresh';
 import { getSeason } from './season';
 
@@ -61,7 +62,7 @@ const loadStandingsRows = async ({ year, sessionKey }: StandingsOptions) => {
   const [driverRows, teamRows, classification] = await Promise.all([
     getDriverStandings({ meetingKey }),
     getTeamStandings({ meetingKey }),
-    getRaceResult({ sessionKey, endsAt: race.endsAt }).catch(error =>
+    getRaceResult(resultOptions(race)).catch(error =>
       rethrowFresh(`Standings ${sessionKey}: race result`, error)
     )
   ]);

@@ -37,7 +37,7 @@ const thinned = (track: TrackShape): TrackShape => ({
  * The race's opening lap as a timeline of its own, for the landing page's preview: from 3 s before
  * lights out to 2 s after the leader starts lap 2 (at most 150 s after lights out), in whole
  * seconds. Every time moves to the new `t0`; `chequered` stays after the end, so the tower never
- * switches to the classification. Gaps, stints, sectors, lap times and weather are left out (the
+ * switches to the classification. Gaps, stints, sectors, lap times, weather, photos and events are left out (the
  * preview shows none of them), the outline is thinned (`thinned`), and the classification keeps
  * only the cars whose series ends inside the window, whose status the tower reads.
  */
@@ -75,6 +75,7 @@ export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
     progress: Object.fromEntries(
       Object.entries(progress).map(([driver, series]) => [driver, deltaEncode(series)])
     ),
+    drivers: timeline.drivers.map(driver => ({ ...driver, photo: null })),
     laps: Object.fromEntries(
       Object.entries(timeline.laps).map(([driver, starts]) => [
         driver,
@@ -92,12 +93,15 @@ export const openingLapExcerpt = (timeline: ReplayTimeline): ReplayTimeline => {
     sectors: {},
     lapTimes: {},
     weather: [],
+    raceControl: [],
+    radio: [],
+    overtakes: [],
     gaps: { step: 40, values: {}, intervals: {} },
     stints: [],
-    // [driver, pit exit, tenths in the lane]: the time in the lane, clipped to the window
-    pits: timeline.pits.flatMap(([driver, exit, lane]): Timed<'pits'>[] => {
+    // [driver, pit exit, tenths in the lane, tenths stopped]: the time in the lane, clipped to the window
+    pits: timeline.pits.flatMap(([driver, exit, lane, stopped]): Timed<'pits'>[] => {
       const span = clip([exit - lane, exit], { start, end });
-      return span ? [[driver, shift(span[1]), span[1] - span[0]]] : [];
+      return span ? [[driver, shift(span[1]), span[1] - span[0], stopped]] : [];
     }),
     trackStatus: timeline.trackStatus.flatMap(
       ([periodFrom, periodTo, kind]): Timed<'trackStatus'>[] => {

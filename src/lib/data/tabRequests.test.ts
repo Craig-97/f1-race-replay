@@ -48,7 +48,7 @@ const classified = (...numbers: number[]): ClassificationRow[] =>
 const saoPaulo = () => getRaceStandings({ year: 2024, sessionKey: 9636 });
 
 // Long settled: its result can't change any more
-const abuDhabi2025 = { sessionKey: 9839, endsAt: '2025-12-07T15:00:00Z' };
+const abuDhabi2025 = { sessionKey: 9839, endsAt: '2025-12-07T15:00:00Z', qualifyingKey: null };
 
 // A race end this many hours before the (frozen) test clock
 const NOW = Date.parse('2026-12-16T12:00:00Z');

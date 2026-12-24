@@ -100,8 +100,12 @@ describe('a committed race', () => {
       partial: false
     });
     expect((await getOpeningLap(sessionKey))?.sessionKey).toBe(sessionKey);
-    expect(await getRaceResult({ sessionKey, endsAt })).toEqual(committed.classification);
-    expect(await getFastestLaps({ sessionKey, endsAt })).toEqual(committed.fastestLaps);
+    expect(await getRaceResult({ sessionKey, endsAt, qualifyingKey: null })).toEqual(
+      committed.classification
+    );
+    expect(await getFastestLaps({ sessionKey, endsAt, qualifyingKey: null })).toEqual(
+      committed.fastestLaps
+    );
     expect(await getRaceStandings({ year, sessionKey })).toEqual(committed.standings);
     expect(cacheLife).not.toHaveBeenCalled();
   });

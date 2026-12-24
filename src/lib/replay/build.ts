@@ -1,15 +1,18 @@
 import { driverName, driverSurname, FALLBACK_TEAM_COLOUR } from '~/lib/season';
 import { TrackShape } from '~/lib/track';
 import { deltaEncode, deltaEncodeGaps, toTenths } from './encode';
+import { onTrackPasses, raceControlEvents, radioEvents } from './events';
 import {
   Driver,
   Interval,
   Lap,
+  Overtake,
   PitStop,
   PositionChange,
   RaceControlMessage,
   SessionResult,
   Stint,
+  TeamRadio,
   Weather
 } from './inputs';
 import { removePositionGlitches } from './positionGlitches';
@@ -34,6 +37,10 @@ export interface ReplayInputs {
   raceControl: RaceControlMessage[];
   results: SessionResult[];
   weather: Weather[];
+  radio: TeamRadio[];
+  overtakes: Overtake[];
+  /* The circuit's UTC offset, "03:00:00": radio clips are named by local time */
+  gmtOffset: string;
   /* Metres once a second from t0 per car (from `driverProgress`), ending when it retires */
   progress: Record<number, number[]>;
   /* From `positionQuality` */
@@ -65,7 +72,8 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
       surname: driverSurname(driver),
       team: driver.teamName ?? '',
       colour: driver.teamColour ?? FALLBACK_TEAM_COLOUR,
-      marker
+      marker,
+      photo: driver.photo
     };
   });
 };
@@ -78,7 +86,7 @@ const replayDrivers = (drivers: Driver[]): ReplayDriver[] => {
  * start plus its time; a lap that can't be worked out either way is spaced evenly between the
  * known starts either side, so one missing lap doesn't hide the later ones.
  */
-const lapStarts = (
+export const lapStarts = (
   laps: Lap[],
   { lightsOut, totalLaps }: { lightsOut: number; totalLaps: number }
 ) => {
@@ -180,7 +188,7 @@ const positionEvents = (changes: PositionChange[], { t0, lightsOut }: ReplayWind
 };
 
 /* Stints with their lap range filled in where OpenF1 left it open */
-const replayStints = (stints: Stint[], totalLaps: number) =>
+export const replayStints = (stints: Stint[], totalLaps: number) =>
   [...groupByDriver(stints)].flatMap(([driver, own]) => {
     const sorted = own.toSorted((a, b) => a.stintNumber - b.stintNumber);
     return sorted.map((stint, index): ReplayTimeline['stints'][number] => {
@@ -239,6 +247,9 @@ export const buildReplayTimeline = ({
   raceControl,
   results,
   weather,
+  radio,
+  overtakes,
+  gmtOffset,
   progress,
   positionQuality,
   staleLocation = []
@@ -284,7 +295,8 @@ export const buildReplayTimeline = ({
     .map((pit): ReplayTimeline['pits'][number] => [
       pit.driverNumber,
       toTenths(pit.time, t0),
-      Math.round(pit.laneDuration! * 10)
+      Math.round(pit.laneDuration! * 10),
+      pit.stopDuration === null ? null : Math.round(pit.stopDuration * 10)
     ]);
   const trackStatus = periods.map((period): ReplayTimeline['trackStatus'][number] => [
     toTenths(period.from, t0),
@@ -305,6 +317,28 @@ export const buildReplayTimeline = ({
           untrusted: staleLocation
         }).events
       : reported;
+
+  const classification = results
+    .toSorted((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
+    .map(result => ({
+      driver: result.driverNumber,
+      position: result.position,
+      status: resultStatus(result)
+    }));
+  const lapTwoStarts = numbers.flatMap(driver => starts.get(driver)![1] ?? []);
+  const passes = onTrackPasses(overtakes, {
+    t0,
+    from: lapTwoStarts.length > 0 ? toTenths(Math.min(...lapTwoStarts), t0) : Infinity,
+    chequered: chequeredAt,
+    positions: ranked,
+    pits: pitStops,
+    trackStatus,
+    retiredAt: new Map(
+      classification
+        .filter(({ status }) => status !== 'finished')
+        .map(({ driver }) => [driver, toTenths(seriesEnd(driver), t0)])
+    )
+  });
 
   return {
     version: REPLAY_VERSION,
@@ -335,12 +369,9 @@ export const buildReplayTimeline = ({
     pits: pitStops,
     trackStatus,
     chequered: chequeredAt,
-    classification: results
-      .toSorted((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity))
-      .map(result => ({
-        driver: result.driverNumber,
-        position: result.position,
-        status: resultStatus(result)
-      }))
+    raceControl: raceControlEvents(raceControl, window),
+    radio: radioEvents(radio, { window, gmtOffset }),
+    overtakes: passes,
+    classification
   };
 };

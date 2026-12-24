@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { Driver, Session, SessionResult } from '~/lib/openf1';
+import { sprintRace, weekendRaces } from '~/lib/season';
 import { buildSeason } from './buildSeason';
 
 const session = (
   fields: Partial<Session> & Pick<Session, 'sessionKey' | 'meetingKey'>
 ): Session => ({
+  sessionName: 'Race',
   circuitKey: 1,
   circuitShortName: 'Circuit',
   countryName: 'Country',
@@ -137,6 +139,73 @@ describe('buildSeason', () => {
       gmtOffset: '03:00:00',
       localDate: '2026-11-29'
     });
+  });
+});
+
+describe('a sprint weekend', () => {
+  const weekend = (fields: Partial<Session>) =>
+    session({
+      sessionKey: 40,
+      meetingKey: 4,
+      startTime: now - hours(30),
+      endTime: now - hours(28),
+      ...fields
+    });
+  const saturday = { startTime: now - hours(54), endTime: now - hours(53) };
+  const weekendSessions = [
+    weekend({}),
+    weekend({ sessionKey: 39, sessionName: 'Qualifying' }),
+    weekend({ sessionKey: 38, sessionName: 'Sprint', ...saturday }),
+    weekend({ sessionKey: 37, sessionName: 'Sprint Qualifying' })
+  ];
+  const build = (over: Partial<Parameters<typeof buildSeason>[0]> = {}) =>
+    buildSeason({
+      year: 2026,
+      sessions: weekendSessions,
+      meetings: [],
+      results: [p1(38, 44)],
+      drivers: [],
+      now,
+      ...over
+    });
+
+  it('is one race, with its sprint and the sessions that set each grid', () => {
+    const races = build();
+
+    expect(races).toHaveLength(1);
+    expect(races[0]).toMatchObject({
+      sessionKey: 40,
+      qualifyingKey: 39,
+      // No result for the Grand Prix yet, only for its sprint
+      status: 'pending',
+      sprint: {
+        sessionKey: 38,
+        qualifyingKey: 37,
+        startsAt: '2026-11-30T06:00:00.000Z',
+        status: 'finished',
+        winner: { code: '44' }
+      }
+    });
+    expect(races[0].winner).toBeUndefined();
+  });
+
+  it('stands on its own as a race, never with the Grand Prix winner', () => {
+    const [race] = build({ results: [p1(40, 1)] });
+    const sprint = sprintRace(race)!;
+
+    expect(sprint).toMatchObject({ sessionKey: 38, status: 'pending', slug: race.slug });
+    expect(sprint.winner).toBeUndefined();
+    expect(weekendRaces(race).map(own => own.sessionKey)).toEqual([40, 38]);
+  });
+
+  it('has no sprint when it was cancelled, or on another weekend', () => {
+    const cancelled = weekendSessions.map(own =>
+      own.sessionName === 'Sprint' ? { ...own, isCancelled: true } : own
+    );
+    expect(build({ sessions: cancelled })[0].sprint).toBeNull();
+    const [plain] = build({ sessions: [weekend({})] });
+    expect(plain).toMatchObject({ sprint: null, qualifyingKey: null });
+    expect(weekendRaces(plain)).toEqual([plain]);
   });
 });
 

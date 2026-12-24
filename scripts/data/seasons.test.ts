@@ -34,6 +34,7 @@ const session = (
   sessionKey,
   meetingKey: sessionKey,
   circuitKey: 1,
+  sessionName: 'Race',
   circuitShortName: 'Circuit',
   countryName: 'Country',
   countryCode: 'CTY',
@@ -119,6 +120,7 @@ beforeEach(() => {
         dns: false,
         dsq: false,
         duration: 5000,
+        qualifyingTimes: null,
         gapToLeader: 0
       }))
   );

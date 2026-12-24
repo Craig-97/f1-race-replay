@@ -8,6 +8,7 @@ export {
   outsideRetryBudget
 } from './usage';
 export type {
+  CarSample,
   Compound,
   Driver,
   DriverStanding,
@@ -16,12 +17,15 @@ export type {
   Lap,
   LocationSample,
   Meeting,
+  Overtake,
   PitStop,
   PositionChange,
   RaceControlMessage,
   Session,
   SessionResult,
+  StartingGridPlace,
   Stint,
+  TeamRadio,
   TeamStanding,
   Weather
 } from './schemas';

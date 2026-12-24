@@ -12,6 +12,7 @@ const result = (flags: Partial<Pick<SessionResult, 'dnf' | 'dns' | 'dsq'>>): Ses
   dns: false,
   dsq: false,
   duration: null,
+  qualifyingTimes: null,
   gapToLeader: null,
   ...flags
 });

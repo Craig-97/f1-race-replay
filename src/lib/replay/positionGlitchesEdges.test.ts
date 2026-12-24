@@ -67,7 +67,10 @@ describe('removePositionGlitches edge cases', () => {
     { verb: 'keeps', exit: 150, kept: true }
   ])('$verb a run when the car left the pit lane at $exit tenths', ({ exit, kept }) => {
     const reported = [...grid, ...to(SLID, 200), ...to(CORRECT, 215)];
-    const { events } = removePositionGlitches(reported, { ...options, pits: [[1, exit, 40]] });
+    const { events } = removePositionGlitches(reported, {
+      ...options,
+      pits: [[1, exit, 40, null]]
+    });
 
     expect(events.some(([time, car]) => time === 200 && car === 1)).toBe(kept);
   });
@@ -122,7 +125,7 @@ describe('removePositionGlitches edge cases', () => {
   const startGrid = carsUpTo(10).map((car): Events[number] => [0, car, car]);
 
   /* `cars` head for the pit lane: left out of the comparison from 12 s, mid-run */
-  const pitting = (cars: number[]): GlitchOptions['pits'] => cars.map(car => [car, 300, 130]);
+  const pitting = (cars: number[]): GlitchOptions['pits'] => cars.map(car => [car, 300, 130, null]);
 
   it.each([
     { cars: 'no car', pits: [] },
@@ -199,7 +202,7 @@ describe('removePositionGlitches edge cases', () => {
           ...options.progress,
           [retired]: running(8)[retired].slice(0, 20 + random(100))
         },
-        pits: [[1 + random(8), 200 + random(700), 220]],
+        pits: [[1 + random(8), 200 + random(700), 220, null]],
         untrusted: random(4) === 0 ? [1 + random(8)] : []
       });
       dropped += result.glitches.length;

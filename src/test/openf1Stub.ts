@@ -14,9 +14,12 @@ export const committedRace = (year: number, slug: string) => {
   return { race, previous };
 };
 
+/* The race of a race session, or of the qualifying session that set its grid */
 const raceBySession = (sessionKey: number): Race | undefined => {
   for (let year = 2023; year <= 2030; year++) {
-    const race = getFinishedSeason(year)?.find(candidate => candidate.sessionKey === sessionKey);
+    const race = getFinishedSeason(year)?.find(candidate =>
+      [candidate.sessionKey, candidate.qualifyingKey].includes(sessionKey)
+    );
     if (race) return race;
   }
   return undefined;

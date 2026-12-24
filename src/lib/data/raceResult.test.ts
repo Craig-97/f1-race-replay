@@ -53,30 +53,34 @@ describe('getRaceResult', () => {
   });
 
   it('rechecks the result hourly while a penalty could still change it', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 60_000) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)), qualifyingKey: null });
+    await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(72) - 60_000),
+      qualifyingKey: null
+    });
 
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['hours']]);
   });
 
   it('keeps the result for good from 3 days after the race', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
 
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
   });
 
   it('reads the shared results and drivers, final only once the result is', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
     expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
 
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
     expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
   });
 
   it('logs the OpenF1 usage of the shared results and drivers, a line each', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
 
     const lines = (log.mock.calls as unknown[][])
       .filter(([label]) => label === 'OpenF1 usage')
@@ -98,20 +102,22 @@ describe('getRaceResult', () => {
     const nested = new Error('OpenF1 responded 503');
     vi.mocked(get).mockRejectedValueOnce(nested);
 
-    const error = await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(96)) }).catch(
-      (thrown: unknown) => thrown
-    );
+    const error = await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(96)),
+      qualifyingKey: null
+    }).catch((thrown: unknown) => thrown);
 
     expect(error).toMatchObject({ message: `Race result 9839: ${name} failed`, cause: nested });
   });
 
   // QA: the settled-or-not boundary is the same instant for the entry and the rows it reads
   it('reads final rows exactly when it keeps itself for good', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 1) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 1), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
     expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['hours']);
 
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
     expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['max']);
   });

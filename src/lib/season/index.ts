@@ -6,5 +6,6 @@ export * from './resultTime';
 export * from './round';
 export * from './seasonInUrl';
 export * from './slug';
+export * from './sprint';
 export * from './status';
 export * from './types';

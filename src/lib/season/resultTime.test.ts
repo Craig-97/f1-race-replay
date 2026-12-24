@@ -35,6 +35,8 @@ const row = (overrides: Partial<ClassificationRow>): ClassificationRow => ({
   status: 'finished',
   duration: null,
   gapToLeader: 12.594,
+  grid: null,
+  photo: null,
   ...overrides
 });
 

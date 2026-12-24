@@ -5,13 +5,8 @@ import { buildFastestLaps } from './buildFastestLaps';
 import { getCommittedResults } from './committedRaces';
 import { getRaceLaps, getRaceStints } from './raceData';
 import { getRaceResult } from './raceResult';
+import { RaceResultOptions } from './resultOptions';
 import { rethrowFresh } from './rethrowFresh';
-
-interface FastestLapsOptions {
-  sessionKey: number;
-  /* The race's end (ISO) */
-  endsAt: string;
-}
 
 /*
  * Every classified driver's quickest lap of a finished race, from OpenF1. Two OpenF1 requests (laps and stints,
@@ -21,8 +16,9 @@ interface FastestLapsOptions {
  */
 const fetchFastestLaps = async ({
   sessionKey,
-  endsAt
-}: FastestLapsOptions): Promise<FastestLapRow[]> => {
+  endsAt,
+  qualifyingKey
+}: RaceResultOptions): Promise<FastestLapRow[]> => {
   'use cache: remote';
   cacheTag(`race-${sessionKey}`);
 
@@ -37,7 +33,7 @@ const fetchFastestLaps = async ({
     getRaceStints({ sessionKey, final }).catch(error =>
       rethrowFresh(`Fastest laps ${sessionKey}: stints`, error)
     ),
-    getRaceResult({ sessionKey, endsAt }).catch(error =>
+    getRaceResult({ sessionKey, endsAt, qualifyingKey }).catch(error =>
       rethrowFresh(`Fastest laps ${sessionKey}: race result`, error)
     )
   ]);
@@ -49,5 +45,5 @@ const fetchFastestLaps = async ({
 };
 
 /* Every classified driver's quickest lap: committed (`committedRaces`), else from OpenF1 */
-export const getFastestLaps = async (race: FastestLapsOptions): Promise<FastestLapRow[]> =>
+export const getFastestLaps = async (race: RaceResultOptions): Promise<FastestLapRow[]> =>
   getCommittedResults(race.sessionKey).fastestLaps ?? fetchFastestLaps(race);

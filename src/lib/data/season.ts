@@ -7,7 +7,9 @@ import {
   isSettling,
   pickLatestRace,
   Race,
-  seasonIsFinal
+  seasonIsFinal,
+  sprintRace,
+  weekendRaces
 } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
 import { loadSeason } from './loadSeason';
@@ -38,7 +40,7 @@ const fetchSeason = async (year: number): Promise<Race[]> => {
     key: year
   });
   if (seasonIsFinal(races, now)) cacheLife('max');
-  else if (races.some(race => isSettling(race, now))) cacheLife('minutes');
+  else if (races.flatMap(weekendRaces).some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return races;
 };
@@ -94,13 +96,28 @@ export const getRace = async (year: number, slug: string): Promise<Race | null> 
   const now = Date.now();
   const race = (await getSeason(year)).find(candidate => candidate.slug === slug) ?? null;
   if (race?.status === 'finished' && !cachedResultMayChange(race.endsAt, now)) cacheLife('max');
-  else if (race && isSettling(race, now)) cacheLife('minutes');
+  else if (race && weekendRaces(race).some(own => isSettling(own, now))) cacheLife('minutes');
   else cacheLife('hours');
   return race;
 };
 
 /*
- * The race with this session key in any season we show, or null. Searches the committed finished
+ * The last finished sprint, with the Grand Prix whose weekend it was in: the one whose replay page
+ * is built ahead
+ */
+export const getLatestSprint = async (): Promise<Race | null> => {
+  const newest = (await getSeasonYears()).toReversed();
+  for (const year of newest) {
+    const race = (await getSeason(year)).findLast(
+      candidate => sprintRace(candidate)?.status === 'finished'
+    );
+    if (race) return race;
+  }
+  return null;
+};
+
+/*
+ * The race or sprint with this session key in any season we show, or null. Searches the committed finished
  * seasons first (no request), then the others newest first, so an older race costs no season
  * requests and an unknown key costs OpenF1 nothing once the current season is cached. Its own
  * lifetime (not the seasons'): `max` for a finished race whose winner can't change any more in
@@ -119,7 +136,10 @@ export const getRaceBySessionKey = async (sessionKey: number): Promise<Race | nu
   const order = [...years.filter(committed), ...years.filter(year => !committed(year))];
   let race: Race | null = null;
   for (const year of order) {
-    race = (await getSeason(year)).find(candidate => candidate.sessionKey === sessionKey) ?? null;
+    race =
+      (await getSeason(year))
+        .flatMap(weekendRaces)
+        .find(candidate => candidate.sessionKey === sessionKey) ?? null;
     if (race) break;
   }
   if (race) cacheTag(`season-${race.year}`);

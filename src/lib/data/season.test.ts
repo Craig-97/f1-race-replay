@@ -30,6 +30,7 @@ const race = (sessionKey: number, endTime: number): Session => ({
   sessionKey,
   meetingKey: sessionKey,
   circuitKey: 1,
+  sessionName: 'Race',
   circuitShortName: 'Circuit',
   countryName: 'Country',
   countryCode: 'CTY',
@@ -88,6 +89,7 @@ beforeEach(() => {
         dns: false,
         dsq: false,
         duration: 5000,
+        qualifyingTimes: null,
         gapToLeader: 0
       }))
   );
@@ -102,6 +104,8 @@ const committed2024: Race[] = [
     round: 1,
     slug: 'bahrain',
     sessionKey: 9472,
+    qualifyingKey: 9468,
+    sprint: null,
     meetingKey: 1229,
     circuitKey: 63,
     name: 'Bahrain Grand Prix',
@@ -138,13 +142,13 @@ describe('getSeason', () => {
     commit2024();
 
     await getSeason(2026);
-    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026 });
   });
 
   it('asks for P1 results and drivers of ended races only', async () => {
     await getSeason(2026);
 
-    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026 });
     expect(getSessionResults).toHaveBeenCalledWith({ sessionKey: [11428, 11430], position: 1 });
     expect(getDrivers).toHaveBeenCalledWith({ sessionKey: [11428, 11430] });
   });

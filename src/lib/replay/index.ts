@@ -4,6 +4,7 @@ export * from './decode';
 export * from './driverLaps';
 export * from './driverProgress';
 export * from './encode';
+export * from './events';
 export * from './excerpt';
 export * from './forSpeed';
 export * from './format';

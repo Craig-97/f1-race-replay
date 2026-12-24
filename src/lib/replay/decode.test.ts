@@ -5,13 +5,16 @@ import { driverProgress } from './driverProgress';
 import { deltaDecodeGaps } from './encode';
 import {
   drivers,
+  GMT_OFFSET,
   intervals,
   lapsOf,
   laps,
   outline,
+  overtakes,
   pits,
   positions,
   raceControl,
+  radio,
   resultOf,
   results,
   samplesOf,
@@ -50,6 +53,9 @@ describe('decodeTimeline', () => {
       raceControl,
       results,
       weather,
+      radio,
+      overtakes,
+      gmtOffset: GMT_OFFSET,
       progress,
       positionQuality: 'good'
     });
@@ -85,12 +91,23 @@ describe('decodeTimeline', () => {
     ).toEqual(encoded.stints);
     expect(
       Object.entries(decoded.pits).flatMap(([driver, own]) =>
-        own.map(pit => [Number(driver), tenths(pit.to), tenths(pit.to - pit.from)])
+        own.map(pit => [
+          Number(driver),
+          tenths(pit.to),
+          tenths(pit.to - pit.from),
+          pit.stopped && tenths(pit.stopped)
+        ])
       )
     ).toEqual(encoded.pits);
     expect(
       decoded.trackStatus.map(({ from, to, kind }) => [tenths(from), tenths(to), kind])
     ).toEqual(encoded.trackStatus);
+    expect(decoded.radio.map(clip => [tenths(clip.time), clip.driver, clip.url])).toEqual(
+      encoded.radio
+    );
+    expect(decoded.raceControl.map(({ time, message }) => [tenths(time), message])).toEqual(
+      encoded.raceControl
+    );
     expect(tenths(decoded.chequered)).toBe(encoded.chequered);
     expect(decoded.gapStep).toBe(4);
     expect(decoded.drivers.map(driver => driver.surname)).toEqual(['Alpha', 'De Bravo', 'Charlie']);
@@ -112,7 +129,7 @@ describe('decodeTimeline', () => {
     expect(decoded.laps[3]).toEqual([10, 45, 80]);
     expect(decoded.positions[2]).toEqual({ times: [0, 30.5], positions: [2, 3] });
     // The stored time is the pit exit, so the lane (10 s) runs up to it
-    expect(decoded.pits[3]).toEqual([{ from: 45, to: 55 }]);
+    expect(decoded.pits[3]).toEqual([{ from: 45, to: 55, stopped: 2.3 }]);
     expect(decoded.pits[1]).toEqual([]);
     expect(decoded.stints[3].map(stint => stint.compound)).toEqual(['soft', 'hard']);
     expect(decoded.trackStatus).toEqual([{ from: 20, to: 30, kind: 'sc' }]);
