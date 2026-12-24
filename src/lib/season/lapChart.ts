@@ -9,15 +9,17 @@ export interface LapChartDriver {
   dashed: boolean;
   /* The place on the grid, then at the end of each lap; null once they've stopped */
   places: (number | null)[];
-  /* Where they started and finished; null when unknown, and for a car that didn't finish */
+  /* Where they started and finished; null when unknown */
   grid: number | null;
   finish: number | null;
+  status: ClassificationRow['status'];
 }
 
 /*
  * Everyone's place at the end of every lap, from the grid (step 0) to the flag. A car that finished
  * laps down keeps its line to the end, ranked behind those who've done more laps; one that retired
- * stops at its last lap. Cars with no grid place (a pit-lane start) go behind the others.
+ * stops at its last lap. Cars with no grid place (a pit-lane start) go behind the others; with
+ * no grid at all, the lines start from lap 1.
  */
 export const buildLapChart = ({
   laps,
@@ -50,7 +52,8 @@ export const buildLapChart = ({
     .filter(({ row }) => row.grid === null)
     .toSorted((a, b) => a.ends[0] - b.ends[0]);
   for (const car of cars) {
-    places.get(car.row.driverNumber)!.push(car.row.grid ?? lastSlot + 1 + slotless.indexOf(car));
+    const place = car.row.grid ?? lastSlot + 1 + slotless.indexOf(car);
+    places.get(car.row.driverNumber)!.push(lastSlot === 0 ? null : place);
   }
   for (let lap = 1; lap <= laps.totalLaps; lap++) {
     const done = ({ ends }: (typeof cars)[number]) => Math.min(ends.length, lap);
@@ -69,6 +72,7 @@ export const buildLapChart = ({
     dashed: dashed.has(row.driverNumber),
     places: places.get(row.driverNumber)!,
     grid: row.grid,
-    finish: row.position
+    finish: row.position,
+    status: row.status
   }));
 };

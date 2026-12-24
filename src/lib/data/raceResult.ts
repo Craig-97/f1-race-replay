@@ -29,7 +29,8 @@ const optionalGrid = async (qualifyingKey: number) => {
 /*
  * A finished race's official classification from OpenF1. Two OpenF1 requests through the shared
  * getters (`raceData`), which the timeline build reads too, and one for the grid. Kept for good
- * once the result can't change (`resultMayChange`), for hours until then or without its grid. Throws (and so caches nothing) when
+ * once the result can't change (`resultMayChange`), for hours until then or when the grid's
+ * request fails, for weeks when OpenF1 has no grid. Throws (and so caches nothing) when
  * OpenF1 has no P1 row yet; call it for finished races only.
  */
 const fetchRaceResult = async ({
@@ -55,8 +56,10 @@ const fetchRaceResult = async ({
   if (!results.some(result => result.position === 1)) {
     throw new Error(`No result yet for session ${sessionKey}`);
   }
-  if (final && grid) cacheLife('max');
-  else cacheLife('hours');
+  if (!final || !grid) cacheLife('hours');
+  // OpenF1 has no grid for a few sessions, and may yet add one
+  else if (qualifyingKey !== null && grid.length === 0) cacheLife('weeks');
+  else cacheLife('max');
   return buildClassification({ results, drivers, grid: grid ?? [] });
 };
 

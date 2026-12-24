@@ -23,7 +23,9 @@ export const DriverPoints = ({ driver, rounds }: DriverPointsProps) => {
   const textAt = (step: number) => {
     const points = values[step];
     const when = step === 0 ? 'Before the first round' : `Round ${step}, ${rounds[step - 1].name}`;
-    return `${when}: ${points === null ? 'not racing yet' : `${formatPoints(points)} points`}`;
+    if (points !== null) return `${when}: ${formatPoints(points)} points`;
+    const raced = values.slice(1, step).some(value => value !== null);
+    return `${when}: ${raced ? 'no points recorded' : 'not racing yet'}`;
   };
 
   return (

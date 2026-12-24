@@ -20,7 +20,7 @@ export const QualifyingHead = () => (
         Time
       </th>
       <th scope="col" className={cn(CELL, 'text-right')}>
-        Gap
+        To pole
       </th>
     </tr>
   </thead>

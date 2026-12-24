@@ -33,7 +33,8 @@ const LapTime = ({ time, isFastest }: LapProps) => {
 
 /*
  * Qualifying: each driver's best time in Q1, Q2 and Q3 (the quickest of each in purple) and their
- * gap in the last session they ran, with a divider where each session's knocked-out drivers start.
+ * gap to pole in the last one they ran, with a divider where each session's knocked-out drivers
+ * start.
  * Phones show the last session's time only. The tab above is its visible title.
  */
 export const Qualifying = ({ rows, year }: { rows: QualifyingRow[]; year: number }) => {
@@ -60,7 +61,7 @@ export const Qualifying = ({ rows, year }: { rows: QualifyingRow[]; year: number
                     {isFirstOut ? (
                       <tr className="border-b border-line">
                         <th scope="rowgroup" colSpan={7} className={DIVIDER}>
-                          Out in {row.exit}
+                          {row.exit === 'unplaced' ? 'No place' : `Out in ${row.exit}`}
                         </th>
                       </tr>
                     ) : null}

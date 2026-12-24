@@ -79,7 +79,7 @@ export interface ClassificationRow {
 }
 
 /* The part of qualifying a driver went out in; null for one who reached Q3 */
-export type QualifyingExit = 'Q1' | 'Q2' | null;
+export type QualifyingExit = 'Q1' | 'Q2' | 'unplaced' | null;
 
 /* One driver's qualifying */
 export interface QualifyingRow {
@@ -95,7 +95,7 @@ export interface QualifyingRow {
   times: [number | null, number | null, number | null];
   /* Whether each is the quickest of its session (purple) */
   fastest: [boolean, boolean, boolean];
-  /* Their last session's time behind that session's best; null without a time, or for the best */
+  /* Their last session's time behind the pole time (ahead, when negative); null without, or for pole */
   gap: number | null;
   exit: QualifyingExit;
 }

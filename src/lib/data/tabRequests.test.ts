@@ -183,7 +183,8 @@ describe('the OpenF1 requests of each results tab', () => {
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
     expect(getRaceResult).toHaveBeenLastCalledWith({
       sessionKey: 9636,
-      endsAt: endedHoursAgo(30)
+      endsAt: endedHoursAgo(30),
+      qualifyingKey: 9835
     });
   });
 

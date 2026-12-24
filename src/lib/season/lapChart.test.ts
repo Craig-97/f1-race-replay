@@ -56,6 +56,12 @@ describe('buildLapChart', () => {
     expect(places(5)).toBeUndefined();
   });
 
+  it('starts from lap 1 when OpenF1 has no grid at all', () => {
+    const noGrid = classification.map(row => ({ ...row, grid: null }));
+    const [winner] = buildLapChart({ laps, classification: noGrid });
+    expect(winner.places).toEqual([null, 2, 1, 1]);
+  });
+
   it("dashes a team's higher car number", () => {
     expect(chart.filter(driver => driver.dashed).map(driver => driver.driverNumber)).toEqual([2]);
   });

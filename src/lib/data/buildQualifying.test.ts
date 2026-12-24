@@ -31,27 +31,28 @@ const session = (cars: number) => {
   });
 };
 
-const build = (results: SessionResult[]) => buildQualifying({ results, drivers: [] });
+const build = (results: SessionResult[], { year = 2025 } = {}) =>
+  buildQualifying({ results, drivers: [], year });
 
 describe('buildQualifying', () => {
   it.each([
-    { cars: 20, out: 5 },
-    { cars: 22, out: 6 }
-  ])('puts $out of $cars cars out in Q1, and as many in Q2', ({ cars, out }) => {
-    const exits = build(session(cars)).map(row => row.exit);
+    { cars: 20, out: 5, year: 2025 },
+    { cars: 22, out: 6, year: 2026 }
+  ])('puts $out of $cars cars out in Q1, and as many in Q2', ({ cars, out, year }) => {
+    const exits = build(session(cars), { year }).map(row => row.exit);
 
     expect(exits.filter(exit => exit === null)).toHaveLength(10);
     expect(exits.filter(exit => exit === 'Q2')).toHaveLength(out);
     expect(exits.filter(exit => exit === 'Q1')).toHaveLength(out);
   });
 
-  it("measures each gap in the driver's last part, and marks each part's best", () => {
+  it("measures each gap to the pole time, and marks each part's best", () => {
     const rows = build(session(20));
 
     expect(rows[0]).toMatchObject({ gap: null, fastest: [true, true, true] });
     expect(rows[1]).toMatchObject({ gap: 0.1, fastest: [false, false, false] });
-    // Out in Q2, 1.0 s off its best
-    expect(rows[10]).toMatchObject({ exit: 'Q2', gap: 1 });
+    // Out in Q2, whose times are 1 s slower than Q3's
+    expect(rows[10]).toMatchObject({ exit: 'Q2', gap: 2 });
   });
 
   it('puts a driver who reached Q2 but set no time in it out in Q2', () => {
@@ -59,7 +60,7 @@ describe('buildQualifying', () => {
       row.position === 15 ? { ...row, qualifyingTimes: [91.4, null, null] } : row
     );
 
-    expect(build(results)[14]).toMatchObject({ exit: 'Q2', gap: 1.4 });
+    expect(build(results)[14]).toMatchObject({ exit: 'Q2', gap: 3.4 });
   });
 
   it('lists a driver with no place and no time last', () => {
@@ -70,7 +71,27 @@ describe('buildQualifying', () => {
       driverNumber: 5,
       times: [null, null, null],
       gap: null,
-      exit: 'Q1'
+      exit: 'unplaced'
     });
+  });
+
+  // Australia 2026: 20 of 22 cars in the results
+  it('keeps the cut-offs of a full field when cars are missing', () => {
+    const rows = build(session(22).slice(0, 20), { year: 2026 });
+    expect(rows.filter(row => row.exit === 'Q2')).toHaveLength(6);
+    expect(rows.filter(row => row.exit === 'Q1')).toHaveLength(4);
+  });
+
+  it('lists a disqualified driver apart, with their times', () => {
+    const results = session(20).map(row =>
+      row.driverNumber === 3 ? { ...row, position: null } : row
+    );
+    expect(build(results).at(-1)).toMatchObject({ driverNumber: 3, exit: 'unplaced', gap: 0.2 });
+  });
+
+  it('has a negative gap for a time quicker than pole, set before the rain', () => {
+    const [pole, ...rest] = session(20);
+    const wet = { ...pole, qualifyingTimes: [90, 89, 95] };
+    expect(build([wet, ...rest])[10].gap).toBe(-5);
   });
 });

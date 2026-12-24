@@ -25,8 +25,9 @@ export const formatLapTime = (seconds: number) => {
   return minutes > 0 ? `${minutes}:${rest.padStart(6, '0')}` : rest;
 };
 
-/* 0.412 → "+0.412" */
-export const formatLapGap = (seconds: number) => `+${formatSector(seconds)}`;
+/* 0.412 → "+0.412"; -0.412 → "−0.412" */
+export const formatLapGap = (seconds: number) =>
+  `${seconds < 0 ? '−' : '+'}${formatSector(Math.abs(seconds))}`;
 
 /* Laps a tyre had done before the lap: 0 → "New", 1 → "1 lap", 12 → "12 laps" */
 export const formatTyreAge = (laps: number) => {
@@ -90,6 +91,8 @@ export const resultTime = (row: ClassificationRow) => {
  */
 export const placesGained = ({
   grid,
-  position
-}: Pick<ClassificationRow, 'grid' | 'position'>): number | null =>
-  grid === null || position === null ? null : grid - position;
+  position,
+  status
+}: Pick<ClassificationRow, 'grid' | 'position' | 'status'>): number | null =>
+  // OpenF1 places many cars that retired
+  status !== 'finished' || grid === null || position === null ? null : grid - position;

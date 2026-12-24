@@ -82,7 +82,8 @@ const lapDrivers: LapChartDriver[] = [
     dashed: false,
     places: [2, 1, 1],
     grid: 2,
-    finish: 1
+    finish: 1,
+    status: 'finished'
   },
   {
     driverNumber: 77,
@@ -92,7 +93,8 @@ const lapDrivers: LapChartDriver[] = [
     dashed: false,
     places: [1, 2, null],
     grid: 1,
-    finish: null
+    finish: null,
+    status: 'dnf'
   }
 ];
 
@@ -118,6 +120,18 @@ describe('LapChart', () => {
 
     await user.click(picked);
     expect(picked).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each([
+    { status: 'dsq' as const, finish: null, words: 'Start place unknown · Disqualified' },
+    // OpenF1 places many cars that retired
+    { status: 'dnf' as const, finish: 17, words: 'Start place unknown · Out after lap 1' }
+  ])('says "$words"', async ({ status, finish, words }) => {
+    render(
+      <LapChart drivers={[lapDrivers[0], { ...lapDrivers[1], grid: null, status, finish }]} />
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Valtteri Bottas' }));
+    expect(screen.getByText(new RegExp(words))).toBeInTheDocument();
   });
 
   it('reads out the lap under the pointer, and keeps a driver tapped on the chart', () => {

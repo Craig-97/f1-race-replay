@@ -28,7 +28,7 @@ interface RaceRowProps {
 }
 
 const RaceRow = ({ round, href, name, isSprint, result }: RaceRowProps) => {
-  const places = result?.status === 'finished' ? placesGained(result) : null;
+  const places = result ? placesGained(result) : null;
   return (
     <tr className={ROW}>
       <td className={cn(CELL, 'num text-faint')}>{isSprint ? '' : round}</td>

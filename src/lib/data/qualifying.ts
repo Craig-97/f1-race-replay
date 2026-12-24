@@ -34,7 +34,7 @@ const fetchQualifying = async ({
       ]),
     { scope: 'qualifying', key: qualifyingKey }
   );
-  const rows = buildQualifying({ results, drivers });
+  const rows = buildQualifying({ results, drivers, year: new Date(endsAt).getUTCFullYear() });
   const complete = rows.some(row => row.position === 1) && drivers.length > 0;
   if (complete && !resultMayChange(endsAt, Date.now())) cacheLife('max');
   else cacheLife('hours');

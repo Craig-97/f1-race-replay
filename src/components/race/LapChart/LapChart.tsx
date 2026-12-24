@@ -8,11 +8,16 @@ import { ChartPanel } from '../ChartPanel';
 import { ResultsNote } from '../ResultsNote';
 import { LAP_CHART_HEIGHT, PLACE_TICKS } from './constants';
 
+const ending = ({ status, finish, places }: LapChartDriver) => {
+  if (status === 'dsq') return 'Disqualified';
+  if (status === 'finished' && finish !== null) return `Finished P${finish}`;
+  return `Out after lap ${places.findLastIndex(place => place !== null)}`;
+};
+
 /* "Started P3 · Finished P1" */
-const summary = ({ grid, finish, places }: LapChartDriver) => {
-  const last = places.findLastIndex(place => place !== null);
-  const start = grid === null ? 'Started from the pit lane' : `Started P${grid}`;
-  return `${start} · ${finish === null ? `Out after lap ${last}` : `Finished P${finish}`}`;
+const summary = (driver: LapChartDriver) => {
+  const start = driver.grid === null ? 'Start place unknown' : `Started P${driver.grid}`;
+  return `${start} · ${ending(driver)}`;
 };
 
 /*

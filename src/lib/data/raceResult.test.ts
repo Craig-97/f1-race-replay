@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
+import { getStartingGrid } from '~/lib/openf1';
 import { getRaceDrivers, getRaceResultRows } from './raceData';
 import { getRaceResult } from './raceResult';
 
+vi.mock('~/lib/openf1', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStartingGrid: vi.fn(async () => [])
+}));
 // The shared getters' own lifetimes are tested in raceData.test.ts
 vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
@@ -67,6 +72,24 @@ describe('getRaceResult', () => {
     await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
 
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
+  });
+
+  it('asks again within weeks when OpenF1 has no grid for it', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: 9835 });
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['weeks']]);
+  });
+
+  it('keeps a result whose grid request failed for hours, without the grid', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(getStartingGrid).mockRejectedValueOnce(new Error('OpenF1 responded 503'));
+    const [winner] = await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(72)),
+      qualifyingKey: 9835
+    });
+    expect(winner).toMatchObject({ position: 1, grid: null });
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
+    warn.mockRestore();
   });
 
   it('reads the shared results and drivers, final only once the result is', async () => {
