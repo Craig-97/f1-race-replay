@@ -4,7 +4,7 @@ import { makeRace } from '~/test/races';
 
 describe('ReplayHeader', () => {
   it('links back to the race page and titles the page with the race', () => {
-    render(<ReplayHeader race={makeRace()} slug="abu-dhabi" />);
+    render(<ReplayHeader race={makeRace()} backHref="/races/2025/abu-dhabi" />);
 
     expect(screen.getByRole('link', { name: /Abu Dhabi Grand Prix/ })).toHaveAttribute(
       'href',

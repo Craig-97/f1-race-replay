@@ -1,8 +1,13 @@
 // @vitest-environment node
 import { cacheLife } from 'next/cache';
+import { getStartingGrid } from '~/lib/openf1';
 import { getRaceDrivers, getRaceResultRows } from './raceData';
 import { getRaceResult } from './raceResult';
 
+vi.mock('~/lib/openf1', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  getStartingGrid: vi.fn(async () => [])
+}));
 // The shared getters' own lifetimes are tested in raceData.test.ts
 vi.mock('./raceData', async () => (await import('~/test/raceData')).raceDataPassThrough());
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
@@ -53,30 +58,52 @@ describe('getRaceResult', () => {
   });
 
   it('rechecks the result hourly while a penalty could still change it', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 60_000) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)), qualifyingKey: null });
+    await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(72) - 60_000),
+      qualifyingKey: null
+    });
 
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours'], ['hours']]);
   });
 
   it('keeps the result for good from 3 days after the race', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
 
     expect(vi.mocked(cacheLife).mock.calls).toEqual([['max']]);
   });
 
+  it('asks again within weeks when OpenF1 has no grid for it', async () => {
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: 9835 });
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['weeks']]);
+  });
+
+  it('keeps a result whose grid request failed for hours, without the grid', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.mocked(getStartingGrid).mockRejectedValueOnce(new Error('OpenF1 responded 503'));
+    const [winner] = await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(72)),
+      qualifyingKey: 9835
+    });
+    expect(winner).toMatchObject({ position: 1, grid: null });
+    expect(vi.mocked(cacheLife).mock.calls).toEqual([['hours']]);
+    warn.mockRestore();
+  });
+
   it('reads the shared results and drivers, final only once the result is', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(2)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
     expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
 
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
     expect(getRaceDrivers).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
   });
 
   it('logs the OpenF1 usage of the shared results and drivers, a line each', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
 
     const lines = (log.mock.calls as unknown[][])
       .filter(([label]) => label === 'OpenF1 usage')
@@ -98,20 +125,22 @@ describe('getRaceResult', () => {
     const nested = new Error('OpenF1 responded 503');
     vi.mocked(get).mockRejectedValueOnce(nested);
 
-    const error = await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(96)) }).catch(
-      (thrown: unknown) => thrown
-    );
+    const error = await getRaceResult({
+      sessionKey: 9839,
+      endsAt: endedAgo(hours(96)),
+      qualifyingKey: null
+    }).catch((thrown: unknown) => thrown);
 
     expect(error).toMatchObject({ message: `Race result 9839: ${name} failed`, cause: nested });
   });
 
   // QA: the settled-or-not boundary is the same instant for the entry and the rows it reads
   it('reads final rows exactly when it keeps itself for good', async () => {
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 1) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72) - 1), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: false });
     expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['hours']);
 
-    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)) });
+    await getRaceResult({ sessionKey: 9839, endsAt: endedAgo(hours(72)), qualifyingKey: null });
     expect(getRaceResultRows).toHaveBeenLastCalledWith({ sessionKey: 9839, final: true });
     expect(vi.mocked(cacheLife).mock.lastCall).toEqual(['max']);
   });

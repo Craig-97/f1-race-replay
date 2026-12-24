@@ -1,7 +1,7 @@
 import { Skeleton } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { cn } from '~/lib/cn';
 import { CELL, CODE, DRIVER, TABLE } from '../Classification/constants';
-import { SECTION_HEADING } from '../constants';
 import { StandingsHead } from '../StandingsHead';
 import {
   STANDINGS_CONTROLS,

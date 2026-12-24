@@ -6,5 +6,5 @@ import { ReactNode } from 'react';
  * content clear of the bar. An unfinished race has no tabs, and leaves it empty.
  */
 export const RaceTabPanel = ({ children }: { children: ReactNode }) => (
-  <div className="scroll-mt-9.25 pt-8 empty:hidden sm:scroll-mt-10.25 sm:pt-10">{children}</div>
+  <div className="scroll-mt-9.25 pt-8 empty:hidden sm:scroll-mt-9.75 sm:pt-10">{children}</div>
 );

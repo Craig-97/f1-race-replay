@@ -48,6 +48,9 @@ const committedRace = (racePath: string) => {
   return committed[year]?.find(candidate => candidate.slug === slug);
 };
 
+// A race's own key, not that of the sprint inside it
+const RACE_KEY = /(?<!sprint\\?":\{\\?")sessionKey\\?":(\d+)/g;
+
 /*
  * The race page's session key: from the committed seasons, else the one session key its
  * prerendered HTML carries (the RSC payload holds the race); null when there isn't exactly one
@@ -58,7 +61,7 @@ const findSessionKey = (racePath: string) => {
   const html = path.join(NEXT, 'server/app', `${racePath}.html`);
   if (!fs.existsSync(html)) return null;
   const keys = new Set(
-    [...fs.readFileSync(html, 'utf8').matchAll(/sessionKey\\?":(\d+)/g)].map(match => match[1])
+    [...fs.readFileSync(html, 'utf8').matchAll(RACE_KEY)].map(match => match[1])
   );
   return keys.size === 1 ? Number([...keys][0]) : null;
 };

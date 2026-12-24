@@ -1,12 +1,11 @@
 import { ComponentProps } from 'react';
 import { preload } from 'react-dom';
-import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getQueryClient } from '~/lib/queryClient';
 import { replayTimelineQuery } from '~/lib/replay/query';
 import { PrefetchReplayLink } from './PrefetchReplayLink';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
-import { withQueryClient } from '~/test/queryClient';
 
 // The route prefetch is Next's own; only what the link asks of it matters here
 vi.mock('next/link', () => ({
@@ -23,20 +22,21 @@ vi.mock('react-dom', async importOriginal => ({
 const fetchMock = vi.fn<typeof fetch>();
 
 const renderLink = ({ deferRoute }: { deferRoute?: boolean } = {}) => {
-  const client = new QueryClient();
+  const client = getQueryClient();
   render(
     <PrefetchReplayLink sessionKey={42} href="/races/2025/abu-dhabi/replay" deferRoute={deferRoute}>
       Watch replay
-    </PrefetchReplayLink>,
-    { wrapper: withQueryClient(client) }
+    </PrefetchReplayLink>
   );
   return { client, link: screen.getByRole('link', { name: 'Watch replay' }) };
 };
 
-const cached = (client: QueryClient) => client.getQueryData(replayTimelineQuery(42).queryKey);
+const cached = (client: ReturnType<typeof getQueryClient>) =>
+  client.getQueryData(replayTimelineQuery(42).queryKey);
 
 describe('PrefetchReplayLink', () => {
   beforeEach(() => {
+    getQueryClient().clear();
     vi.mocked(preload).mockClear();
     fetchMock.mockReset();
     // A fresh Response per call: a body can only be read once
@@ -114,8 +114,8 @@ describe('PrefetchReplayLink', () => {
     fetchMock.mockClear();
 
     await userEvent.hover(link);
+    await vi.dynamicImportSettled();
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(preload).not.toHaveBeenCalled();
   });
 });

@@ -9,7 +9,7 @@ import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 const timeline = decodeTimeline(sampleTimeline);
 
 /* The whole replay screen, so the panel sits in its slot with the tower and shortcuts around it */
-const renderStage = () => {
+const renderStage = async () => {
   let store: ReplayStore | undefined;
   const Capture = () => {
     store = useReplayStoreApi();
@@ -24,6 +24,9 @@ const renderStage = () => {
       />
     </ReplayStoreProvider>
   );
+  // The panel's code loads after the replay
+  await vi.dynamicImportSettled();
+  await act(async () => undefined);
   return store!;
 };
 
@@ -32,7 +35,7 @@ const panel = () => screen.queryByRole('region', { name: /^Driver \d$/ });
 
 describe('DriverPanel', () => {
   it('opens for the clicked row, switches to another and closes on the same row again', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     expect(panel()).not.toBeInTheDocument();
 
@@ -54,7 +57,7 @@ describe('DriverPanel', () => {
   });
 
   it('shows the code, team, position and tyre the tower shows', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     act(() => store.getState().seek(52));
 
@@ -71,7 +74,7 @@ describe('DriverPanel', () => {
   });
 
   it('closes with its Close button', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     await user.click(row(/Driver 2/));
 
@@ -88,7 +91,7 @@ describe('DriverPanel', () => {
   });
 
   it('gives focus back to the row when its Close button is pressed with Enter', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     row(/Driver 2/).focus();
     await user.keyboard('{Enter}');
@@ -101,7 +104,7 @@ describe('DriverPanel', () => {
   });
 
   it('takes focus when opened from the keyboard and gives it back to the row on Escape', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     row(/Driver 2/).focus();
 
@@ -114,7 +117,7 @@ describe('DriverPanel', () => {
   });
 
   it('goes on from Close to the lap list with Tab', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     row(/Driver 2/).focus();
     await user.keyboard('{Enter}');
@@ -125,7 +128,7 @@ describe('DriverPanel', () => {
   });
 
   it('gives focus back to the row when Close is pressed from the keyboard', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     row(/Driver 4/).focus();
     await user.keyboard(' ');
@@ -138,7 +141,7 @@ describe('DriverPanel', () => {
   });
 
   it('leaves focus alone when Escape closes it from elsewhere', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     await user.click(row(/Driver 2/));
     const scrubber = screen.getByRole('slider', { name: 'Timeline' });
@@ -151,7 +154,7 @@ describe('DriverPanel', () => {
   });
 
   it('lets Escape close the shortcuts list first', async () => {
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
     await user.click(row(/Driver 2/));
     const shortcuts = screen.getByRole('button', { name: 'Keyboard shortcuts' });
@@ -168,7 +171,7 @@ describe('DriverPanel', () => {
   it('scrolls itself into view on phones, not on desktop', async () => {
     const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
     const matchMedia = vi.spyOn(window, 'matchMedia');
-    renderStage();
+    await renderStage();
     const user = userEvent.setup();
 
     await user.click(row(/Driver 2/));
@@ -186,7 +189,7 @@ describe('DriverPanel', () => {
   });
 
   it('plays and pauses with Space while a mouse-opened panel stays open, then Escape closes it', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     await user.click(row(/Driver 2/));
 
@@ -206,7 +209,7 @@ describe('DriverPanel', () => {
   });
 
   it('lets go of the row after a touch tap too, so Space plays', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
 
     await user.pointer({ keys: '[TouchA]', target: row(/Driver 3/) });
@@ -219,7 +222,7 @@ describe('DriverPanel', () => {
   });
 
   it('lets go of the row after a mouse click that closes the panel, so Space plays', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     await user.click(row(/Driver 2/));
 
@@ -233,7 +236,7 @@ describe('DriverPanel', () => {
   });
 
   it('keeps the row focused after a keyboard press that closes the panel', async () => {
-    const store = renderStage();
+    const store = await renderStage();
     const user = userEvent.setup();
     row(/Driver 2/).focus();
     await user.keyboard('{Enter}');

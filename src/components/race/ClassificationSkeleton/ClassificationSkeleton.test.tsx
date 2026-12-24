@@ -9,7 +9,9 @@ const headers = (container: HTMLElement) =>
 describe('ClassificationSkeleton', () => {
   it('has the real table’s columns, so nothing moves when the result arrives', () => {
     const skeleton = render(<ClassificationSkeleton />).container;
-    const real = render(<Classification classification={sampleClassification} />).container;
+    const real = render(
+      <Classification classification={sampleClassification} year={2025} />
+    ).container;
     expect(headers(skeleton)).toEqual(headers(real));
     expect(skeleton.querySelector('tbody tr')!.children).toHaveLength(
       real.querySelector('tbody tr')!.children.length

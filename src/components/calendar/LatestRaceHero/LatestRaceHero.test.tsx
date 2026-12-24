@@ -1,17 +1,14 @@
-import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getQueryClient } from '~/lib/queryClient';
 import { replayTimelineQuery } from '~/lib/replay/query';
 import { LatestRaceHero } from './LatestRaceHero';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
-import { withQueryClient } from '~/test/queryClient';
 import { makeRace, squareOutline } from '~/test/races';
 
 describe('LatestRaceHero', () => {
   it('names the race, its date and winner, and links to its replay', () => {
-    render(<LatestRaceHero race={makeRace()} outline={squareOutline} />, {
-      wrapper: withQueryClient()
-    });
+    render(<LatestRaceHero race={makeRace()} outline={squareOutline} />);
     const section = screen.getByRole('region', { name: 'Abu Dhabi Grand Prix' });
     expect(section).toHaveTextContent('Latest race');
     expect(section).toHaveTextContent('7 Dec 2025');
@@ -35,10 +32,9 @@ describe('LatestRaceHero', () => {
     });
 
     const renderLatest = () => {
-      const client = new QueryClient();
-      render(<LatestRaceHero race={makeRace()} outline={squareOutline} />, {
-        wrapper: withQueryClient(client)
-      });
+      const client = getQueryClient();
+      client.clear();
+      render(<LatestRaceHero race={makeRace()} outline={squareOutline} />);
       const cached = () => client.getQueryData(replayTimelineQuery(9839).queryKey);
       return { cached, link: screen.getByRole('link', { name: 'Watch replay' }) };
     };

@@ -36,7 +36,7 @@ describe('getFastestLaps', () => {
   ])(
     'reads laps and stints with final $final $hours h after the race',
     async ({ hours, final }) => {
-      await getFastestLaps({ sessionKey: 9839, endsAt: endedHoursAgo(hours) });
+      await getFastestLaps({ sessionKey: 9839, endsAt: endedHoursAgo(hours), qualifyingKey: null });
 
       expect(getRaceLaps).toHaveBeenCalledExactlyOnceWith({ sessionKey: 9839, final });
       expect(getRaceStints).toHaveBeenCalledExactlyOnceWith({ sessionKey: 9839, final });
@@ -50,9 +50,11 @@ describe('getFastestLaps', () => {
     const nested = new Error('OpenF1 responded 503');
     vi.mocked(get).mockRejectedValueOnce(nested);
 
-    const error = await getFastestLaps({ sessionKey: 9839, endsAt: endedHoursAgo(96) }).catch(
-      (thrown: unknown) => thrown
-    );
+    const error = await getFastestLaps({
+      sessionKey: 9839,
+      endsAt: endedHoursAgo(96),
+      qualifyingKey: null
+    }).catch((thrown: unknown) => thrown);
 
     expect(error).toMatchObject({ message: `Fastest laps 9839: ${name} failed`, cause: nested });
     expect(cacheLife).not.toHaveBeenCalled();

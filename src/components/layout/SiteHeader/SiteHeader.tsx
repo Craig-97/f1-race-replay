@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ROUTES } from '~/constants';
 
-/* Skip link, then the wordmark home. Text only: no official F1 marks. */
+/* Skip link, then the wordmark home */
 export const SiteHeader = () => (
   <header className="border-b border-line">
     <a

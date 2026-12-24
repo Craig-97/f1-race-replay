@@ -4,7 +4,15 @@ import { getDrivers, getMeetings, getSessionResults, getSessions, Session } from
 import { recordOpenF1Attempt } from '~/lib/openf1/usage';
 import { Race } from '~/lib/season';
 import { getFinishedSeason } from './finishedSeasons';
-import { getLatestRace, getRace, getRaceBySessionKey, getSeason, getSeasonYears } from './season';
+import {
+  getLatestRace,
+  getLatestSprint,
+  getRace,
+  getRaceBySessionKey,
+  getSeason,
+  getSeasonYears
+} from './season';
+import { makeRace } from '~/test/races';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }));
 // No committed seasons unless a test adds one, so OpenF1's mocked seasons are read
@@ -30,6 +38,7 @@ const race = (sessionKey: number, endTime: number): Session => ({
   sessionKey,
   meetingKey: sessionKey,
   circuitKey: 1,
+  sessionName: 'Race',
   circuitShortName: 'Circuit',
   countryName: 'Country',
   countryCode: 'CTY',
@@ -88,6 +97,7 @@ beforeEach(() => {
         dns: false,
         dsq: false,
         duration: 5000,
+        qualifyingTimes: null,
         gapToLeader: 0
       }))
   );
@@ -102,6 +112,8 @@ const committed2024: Race[] = [
     round: 1,
     slug: 'bahrain',
     sessionKey: 9472,
+    qualifyingKey: 9468,
+    sprint: null,
     meetingKey: 1229,
     circuitKey: 63,
     name: 'Bahrain Grand Prix',
@@ -138,13 +150,13 @@ describe('getSeason', () => {
     commit2024();
 
     await getSeason(2026);
-    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026 });
   });
 
   it('asks for P1 results and drivers of ended races only', async () => {
     await getSeason(2026);
 
-    expect(getSessions).toHaveBeenCalledWith({ year: 2026, sessionName: 'Race' });
+    expect(getSessions).toHaveBeenCalledWith({ year: 2026 });
     expect(getSessionResults).toHaveBeenCalledWith({ sessionKey: [11428, 11430], position: 1 });
     expect(getDrivers).toHaveBeenCalledWith({ sessionKey: [11428, 11430] });
   });
@@ -259,12 +271,54 @@ describe('getLatestRace', () => {
   });
 });
 
+describe('getLatestSprint', () => {
+  const sprint = (status: 'finished' | 'upcoming') => ({
+    sessionKey: 9000,
+    qualifyingKey: null,
+    startsAt: '2025-10-18T17:00:00Z',
+    endsAt: '2025-10-18T18:00:00Z',
+    localDate: '2025-10-18',
+    status
+  });
+
+  it('is the last Grand Prix weekend whose sprint has finished, last season’s if need be', async () => {
+    vi.mocked(getFinishedSeason).mockImplementation(year => {
+      const races: Partial<Record<number, Race[]>> = {
+        2025: [
+          makeRace({ slug: 'austin', sprint: sprint('finished') }),
+          makeRace({ slug: 'qatar', sprint: sprint('finished') }),
+          makeRace({ slug: 'abu-dhabi' })
+        ],
+        2026: [makeRace({ slug: 'chinese', sprint: sprint('upcoming') })]
+      };
+      return races[year];
+    });
+
+    expect((await getLatestSprint())?.slug).toBe('qatar');
+    vi.mocked(getFinishedSeason).mockReset();
+  });
+
+  it('is null without one', async () => {
+    expect(await getLatestSprint()).toBeNull();
+  });
+});
+
 describe('getRace', () => {
   it('finds a finished race by slug and caches it for good once its winner is final', async () => {
     vi.setSystemTime(afterCachedFinal);
 
     await expect(getRace(2026, 'race-11428')).resolves.toMatchObject({ status: 'finished' });
     expect(cacheLife).toHaveBeenLastCalledWith('max');
+  });
+
+  it('is not kept for good while its sprint has no result', async () => {
+    vi.setSystemTime(afterCachedFinal);
+    const sprint = { status: 'pending', endsAt: '2025-11-01T00:00:00Z' } as Race['sprint'];
+    vi.mocked(getFinishedSeason).mockReturnValue([makeRace({ slug: 'sprint-weekend', sprint })]);
+
+    await getRace(2026, 'sprint-weekend');
+    expect(cacheLife).not.toHaveBeenLastCalledWith('max');
+    vi.mocked(getFinishedSeason).mockReset();
   });
 
   it('waits a day past the 3 days, for the cached season to be final too', async () => {

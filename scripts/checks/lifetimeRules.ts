@@ -45,6 +45,9 @@ const BUILD_MARGIN_MS = HOUR_MS;
 // required to be long a day after they may be
 const STALE_ENTRY_MARGIN_MS = 24 * HOUR_MS;
 
+/* The race's tabs that are always there (a sprint weekend also has `sprint`) */
+const RACE_TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
+
 type Phase = 'final' | 'settling' | 'either';
 
 /*
@@ -162,8 +165,7 @@ export const checkLifetimes = ({ manifest, sessionKey, end, now }: Options) => {
     const checks = [
       { path: race, strict: !switched },
       { path: `${race}/replay`, strict: !switched },
-      { path: `${race}/fastest-laps`, strict: settling },
-      { path: `${race}/championship`, strict: settling },
+      ...RACE_TABS.map(tab => ({ path: `${race}/${tab}`, strict: settling })),
       ...(replay ? [{ path: replay, strict: settling }] : [])
     ];
     for (const { path, strict } of checks) {

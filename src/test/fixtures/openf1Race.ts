@@ -13,9 +13,11 @@ import {
   laps,
   LIGHTS_OUT,
   location,
+  overtakes,
   pits,
   positions,
   raceControl,
+  radio,
   results,
   stints,
   weather
@@ -60,7 +62,8 @@ const driverRow = (
   // Sent by OpenF1, not parsed
   broadcast_name: driver.code,
   team_name: driver.teamName,
-  team_colour: driver.teamColour?.slice(1) ?? null
+  team_colour: driver.teamColour?.slice(1) ?? null,
+  headshot_url: driver.photo?.replace('6col', '1col') ?? null
 });
 
 const lapRow = (lap: Lap, iso: (time: number) => string): Row => ({
@@ -141,7 +144,8 @@ export const openF1RaceRows = ({ race, previous }: Options) => {
       date: iso(pit.time),
       driver_number: pit.driverNumber,
       lap_number: pit.lapNumber,
-      lane_duration: pit.laneDuration
+      lane_duration: pit.laneDuration,
+      stop_duration: pit.stopDuration
     })),
     race_control: raceControl.map(message => ({
       date: iso(message.time),
@@ -173,6 +177,24 @@ export const openF1RaceRows = ({ race, previous }: Options) => {
       wind_direction: reading.windDirection,
       rainfall: reading.raining ? 1 : 0
     })),
+    // By the qualifying session, which `openF1Stub` maps to its race
+    starting_grid: results.map((result, index) => ({
+      session_key: sessionKey,
+      driver_number: result.driverNumber,
+      position: index + 1
+    })),
+    team_radio: radio.map(clip => ({
+      date: iso(clip.time),
+      driver_number: clip.driverNumber,
+      recording_url: clip.url
+    })),
+    overtakes: overtakes.map(pass => ({
+      date: iso(pass.time),
+      overtaking_driver_number: pass.driverNumber,
+      overtaken_driver_number: pass.overtakenNumber,
+      position: pass.position
+    })),
+    car_data: [],
     championship_drivers: standings(meetings, [
       ...results.map(result => ({ field: 'driver_number', value: result.driverNumber })),
       { field: 'driver_number', value: ABSENT_DRIVER }

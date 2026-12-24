@@ -69,6 +69,7 @@ const twentyCarRace = (): ReplayTimeline => {
       surname: `Surname ${number}`,
       team: `Team ${Math.ceil(number / 2)}`,
       colour: '#3671C6',
+      photo: null,
       marker: number % 2 === 1 ? 'solid' : 'ring'
     })),
     progress: Object.fromEntries(
@@ -96,6 +97,9 @@ const twentyCarRace = (): ReplayTimeline => {
     weather: Array.from({ length: 8 }, (_, index) => [index * 600, 221, 274, 86, 14, 225, 0]),
     stints: numbers.map(n => [n, 1, 57, 'medium', 0]),
     pits: [],
+    raceControl: [],
+    radio: [],
+    overtakes: [],
     trackStatus: [],
     chequered: 3900,
     classification: numbers.map(driver => ({ driver, position: driver, status: 'finished' }))
@@ -131,7 +135,8 @@ describe('openingLapExcerpt', () => {
       totalLaps: 3,
       positionQuality: 'good'
     });
-    expect(excerpt.drivers).toBe(sampleTimeline.drivers);
+    expect(excerpt.drivers.map(driver => driver.code)).toEqual(['D1', 'D2', 'D3', 'D4']);
+    expect(excerpt).toMatchObject({ raceControl: [], radio: [], overtakes: [] });
   });
 
   it('keeps every fourth outline point from the timing line, in whole units, 20 m apart', () => {
@@ -256,8 +261,8 @@ describe('openingLapExcerpt', () => {
       ],
       // A pit-lane starter (in the lane from 5 s, out at 15 s) and a stop after the window
       pits: [
-        [4, 150, 100],
-        [3, 550, 100]
+        [4, 150, 100, 23],
+        [3, 550, 100, null]
       ]
     });
 
@@ -265,7 +270,7 @@ describe('openingLapExcerpt', () => {
       [0, 230, 'sc'],
       [280, 350, 'red']
     ]);
-    expect(clipped.pits).toEqual([[4, 80, 80]]);
+    expect(clipped.pits).toEqual([[4, 80, 80, 23]]);
   });
 
   it('gives the same tower as the full timeline at the same moment', () => {

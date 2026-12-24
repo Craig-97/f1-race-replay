@@ -27,8 +27,8 @@ export const generateMetadata = async ({
 // Below `navigation()`, like the podium: a hover prefetch doesn't fetch the race result
 const RaceClassification = async ({ params }: { params: Params }) => {
   await navigation();
-  const result = await resultFrom(params);
-  return result ? <Classification classification={result} /> : null;
+  const [result, race] = await Promise.all([resultFrom(params), raceFrom(params)]);
+  return result && race ? <Classification classification={result} year={race.year} /> : null;
 };
 
 export default function RacePage({ params }: PageProps<'/races/[year]/[slug]'>) {

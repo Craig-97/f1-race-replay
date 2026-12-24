@@ -1,7 +1,7 @@
 const OFFSET = /^(-)?(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
 
 /* "04:00:00" → 240, "-05:00:00" → -300 */
-const offsetMinutes = (gmtOffset: string) => {
+export const offsetMinutes = (gmtOffset: string) => {
   const match = OFFSET.exec(gmtOffset);
   if (!match) return 0;
   const minutes = Number(match[2]) * 60 + Number(match[3]);

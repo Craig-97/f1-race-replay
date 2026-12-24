@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { FEED_BUTTON_ID, FEED_PANEL_ID } from '~/constants';
 import { toggleSoundMuted } from '~/lib/preferences';
 import { ReplayState, SEEK_STEP, useReplayStoreApi } from '~/state/replay';
 
@@ -14,6 +15,13 @@ const ARROWS_TAKEN = `${TEXT_ENTRY}, input`;
 
 type Shortcut = (state: ReplayState) => void;
 
+/* Closing the feed from inside it gives focus back to its button, or it would drop to the page */
+const toggleFeed: Shortcut = state => {
+  const inside = document.getElementById(FEED_PANEL_ID)?.contains(document.activeElement);
+  state.toggleFeed({ keyboard: true });
+  if (inside) document.getElementById(FEED_BUTTON_ID)?.focus();
+};
+
 const shortcutFor = (event: KeyboardEvent): Shortcut | undefined => {
   switch (event.key) {
     case ' ':
@@ -26,6 +34,15 @@ const shortcutFor = (event: KeyboardEvent): Shortcut | undefined => {
       return s => s.stepSpeed(-1);
     case '.':
       return s => s.stepSpeed(1);
+    case 'n':
+    case 'N':
+      return s => s.seekMoment(1);
+    case 'p':
+    case 'P':
+      return s => s.seekMoment(-1);
+    case 'f':
+    case 'F':
+      return event.repeat ? undefined : toggleFeed;
     case 'm':
     case 'M':
       return () => toggleSoundMuted();
@@ -44,8 +61,8 @@ const keyTaken = (event: KeyboardEvent) => {
 
 /*
  * The replay's keyboard shortcuts, anywhere on the page: Space play / pause, ← / → seek 10 s,
- * Shift + ← / → previous / next lap, `,` / `.` slower / faster, M mute / unmute. They leave
- * alone keys with Ctrl, Alt or Cmd, typing, and keys the focused control uses itself (Space on
+ * Shift + ← / → previous / next lap, `,` / `.` slower / faster, N / P next / previous key
+ * moment, F the race feed, M mute / unmute. They leave alone keys with Ctrl, Alt or Cmd, typing, and keys the focused control uses itself (Space on
  * a button, arrows in a radio group or on the scrubber). The listener lives in an effect, so a
  * page Next.js keeps hidden doesn't hear them.
  */

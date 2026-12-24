@@ -46,9 +46,20 @@ const nextConfig: NextConfig = {
   // for that wait: a page may take 3 minutes, and a 'use cache' fill 90% of it (default 54 s,
   // which a queued request can overrun)
   staticPageGenerationTimeout: 180,
-  // The committed races are read from disk (src/lib/data/committedRaces.ts), so each server
+  // The committed races and standings are read from disk (src/lib/data/committedRaces.ts,
+  // seasonStats.ts), so each server
   // function needs them beside it
-  outputFileTracingIncludes: { '/**': ['./src/data/races/*'] },
+  outputFileTracingIncludes: { '/**': ['./src/data/races/*', './src/data/standings/*'] },
+  images: {
+    // F1's driver photos (`DriverPhoto`), from the two hosts OpenF1's links use
+    remotePatterns: ['media.formula1.com', 'www.formula1.com'].map(hostname => ({
+      protocol: 'https',
+      hostname,
+      pathname: '/**'
+    })),
+    // Seconds: a photo changes a few times a season at most
+    minimumCacheTTL: 7 * 24 * 60 * 60
+  },
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
   experimental: {
     // Every route segment is prefetched as its own file. By default Next folds a small one into its
@@ -59,7 +70,7 @@ const nextConfig: NextConfig = {
     prefetchInlining: false,
     // One build worker: each worker has its own OpenF1 throttle, and together they overrun OpenF1's
     // 30-requests-a-minute limit (429s). Sets the worker count (next/dist/build
-    // getNumberOfWorkers); the site prerenders well under 100 pages.
+    // getNumberOfWorkers); the site prerenders about 140 pages, most from committed data.
     cpus: 1,
     // The `instant()` e2e test (npm run test:e2e) needs Next's testing API in a production build.
     // Only a local test build sets this, and never a production deploy

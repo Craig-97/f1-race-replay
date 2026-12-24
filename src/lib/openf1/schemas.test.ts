@@ -26,6 +26,7 @@ describe('OpenF1 schemas', () => {
 
     expect(abuDhabi).toEqual({
       sessionKey: 9839,
+      sessionName: 'Race',
       meetingKey: 1276,
       circuitKey: 70,
       circuitShortName: 'Yas Marina Circuit',
@@ -191,11 +192,49 @@ describe('OpenF1 schemas', () => {
       time: Date.parse('2025-12-07T13:14:35.391Z'),
       driverNumber: 27,
       lapNumber: 7,
-      laneDuration: 21.6
+      laneDuration: 21.6,
+      stopDuration: null
     });
     // 2023 Singapore: no lane or pit duration
     expect(empty.laneDuration).toBeNull();
   });
+
+  it("parses a qualifying result's three times and gaps, some of them missing", () => {
+    const row = {
+      session_key: 11432,
+      position: 13,
+      driver_number: 43,
+      number_of_laps: 12,
+      dnf: false,
+      dns: false,
+      dsq: false
+    };
+    const [result] = parse('session_result', [
+      { ...row, duration: [85.738, 85.32, null], gap_to_leader: [1.194, 1.21, null] }
+    ]);
+
+    expect(result).toMatchObject({
+      duration: null,
+      qualifyingTimes: [85.738, 85.32, null],
+      gapToLeader: null
+    });
+  });
+
+  it.each([
+    ['https://media.formula1.com/content/dam/verstappen.png.transform/1col/image.png', '6col'],
+    ['https://www.formula1.com/content/dam/verstappen.png.transform/1col/image.png', '6col']
+  ])('asks for the large size of the headshot %s', (url, size) => {
+    const [driver] = parse('drivers', [{ ...drivers[0], headshot_url: url }]);
+    expect(driver.photo).toBe(url.replace('1col', size));
+  });
+
+  it.each([[null], [undefined], ['https://example.com/a.png.transform/1col/image.png']])(
+    'has no photo for the headshot %s',
+    url => {
+      const [driver] = parse('drivers', [{ ...drivers[0], headshot_url: url }]);
+      expect(driver.photo).toBeNull();
+    }
+  );
 
   it('parses race control messages', () => {
     const rows = parse('race_control', raceControl);
@@ -295,5 +334,10 @@ describe('OpenF1 schemas', () => {
     expect(() =>
       parse('position', [{ date: '2025-12-07T12:05:19', driver_number: 1, position: 1 }])
     ).toThrow();
+  });
+
+  it('reads the text OpenF1 gives for a qualifying with no time as no place', () => {
+    const [row] = parse('session_result', [{ ...sessionResult[0], position: 'RT' }]);
+    expect(row.position).toBeNull();
   });
 });

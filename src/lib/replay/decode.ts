@@ -30,6 +30,11 @@ interface Span {
   to: number;
 }
 
+/* A pit visit: in the lane from and to; seconds standing still, null when unknown */
+export interface PitSpan extends Span {
+  stopped: number | null;
+}
+
 interface TrackStatusSpan extends Span {
   kind: TrackStatusKind;
 }
@@ -101,9 +106,14 @@ export interface DecodedTimeline {
   gapStep: number;
   stints: Record<number, StintSpan[]>;
   /* Time in the pit lane */
-  pits: Record<number, Span[]>;
+  pits: Record<number, PitSpan[]>;
   trackStatus: TrackStatusSpan[];
   chequered: number;
+  /* Oldest first */
+  raceControl: { time: number; message: string }[];
+  radio: { time: number; driver: number; url: string }[];
+  /* Passes made on track, oldest first */
+  overtakes: { time: number; driver: number; overtaken: number; position: number }[];
   classification: { driver: number; position: number | null; status: FinishStatus }[];
   /* Oldest first; the first at time 0 when there is any */
   weather: WeatherReading[];
@@ -227,11 +237,15 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     stints[driver].push({ firstLap, lastLap, compound, tyreAgeAtStart });
   });
 
-  const pits = perDriver((): Span[] => []);
+  const pits = perDriver((): PitSpan[] => []);
   // `time` is the pit exit (OpenF1's `date`), so the car is in the lane for `lane` before it
-  timeline.pits.forEach(([driver, time, lane]) => {
+  timeline.pits.forEach(([driver, time, lane, stopped]) => {
     pits[driver] ??= [];
-    pits[driver].push({ from: seconds(time - lane), to: seconds(time) });
+    pits[driver].push({
+      from: seconds(time - lane),
+      to: seconds(time),
+      stopped: stopped === null ? null : seconds(stopped)
+    });
   });
 
   const driverLaps = perDriver(driver =>
@@ -262,6 +276,14 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
       kind
     })),
     chequered: seconds(timeline.chequered),
+    raceControl: timeline.raceControl.map(([time, message]) => ({ time: seconds(time), message })),
+    radio: timeline.radio.map(([time, driver, url]) => ({ time: seconds(time), driver, url })),
+    overtakes: timeline.overtakes.map(([time, driver, overtaken, position]) => ({
+      time: seconds(time),
+      driver,
+      overtaken,
+      position
+    })),
     classification: timeline.classification,
     weather: timeline.weather.map(
       ([time, air, track, humidity, windSpeed, windDirection, rain]): WeatherReading => ({

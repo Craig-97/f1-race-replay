@@ -1,9 +1,14 @@
 export * from './builtRace';
 export { committedReplayKeys } from './committedRaces';
 export * from './fastestLaps';
+export * from './lapHistory';
 export * from './openingLap';
+export * from './qualifying';
 export * from './raceParams';
 export * from './raceResult';
 export * from './raceStandings';
 export * from './replay';
+export { resultOptions } from './resultOptions';
 export * from './season';
+export { getSeasonStats } from './seasonStats';
+export * from './telemetry';

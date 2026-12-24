@@ -12,7 +12,12 @@ describe('buildClassification', () => {
   const rows = buildClassification({
     // Shuffled, with a DSQ added, to check the order
     results: [results[3], { ...results[2], position: null, dsq: true }, results[1], results[0]],
-    drivers: driverRows
+    drivers: driverRows,
+    grid: [
+      { sessionKey: 9835, driverNumber: 1, position: 1 },
+      { sessionKey: 9835, driverNumber: 81, position: 5 },
+      { sessionKey: 9835, driverNumber: 63, position: null }
+    ]
   });
 
   it('orders by position with unclassified cars last', () => {
@@ -40,6 +45,10 @@ describe('buildClassification', () => {
     expect(rows[1]).toMatchObject({ duration: null, gapToLeader: 12.594 });
   });
 
+  it('gives each car its grid place, or null when it has none', () => {
+    expect(rows.map(row => row.grid)).toEqual([1, 5, null, null]);
+  });
+
   it('labels DNF and DSQ rows and drops their gap', () => {
     expect(rows[2]).toMatchObject({ status: 'dnf', gapToLeader: null });
     expect(rows[3]).toMatchObject({ status: 'dsq', gapToLeader: null });
@@ -57,7 +66,8 @@ describe('buildClassification', () => {
   it('falls back to the last word of the name when OpenF1 has no last name', () => {
     const [row] = buildClassification({
       results: [results[0]],
-      drivers: [{ ...driverRows[0], lastName: null }]
+      drivers: [{ ...driverRows[0], lastName: null }],
+      grid: []
     });
     expect(row).toMatchObject({ name: 'Max Verstappen', surname: 'Verstappen' });
   });

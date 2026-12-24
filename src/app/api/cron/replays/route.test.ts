@@ -3,14 +3,15 @@ import { prebuildReplays } from '~/lib/cron/prebuildReplays';
 import { getSeason, getSeasonYears } from '~/lib/data';
 import { Race } from '~/lib/season';
 import { GET } from './route';
+import { makeRace } from '~/test/races';
 
 vi.mock('~/lib/cron/prebuildReplays', () => ({ prebuildReplays: vi.fn() }));
 vi.mock('~/lib/data', () => ({ getSeason: vi.fn(), getSeasonYears: vi.fn() }));
 
 const race = (
   sessionKey: number,
-  { endsAt, status = 'finished' }: { endsAt: string; status?: string }
-) => ({ sessionKey, endsAt, status }) as Race;
+  { endsAt, status = 'finished', sprint = null }: Partial<Race> & { endsAt: string }
+) => ({ sessionKey, endsAt, status, sprint }) as Race;
 
 const cron = (authorization?: string) =>
   GET(
@@ -28,7 +29,15 @@ beforeEach(() => {
       ? [race(9839, { endsAt: '2025-12-07T15:00:00Z' })]
       : [
           race(11428, { endsAt: '2026-11-29T18:00:00Z' }),
-          race(11245, { endsAt: '2026-03-15T09:00:00Z' }),
+          race(11245, {
+            endsAt: '2026-03-15T09:00:00Z',
+            sprint: {
+              ...makeRace(),
+              sessionKey: 11240,
+              endsAt: '2026-03-14T04:00:00Z',
+              status: 'finished'
+            }
+          }),
           race(11436, { endsAt: '2026-12-06T15:00:00Z', status: 'upcoming' })
         ]
   );
@@ -41,7 +50,7 @@ afterEach(() => {
 });
 
 describe('GET /api/cron/replays', () => {
-  it('pre-builds finished races newest first, within maxDuration', async () => {
+  it('pre-builds finished races and sprints newest first, within maxDuration', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     const before = Date.now();
     const response = await cron('Bearer a-long-random-secret');
@@ -50,7 +59,7 @@ describe('GET /api/cron/replays', () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ built: [11428], cached: [], skipped: [] });
     const options = vi.mocked(prebuildReplays).mock.calls[0][0];
-    expect(options.sessionKeys).toEqual([11428, 11245, 9839]);
+    expect(options.sessionKeys).toEqual([11428, 11245, 11240, 9839]);
     // Through the data layer, not our own URL (which Deployment Protection could refuse)
     expect(options).not.toHaveProperty('origin');
     // 300 s maxDuration less a 10 s margin, from when the run started

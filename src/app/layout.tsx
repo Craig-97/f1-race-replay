@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import { Metadata, Viewport } from 'next';
 import { Barlow_Semi_Condensed, Geist, Geist_Mono } from 'next/font/google';
 import { IntroTracker, SiteFooter, SiteHeader } from '~/components/layout';
-import { MotionProvider, QueryProvider } from '~/components/providers';
+import { MotionProvider } from '~/components/providers';
 import { cn } from '~/lib/cn';
 import '~/styles/index.css';
 
@@ -57,7 +57,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <MotionProvider>
           <SiteHeader />
           <main id="main" className="flex flex-1 flex-col">
-            <QueryProvider>{children}</QueryProvider>
+            {children}
           </main>
           <SiteFooter />
         </MotionProvider>

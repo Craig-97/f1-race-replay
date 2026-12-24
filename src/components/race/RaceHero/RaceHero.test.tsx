@@ -1,10 +1,9 @@
-import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getQueryClient } from '~/lib/queryClient';
 import { replayTimelineQuery } from '~/lib/replay/query';
 import { RaceHero } from './RaceHero';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
-import { withQueryClient } from '~/test/queryClient';
 import { makeRace, squareOutline } from '~/test/races';
 
 vi.mock('react', async importActual =>
@@ -13,9 +12,7 @@ vi.mock('react', async importActual =>
 
 describe('RaceHero', () => {
   it('names its circuit as the race’s card does', () => {
-    const { container } = render(<RaceHero race={makeRace()} outline={squareOutline} />, {
-      wrapper: withQueryClient()
-    });
+    const { container } = render(<RaceHero race={makeRace()} outline={squareOutline} />);
     expect(container.querySelector('[data-transition]')).toHaveAttribute(
       'data-transition',
       'circuit-9839'
@@ -23,7 +20,7 @@ describe('RaceHero', () => {
   });
 
   it('shows round, date, name and circuit, and links to the season and the replay', () => {
-    render(<RaceHero race={makeRace()} outline={squareOutline} />, { wrapper: withQueryClient() });
+    render(<RaceHero race={makeRace()} outline={squareOutline} />);
     expect(screen.getByText('Round 24 · 7 Dec 2025')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Abu Dhabi Grand Prix' })
@@ -42,9 +39,7 @@ describe('RaceHero', () => {
   it.each(['upcoming', 'pending'] as const)(
     'says when the replay will be ready for a %s race',
     status => {
-      render(<RaceHero race={makeRace({ status, winner: undefined })} />, {
-        wrapper: withQueryClient()
-      });
+      render(<RaceHero race={makeRace({ status, winner: undefined })} />);
       expect(screen.getByText('Replay available a few hours after the race.')).toBeInTheDocument();
       expect(screen.queryByRole('link', { name: 'Watch replay' })).not.toBeInTheDocument();
     }
@@ -63,10 +58,9 @@ describe('RaceHero', () => {
     });
 
     const renderHero = () => {
-      const client = new QueryClient();
-      render(<RaceHero race={makeRace()} outline={squareOutline} />, {
-        wrapper: withQueryClient(client)
-      });
+      const client = getQueryClient();
+      client.clear();
+      render(<RaceHero race={makeRace()} outline={squareOutline} />);
       const cached = () => client.getQueryData(replayTimelineQuery(9839).queryKey);
       return { cached, link: screen.getByRole('link', { name: 'Watch replay' }) };
     };

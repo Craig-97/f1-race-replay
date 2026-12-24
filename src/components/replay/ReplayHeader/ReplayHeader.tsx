@@ -1,11 +1,11 @@
-import Link from 'next/link';
-import { Entrance, EntranceItem } from '~/components/ui';
-import { ROUTES } from '~/constants';
+import { BackLink, Entrance, EntranceItem } from '~/components/ui';
 import { formatLocalDate, Race } from '~/lib/season';
 
 interface ReplayHeaderProps {
+  // A Grand Prix, or a sprint as a race of its own (`sprintRace`)
   race: Race;
-  slug: string;
+  // The race page, or its Sprint tab
+  backHref: string;
 }
 
 /*
@@ -14,19 +14,10 @@ interface ReplayHeaderProps {
  * for screen readers only, to keep the bar compact. It wraps rather than truncating if it ever
  * runs out of room.
  */
-export const ReplayHeader = ({ race, slug }: ReplayHeaderProps) => (
+export const ReplayHeader = ({ race, backHref }: ReplayHeaderProps) => (
   <Entrance className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
     <EntranceItem>
-      <Link
-        href={ROUTES.race(race.year, slug)}
-        className="group inline-flex items-center gap-2 rounded-sm text-sm leading-5 text-muted transition-colors hover:text-text">
-        <span
-          aria-hidden="true"
-          className="transition-transform duration-150 ease-snap group-hover:-translate-x-0.5">
-          ←
-        </span>
-        {race.name}
-      </Link>
+      <BackLink href={backHref}>{race.name}</BackLink>
     </EntranceItem>
     <EntranceItem className="sr-only sm:not-sr-only">
       <h1 className="font-display text-xl leading-7 font-bold uppercase italic">

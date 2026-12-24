@@ -4,9 +4,11 @@ import { MissingDataError } from '~/lib/errors';
 import {
   currentOpenF1Fill,
   getIntervals,
+  getOvertakes,
   getPitStops,
   getPositions,
   getRaceControl,
+  getTeamRadio,
   getWeather,
   Lap,
   LocationSample,
@@ -32,7 +34,7 @@ import { rethrowFresh } from './rethrowFresh';
 type TimedLap = Lap & { startTime: number; duration: number };
 
 /* What a replay can be built without, when its request fails */
-export type OptionalData = 'pit stops' | 'weather';
+export type OptionalData = 'pit stops' | 'weather' | 'team radio' | 'overtakes';
 
 /* Each driver's quickest lap that is timed and not a pit out-lap, quickest first */
 const bestLaps = (laps: Lap[]) => {
@@ -109,11 +111,11 @@ const fromData = <T>(step: () => T, sessionKey: number): T => {
 };
 
 /*
- * Fetches a race from OpenF1 (~14 requests: 3, then 6 more beside the location, 5 drivers at a time) and builds its
+ * Fetches a race from OpenF1 (~16 requests: 3, then 8 more beside the location, 5 drivers at a time) and builds its
  * replay timeline. Drivers, laps, stints and results come through the shared cached getters
  * (`raceData`), so the race result and fastest laps reuse them. Throws NotReplayableError when
- * the data is incomplete or too thin to build from. Weather and pit stops are optional: when
- * their request fails the timeline is built without them and `missing` names what was left out,
+ * the data is incomplete or too thin to build from. Weather, pit stops, radio and
+ * overtakes are optional: when their request fails the timeline is built without them and `missing` names what was left out,
  * so the caller keeps it only briefly.
  * Uncached: `getReplayTimeline` caches it.
  */
@@ -121,12 +123,15 @@ export const assembleTimeline = async ({
   sessionKey,
   sessionStart,
   circuitKey,
+  gmtOffset,
   settling
 }: {
   sessionKey: number;
   sessionStart: number;
   /* Turns the track to its broadcast map orientation */
   circuitKey: number;
+  /* Radio clips are named by the circuit's local time */
+  gmtOffset: string;
   /*
    * The race's result may still change (`resultMayChange`) and OpenF1 may still be filling it in:
    * reject cars with stale or missing location data, or a tyre not known yet. Also picks the
@@ -155,24 +160,37 @@ export const assembleTimeline = async ({
   );
   const numbers = [...new Set(drivers.map(driver => driver.driverNumber))];
 
-  const [location, positions, intervals, stints, pitStops, results, weatherRows] =
-    await Promise.all([
-      // Every car's (~2.5 MB each, in a few requests), so the outline can come from the quickest
-      // lap with fresh data whoever drove it. Only the replay's window: the formation lap and the
-      // drive to the grid aren't needed
-      getRaceLocation({ sessionKey, driverNumbers: numbers, from: window.t0, to: window.end }),
-      early ?? getPositions({ sessionKey }),
-      getIntervals({ sessionKey }),
-      getRaceStints(shared).catch(fresh('stints')),
-      optional(() => getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
-      getRaceResultRows(shared).catch(fresh('results')),
-      optional(() => getWeather({ sessionKey }), { sessionKey, name: 'weather' })
-    ]);
+  const [
+    location,
+    positions,
+    intervals,
+    stints,
+    pitStops,
+    results,
+    weatherRows,
+    radioRows,
+    overtakeRows
+  ] = await Promise.all([
+    // Every car's (~2.5 MB each, in a few requests), so the outline can come from the quickest
+    // lap with fresh data whoever drove it. Only the replay's window: the formation lap and the
+    // drive to the grid aren't needed
+    getRaceLocation({ sessionKey, driverNumbers: numbers, from: window.t0, to: window.end }),
+    early ?? getPositions({ sessionKey }),
+    getIntervals({ sessionKey }),
+    getRaceStints(shared).catch(fresh('stints')),
+    optional(() => getPitStops({ sessionKey }), { sessionKey, name: 'pit stops' }),
+    getRaceResultRows(shared).catch(fresh('results')),
+    optional(() => getWeather({ sessionKey }), { sessionKey, name: 'weather' }),
+    optional(() => getTeamRadio({ sessionKey }), { sessionKey, name: 'team radio' }),
+    optional(() => getOvertakes({ sessionKey }), { sessionKey, name: 'overtakes' })
+  ]);
   const pits = pitStops ?? [];
   const weather = weatherRows ?? [];
   const missing = [
     pitStops ? null : ('pit stops' as const),
-    weatherRows ? null : ('weather' as const)
+    weatherRows ? null : ('weather' as const),
+    radioRows ? null : ('team radio' as const),
+    overtakeRows ? null : ('overtakes' as const)
   ].filter(name => name !== null);
   const redFlags = trackStatusPeriods(raceControl, window).periods.filter(p => p.kind === 'red');
   const lapsByDriver = Map.groupBy(laps, lap => lap.driverNumber);
@@ -228,6 +246,9 @@ export const assembleTimeline = async ({
     raceControl,
     results,
     weather,
+    radio: radioRows ?? [],
+    overtakes: overtakeRows ?? [],
+    gmtOffset,
     progress: Object.fromEntries(perDriver.map(([n, { series }]) => [n, series])),
     positionQuality: positionQuality(perDriver.map(([, stats]) => stats)),
     staleLocation: perDriver

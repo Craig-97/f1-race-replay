@@ -43,6 +43,7 @@ const assemble = () =>
     sessionKey: SESSION_KEY,
     sessionStart: SESSION_START,
     circuitKey: 9999,
+    gmtOffset: '04:00:00',
     settling: false
   }).catch((thrown: unknown) => thrown);
 

@@ -6,7 +6,7 @@ import {
   RaceTabPanel,
   ResultsErrorBoundary
 } from '~/components/race';
-import { finishedRaceFrom, getFastestLaps, raceFrom } from '~/lib/data';
+import { finishedRaceFrom, getFastestLaps, raceFrom, resultOptions } from '~/lib/data';
 
 type Params = PageProps<'/races/[year]/[slug]/fastest-laps'>['params'];
 
@@ -25,11 +25,7 @@ export const generateMetadata = async ({
 
 const RaceFastestLaps = async ({ params }: { params: Params }) => {
   const race = await finishedRaceFrom(params);
-  return (
-    <FastestLaps
-      laps={await getFastestLaps({ sessionKey: race.sessionKey, endsAt: race.endsAt })}
-    />
-  );
+  return <FastestLaps laps={await getFastestLaps(resultOptions(race))} />;
 };
 
 export default function FastestLapsPage({

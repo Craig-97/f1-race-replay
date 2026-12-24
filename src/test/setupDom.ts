@@ -38,6 +38,10 @@ if (typeof window !== 'undefined') {
       dispatchEvent: () => false
     }) satisfies MediaQueryList;
   Element.prototype.scrollIntoView ??= vi.fn();
+  // jsdom has the audio element but plays nothing, and logs an error for trying
+  HTMLMediaElement.prototype.play = async () => {};
+  HTMLMediaElement.prototype.pause = () => {};
+  HTMLMediaElement.prototype.load = () => {};
 }
 
 afterEach(() => {

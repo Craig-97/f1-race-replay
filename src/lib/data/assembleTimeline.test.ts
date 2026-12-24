@@ -13,9 +13,11 @@ import {
   intervals,
   laps,
   location,
+  overtakes,
   pits,
   positions,
   raceControl,
+  radio,
   results,
   stints,
   weather
@@ -51,7 +53,9 @@ const ROWS: Record<string, unknown[]> = {
   pit: pits,
   race_control: raceControl,
   session_result: results,
-  weather
+  weather,
+  team_radio: radio,
+  overtakes
 };
 
 /* OpenF1 answering from the synthetic race; location honours the driver and time filters */
@@ -75,16 +79,17 @@ describe('assembleTimeline', () => {
     vi.mocked(openf1Fetch).mockImplementation(answer as typeof openf1Fetch);
   });
 
-  it('makes 14 OpenF1 requests for a 22-car race, weather included', async () => {
+  it('makes 16 OpenF1 requests for a 22-car race, weather included', async () => {
     const { timeline, missing } = await assembleTimeline({
       sessionKey: 1,
       sessionStart: at(-3600),
       circuitKey: 9999,
+      gmtOffset: '04:00:00',
       settling: false
     });
     const endpoints = vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint);
 
-    expect(endpoints).toHaveLength(14);
+    expect(endpoints).toHaveLength(16);
     expect(endpoints.filter(endpoint => endpoint === 'location')).toHaveLength(5);
     expect(new Set(endpoints.filter(endpoint => endpoint !== 'location'))).toEqual(
       new Set(Object.keys(ROWS))
@@ -96,16 +101,17 @@ describe('assembleTimeline', () => {
     expect(timeline.sectors[1]).toHaveLength(9);
   });
 
-  it('makes the same 14 requests while the race is settling, weather included', async () => {
+  it('makes the same 16 requests while the race is settling, weather included', async () => {
     const { timeline, missing } = await assembleTimeline({
       sessionKey: 1,
       sessionStart: at(-3600),
       circuitKey: 9999,
+      gmtOffset: '04:00:00',
       settling: true
     });
     const endpoints = vi.mocked(openf1Fetch).mock.calls.map(([endpoint]) => endpoint);
 
-    expect(endpoints).toHaveLength(14);
+    expect(endpoints).toHaveLength(16);
     expect(endpoints.filter(endpoint => endpoint === 'location')).toHaveLength(5);
     expect(vi.mocked(openf1Fetch)).toHaveBeenCalledWith('weather', { session_key: 1 });
     expect(timeline.weather).toHaveLength(2);
@@ -115,7 +121,13 @@ describe('assembleTimeline', () => {
   it('reads drivers, laps, stints and results through the shared getters', async () => {
     const shared = [getRaceDrivers, getRaceLaps, getRaceStints, getRaceResultRows];
     const build = (settling: boolean) =>
-      assembleTimeline({ sessionKey: 1, sessionStart: at(-3600), circuitKey: 9999, settling });
+      assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        gmtOffset: '04:00:00',
+        settling
+      });
 
     await build(false);
     for (const get of shared) expect(get).toHaveBeenLastCalledWith({ sessionKey: 1, final: true });
@@ -130,7 +142,13 @@ describe('assembleTimeline', () => {
       endpoint === 'weather' ? Promise.resolve([]) : answer(endpoint, params);
     vi.mocked(openf1Fetch).mockImplementation(noWeather as typeof openf1Fetch);
     const build = (settling: boolean) =>
-      assembleTimeline({ sessionKey: 1, sessionStart: at(-3600), circuitKey: 9999, settling });
+      assembleTimeline({
+        sessionKey: 1,
+        sessionStart: at(-3600),
+        circuitKey: 9999,
+        gmtOffset: '04:00:00',
+        settling
+      });
 
     for (const settling of [true, false]) {
       const { timeline, missing } = await build(settling);
@@ -155,6 +173,7 @@ describe('assembleTimeline', () => {
         sessionKey: 1,
         sessionStart: at(-3600),
         circuitKey: 9999,
+        gmtOffset: '04:00:00',
         settling: false
       });
 
@@ -221,6 +240,7 @@ describe('assembleTimeline', () => {
         sessionKey: 1,
         sessionStart: at(-3600),
         circuitKey: 9999,
+        gmtOffset: '04:00:00',
         settling: true
       });
 
@@ -418,6 +438,7 @@ describe('assembleTimeline', () => {
         sessionKey: 1,
         sessionStart: at(-3600),
         circuitKey: 9999,
+        gmtOffset: '04:00:00',
         settling: false
       }).catch((thrown: unknown) => thrown);
 
@@ -433,6 +454,7 @@ describe('assembleTimeline', () => {
         sessionKey: 1,
         sessionStart: at(-3600),
         circuitKey: 9999,
+        gmtOffset: '04:00:00',
         settling: false
       });
     const withRows = (rows: Record<string, unknown[]>) =>

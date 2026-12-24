@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
-import { Entrance, EntranceItem } from '~/components/ui';
+import Link from 'next/link';
+import { buttonVariants, Entrance, EntranceItem } from '~/components/ui';
+import { ROUTES } from '~/constants';
 import { cn } from '~/lib/cn';
 import { getSeason, getSeasonYears } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
@@ -32,6 +34,13 @@ export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCal
           <EntranceItem>
             <p className="text-lg text-pretty text-muted">{INTRO}</p>
           </EntranceItem>
+          {races.some(race => race.status === 'finished') ? (
+            <EntranceItem className="pt-2">
+              <Link href={ROUTES.standings(year)} className={buttonVariants()}>
+                Standings
+              </Link>
+            </EntranceItem>
+          ) : null}
         </Entrance>
         {/* Outside the entrance: the tabs stay put between seasons while the underline slides */}
         <SeasonTabs years={years} active={year} />

@@ -45,7 +45,9 @@ const Tabs = async ({ params }: { params: Params }) => {
   const race = await raceFrom(params);
   if (race?.status !== 'finished') return null;
   const [{ slug }, built] = await Promise.all([params, getBuiltRace()]);
-  return <RaceTabs year={race.year} slug={slug} builtRace={built} />;
+  return (
+    <RaceTabs year={race.year} slug={slug} hasSprint={race.sprint !== null} builtRace={built} />
+  );
 };
 
 /*

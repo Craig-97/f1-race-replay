@@ -15,7 +15,7 @@ const RETRY_BUDGET = 12;
  * fill fails with our error rather than Next's. That bounds each fill, not a route: the replay
  * route's prerender runs a season fill and then a timeline fill, each with its own 150 s. At
  * request time it also keeps a fill under the 300 s `maxDuration` of the replay route and the
- * pages. A busy but healthy OpenF1 rarely needs longer (a build is ~14 requests at 30 a minute),
+ * pages. A busy but healthy OpenF1 rarely needs longer (a build is ~16 requests at 30 a minute),
  * and a single deadline keeps the phase out of the cached code: Next keys durable entries on the
  * env vars that code reads, so reading `NEXT_PHASE` here would split build-time entries from
  * request-time ones.

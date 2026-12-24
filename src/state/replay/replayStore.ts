@@ -1,6 +1,17 @@
 import { createStore } from 'zustand/vanilla';
 import { motionValue, MotionValue } from 'motion/react';
-import { DecodedTimeline, TowerRow, towerAt, TowerView } from '~/lib/replay';
+import {
+  DecodedTimeline,
+  FeedEvent,
+  keyMoments,
+  Moment,
+  momentFrom,
+  momentStart,
+  raceFeed,
+  TowerRow,
+  towerAt,
+  TowerView
+} from '~/lib/replay';
 
 export const SPEEDS = [1, 2, 5, 10, 30, 60] as const;
 
@@ -14,12 +25,18 @@ export type GapMode = 'interval' | 'leader';
 /* A seek further than this (seconds) moves the tower rows without layout animation */
 const JUMP_SECONDS = 30;
 
+/* "Previous moment" this soon (ms) after a jump to one goes to the moment before it */
+const JUMP_AGAIN = 2000;
+
 /* Shift + ← within this many seconds of a lap's start goes to the lap before */
 const LAP_START_GRACE = 1;
 
 export interface ReplayState {
   /* Set once at creation, never replaced */
   timeline: DecodedTimeline;
+  /* Every event of the race feed and the key moments, oldest first. Set once, as `timeline` */
+  feed: FeedEvent[];
+  moments: Moment[];
   /*
    * Replay time in seconds from t0, advanced every frame by `useReplayClock`. A motion value,
    * not state: the map reads it without React rendering. Set once at creation, never replaced.
@@ -39,6 +56,16 @@ export interface ReplayState {
   pinned: number | null;
   /* The last car pinned was pinned from the keyboard: the driver panel takes focus */
   pinnedByKeyboard: boolean;
+  /* The race feed is open, in the driver panel's place: opening one closes the other */
+  feedOpen: boolean;
+  /* The feed was opened from the keyboard: it takes focus */
+  feedByKeyboard: boolean;
+  /* The team radio clip that is playing (its feed event's id) */
+  radio: string | null;
+  /* The last clip that wouldn't play, until another is tried */
+  radioFailed: string | null;
+  /* The key moment just jumped to, until the clock moves some other way or plays past it */
+  comingUp: Moment | null;
   /* Playback reached the end */
   ended: boolean;
   /*
@@ -71,6 +98,8 @@ export interface ReplayState {
   seekBy: (seconds: number) => void;
   /* To the next lap's start, or the current lap's (the previous one's near its start) */
   seekLap: (direction: 1 | -1) => void;
+  /* To shortly before the next key moment, or the previous one; stays put when there is none */
+  seekMoment: (direction: 1 | -1) => void;
   /* The pointer takes hold of the scrubber, and lets go of it */
   grab: () => void;
   release: () => void;
@@ -79,6 +108,12 @@ export interface ReplayState {
   /* Pins the car and opens its driver panel, or closes it when it's already pinned */
   togglePin: (driver: number, options?: { keyboard?: boolean }) => void;
   unpin: () => void;
+  /* Opens the race feed (closing the driver panel), or closes it */
+  toggleFeed: (options?: { keyboard?: boolean }) => void;
+  playRadio: (id: string) => void;
+  stopRadio: () => void;
+  /* The clip that was playing couldn't be played */
+  failRadio: () => void;
   /* Back to the grid and play */
   restart: () => void;
   /* The clock reached the end: stop there */
@@ -157,8 +192,11 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
 
     const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
 
-    /* Moves the clock and shows that moment straight away */
-    const jumpTo = (time: number) => {
+    /* The last jump to a key moment */
+    let lastJump: { start: number; at: number; seekId: number } | null = null;
+
+    /* Moves the clock and shows that moment straight away, on the way to a key moment or not */
+    const jumpTo = (time: number, { comingUp = null }: { comingUp?: Moment | null } = {}) => {
       const target = clamp(time, timeline.duration);
       const from = clock.get();
       markSeek();
@@ -171,6 +209,7 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
           reported: momentOf(tower, target),
           jumped: Math.abs(target - from) > JUMP_SECONDS,
           ended,
+          comingUp,
           playing: s.playing && !ended
         };
       });
@@ -194,6 +233,11 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
         highlighted: null,
         pinned: null,
         pinnedByKeyboard: false,
+        feedOpen: false,
+        feedByKeyboard: false,
+        radio: null,
+        radioFailed: null,
+        comingUp: null,
         ended: false,
         tower,
         jumped: false,
@@ -204,6 +248,8 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
 
     return {
       timeline,
+      feed: raceFeed(timeline),
+      moments: keyMoments(timeline),
       clock,
       playButtonRef: { current: null },
       seekId: 0,
@@ -223,13 +269,35 @@ export const createReplayStore = ({ timeline }: { timeline: DecodedTimeline }) =
       seek: time => jumpTo(time),
       seekBy: seconds => jumpTo(clock.get() + seconds),
       seekLap: direction => jumpTo(lapTarget(timeline, { time: clock.get(), direction })),
+      seekMoment: direction => {
+        const now = performance.now();
+        // Pressed again soon after a jump, it goes on from there: at 60× playback is already well
+        // past that moment's start, and would jump to it again
+        const again =
+          lastJump && lastJump.seekId === get().seekId && now - lastJump.at < JUMP_AGAIN;
+        const time = direction === -1 && again ? lastJump!.start : clock.get();
+        const moment = momentFrom(get().moments, { time, direction });
+        if (!moment) return;
+        const start = momentStart(moment);
+        jumpTo(start, { comingUp: moment });
+        lastJump = { start, at: now, seekId: get().seekId };
+      },
       grab: () => settle({ scrubbing: true }),
       release: () => set({ scrubbing: false }),
       setGapMode: gapMode => set({ gapMode }),
       highlight: driver => set({ highlighted: driver }),
       togglePin: (driver, { keyboard = false } = {}) =>
-        set(s => ({ pinned: s.pinned === driver ? null : driver, pinnedByKeyboard: keyboard })),
+        set(s => ({
+          pinned: s.pinned === driver ? null : driver,
+          pinnedByKeyboard: keyboard,
+          feedOpen: false
+        })),
       unpin: () => set({ pinned: null }),
+      toggleFeed: ({ keyboard = false } = {}) =>
+        set(s => ({ feedOpen: !s.feedOpen, feedByKeyboard: keyboard, pinned: null })),
+      playRadio: id => set({ radio: id, radioFailed: null }),
+      stopRadio: () => set({ radio: null }),
+      failRadio: () => set(s => ({ radio: null, radioFailed: s.radio })),
       restart: () => {
         jumpTo(0);
         set({ playing: true, scrubbing: false });

@@ -37,12 +37,12 @@ const nameOf = (element: Element | null) => {
 };
 
 describe('ReplayStage keyboard', () => {
-  it('Tabs through back link, shortcuts, mute, play, speed, scrubber, shortcuts (phones), gap toggle, then the rows', async () => {
+  it('Tabs through back link, shortcuts, race feed, mute, play, speed, scrubber, moments, shortcuts (phones), gap toggle, then the rows', async () => {
     renderStage();
     const user = userEvent.setup();
     const order: (string | null | undefined)[] = [];
 
-    for (let step = 0; step < 12; step += 1) {
+    for (let step = 0; step < 15; step += 1) {
       await user.tab();
       order.push(nameOf(document.activeElement));
     }
@@ -50,10 +50,13 @@ describe('ReplayStage keyboard', () => {
     expect(order).toEqual([
       'Test Grand ',
       'Keyboard shortcuts',
+      'Race feed',
       'Mute sound',
       'Play',
       'radio 1×',
       'Timeline',
+      'Previous mo',
+      'Next moment',
       'Keyboard shortcuts',
       'radio Interval',
       '1Surname 1D',

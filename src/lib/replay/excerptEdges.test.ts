@@ -36,7 +36,7 @@ describe('openingLapExcerpt edge cases', () => {
 
   it('keeps a pit-lane starter in the pit lane until it leaves it', () => {
     // In the lane from 5 s to 15 s of the full replay: 8 s of the excerpt
-    const excerpt = openingLapExcerpt({ ...sampleTimeline, pits: [[4, 150, 100]] });
+    const excerpt = openingLapExcerpt({ ...sampleTimeline, pits: [[4, 150, 100, null]] });
 
     expect(statusAt(excerpt, { driver: 4, time: 0 })).toBe('pit');
     expect(statusAt(excerpt, { driver: 4, time: 7 })).toBe('pit');

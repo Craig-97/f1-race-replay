@@ -8,7 +8,8 @@ import {
   formatSector,
   formatTyreAge,
   resultTime,
-  standingChange
+  standingChange,
+  placesGained
 } from './resultTime';
 import { ClassificationRow } from './types';
 
@@ -35,6 +36,8 @@ const row = (overrides: Partial<ClassificationRow>): ClassificationRow => ({
   status: 'finished',
   duration: null,
   gapToLeader: 12.594,
+  grid: null,
+  photo: null,
   ...overrides
 });
 
@@ -45,7 +48,7 @@ describe('formatRaceTime', () => {
   });
 
   it('carries rounding into the seconds', () => {
-    expect(formatRaceTime(59.9996)).toBe('0:01:00.000');
+    expect(formatRaceTime(59.9996)).toBe('1:00.000');
   });
 });
 
@@ -75,6 +78,7 @@ describe('formatSector', () => {
 describe('formatLapGap', () => {
   it('writes a plus and three decimals, with no unit', () => {
     expect(formatLapGap(0.412)).toBe('+0.412');
+    expect(formatLapGap(-0.412)).toBe('−0.412');
     expect(formatLapGap(12.3)).toBe('+12.300');
   });
 });
@@ -166,4 +170,20 @@ describe('byPreviousPosition', () => {
     ];
     expect(rows.toSorted(byPreviousPosition).map(row => row.id)).toEqual(['c', 'a', 'b', 'd']);
   });
+});
+
+describe('placesGained', () => {
+  it.each([
+    { grid: 8, position: 3, gained: 5 },
+    // OpenF1 places many cars that retired
+    { grid: 8, position: 15, status: 'dnf' as const, gained: null },
+    { grid: 2, position: 6, gained: -4 },
+    { grid: null, position: 6, gained: null },
+    { grid: 4, position: null, gained: null }
+  ])(
+    'is $gained from grid $grid to $position',
+    ({ gained, status = 'finished' as const, ...row }) => {
+      expect(placesGained({ ...row, status })).toBe(gained);
+    }
+  );
 });

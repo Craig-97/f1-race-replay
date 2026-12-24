@@ -30,6 +30,8 @@ const race = (fields: Pick<Race, 'round' | 'sessionKey' | 'meetingKey'>): Race =
   year: 2024,
   slug: `round-${fields.round}`,
   circuitKey: 1,
+  qualifyingKey: null,
+  sprint: null,
   name: 'Grand Prix',
   circuit: 'Circuit',
   country: 'Country',

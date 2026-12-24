@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { QueryProvider } from '~/components/query';
 import { ReplayHeader, ReplayPlayer, ReplaySkeleton } from '~/components/replay';
+import { ROUTES } from '~/constants';
 import { getLatestRace, getRace } from '~/lib/data';
 import { getCircuitOutline } from '~/lib/track';
 
@@ -45,7 +47,7 @@ const Replay = async ({ params }: { params: Params }) => {
       key={race.sessionKey}
       sessionKey={race.sessionKey}
       raceName={race.name}
-      header={<ReplayHeader race={race} slug={race.slug} />}
+      header={<ReplayHeader race={race} backHref={ROUTES.race(race.year, race.slug)} />}
       outline={getCircuitOutline(race)}
     />
   );
@@ -53,8 +55,10 @@ const Replay = async ({ params }: { params: Params }) => {
 
 export default function ReplayPage({ params }: PageProps<'/races/[year]/[slug]/replay'>) {
   return (
-    <Suspense fallback={<ReplaySkeleton />}>
-      <Replay params={params} />
-    </Suspense>
+    <QueryProvider>
+      <Suspense fallback={<ReplaySkeleton />}>
+        <Replay params={params} />
+      </Suspense>
+    </QueryProvider>
   );
 }

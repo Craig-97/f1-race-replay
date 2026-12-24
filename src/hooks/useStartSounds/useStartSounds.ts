@@ -1,11 +1,8 @@
 import { useEffect } from 'react';
 import { createStartAudio } from '~/lib/audio';
-import { getSoundSnapshot, SoundChangeSource, subscribeSound } from '~/lib/preferences';
-import { revLevelAt, startCues, startLightsTiming } from '~/lib/replay';
+import { getSoundSnapshot, ChangeSource, subscribeSound } from '~/lib/preferences';
+import { isAudibleSpeed, revLevelAt, startCues, startLightsTiming } from '~/lib/replay';
 import { ReplayState, useReplayStoreApi } from '~/state/replay';
-
-/* Start sounds play only at these speeds */
-const AUDIBLE_SPEEDS: readonly number[] = [1, 2];
 
 /*
  * The start sounds: a beep per light, an engine rev building to lights out, and the launch.
@@ -29,7 +26,7 @@ export const useStartSounds = () => {
     audio.setMuted(muted);
 
     const audible = ({ playing, scrubbing, speed }: ReplayState) =>
-      !muted && playing && !scrubbing && AUDIBLE_SPEEDS.includes(speed);
+      !muted && playing && !scrubbing && isAudibleSpeed(speed);
 
     const followRev = () => {
       audio.setRev(revLevelAt(timing, clock.get()), audible(store.getState()));
@@ -72,7 +69,7 @@ export const useStartSounds = () => {
       }
     };
 
-    const onPreference = (source?: SoundChangeSource) => {
+    const onPreference = (source?: ChangeSource) => {
       const next = getSoundSnapshot() === 'off';
       if (next === muted) return;
       muted = next;

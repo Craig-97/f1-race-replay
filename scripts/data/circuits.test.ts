@@ -34,6 +34,7 @@ const raceOf = (sessionKey: number) => {
   const endTime = year === justRaced ? NOW - 60 * 60 * 1000 : Date.parse(`${year}-07-06T15:00:00Z`);
   return {
     sessionKey,
+    sessionName: 'Race',
     meetingKey: sessionKey,
     circuitKey: sessionKey >= AUSTIN ? 9 : 7,
     circuitShortName: sessionKey >= AUSTIN ? 'Austin' : 'Spa-Francorchamps',
@@ -122,6 +123,7 @@ beforeEach(() => {
         dns: false,
         dsq: false,
         duration: 5000,
+        qualifyingTimes: null,
         gapToLeader: 0
       }))
   );

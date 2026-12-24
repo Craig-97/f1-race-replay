@@ -7,10 +7,12 @@ export type {
   Interval,
   Lap,
   LocationSample,
+  Overtake,
   PitStop,
   PositionChange,
   RaceControlMessage,
   SessionResult,
   Stint,
+  TeamRadio,
   Weather
 } from '~/lib/openf1/schemas';

@@ -11,14 +11,17 @@ import { replayWindow } from './window';
 import {
   at,
   drivers,
+  GMT_OFFSET,
   intervals,
   lapsOf,
   laps,
   LIGHTS_OUT,
   outline,
   pits,
+  overtakes,
   positions,
   raceControl,
+  radio,
   resultOf,
   results,
   samplesOf,
@@ -42,6 +45,9 @@ const inputs: ReplayInputs = {
   raceControl,
   results,
   weather,
+  radio,
+  overtakes,
+  gmtOffset: GMT_OFFSET,
   progress: Object.fromEntries(
     [1, 2, 3].map(driver => [
       driver,
@@ -267,7 +273,7 @@ describe('buildReplayTimeline', () => {
         stints: [{ ...stints[0], tyreAgeAtStart: null }]
       }).stints
     ).toEqual([[1, 1, 3, 'medium', null]]);
-    expect(timeline.pits).toEqual([[3, tenths(40), 205]]);
+    expect(timeline.pits).toEqual([[3, tenths(40), 205, 23]]);
   });
 
   it('keeps weather from the last reading at t0 to the end, in whole tenths and units', () => {
@@ -438,7 +444,7 @@ describe('buildReplayTimeline', () => {
           { ...stints[0], stintNumber: 2, lapStart: 5, compound: 'hard', tyreAgeAtStart: 0 }
         ],
         // Into the lane 77 s after lights out, during lap 4 (60-80 s)
-        pits: [{ time: at(79), driverNumber: 1, lapNumber: 4, laneDuration: 2 }]
+        pits: [{ time: at(79), driverNumber: 1, lapNumber: 4, laneDuration: 2, stopDuration: null }]
       });
       const decoded = decodeTimeline(race);
       const { laps: rows, stints: tyres } = driverLapsAt(decoded, {

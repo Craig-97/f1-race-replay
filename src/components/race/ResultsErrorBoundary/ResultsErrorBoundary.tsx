@@ -3,8 +3,8 @@
 import { useId } from 'react';
 import { catchError, ErrorInfo } from 'next/error';
 import { Button } from '~/components/ui';
+import { SECTION_HEADING } from '~/constants';
 import { cn } from '~/lib/cn';
-import { SECTION_HEADING } from '../constants';
 
 interface ResultsErrorProps {
   // The section the message stands in for

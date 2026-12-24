@@ -43,9 +43,15 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - Imports are relative inside a top-level `src` folder and use `~/` between them. Outside a
   component group, import from its barrel in one line; inside it, import siblings directly.
 - The exception is `components/replay`: its barrel registers the whole player (~100 KB), so only
-  the replay group, the replay page and the home live hero import it (ESLint rejects it in other
-  components and routes; tests may). A light piece another page needs gets its own group, like
-  the replay link in `components/links`.
+  the replay group and the replay pages import it (ESLint rejects it in other components and
+  routes; tests may). The home live hero imports its two pieces from their own folders. A light
+  piece another page needs gets its own group, like the replay link in `components/links`.
+- A barrel a page imports loads every client component in it. Client code only one route needs
+  gets its own group (`components/compare`, `components/lapChart`), so other pages don't load it.
+- TanStack Query isn't in the root layout: `QueryProvider` (`components/query`) wraps only the
+  pages that fetch, and a replay link imports the query code on intent. Replay parts that start
+  empty or closed load after the player, through `ReplayExtras`. Never keep a failed `import()`: a
+  panel says so and asks again (`useLatePart`).
 - Same feature, same name: one label for one action everywhere it appears.
 
 ## Server and client
@@ -67,9 +73,10 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
   never `useEffect` + `fetch`, and never TanStack Query for data a Server Component can load.
 - Validate everything from OpenF1 with Zod at the edge of `src/lib/openf1`; the rest of the app
   uses our own types.
-- The last three finished seasons' races are committed in `src/data/races` and read before OpenF1
+- The last three finished seasons' races and sprints are committed in `src/data/races` (and every
+  finished season's standings in `src/data/standings`) and read before OpenF1
   (`src/lib/data/committedRaces.ts`). `npm run data:races` adds the missing ones and drops the
-  rest. Run it in the same PR as a `REPLAY_VERSION` bump (about 40 minutes for every race), or
+  rest. Run it in the same PR as a `REPLAY_VERSION` bump (about 75 minutes for every race and sprint), or
   each replay is a slow first build again; after a change to how timelines or results are built
   with no bump, delete the files first. Tests see no committed race unless they
   `vi.unmock('~/lib/data/committedRaces')`.
@@ -110,7 +117,6 @@ Conventions match Money Manager (`../Money-Manager-App/Money-Manager`) wherever 
 - UX comes first; effort and code simplicity come second.
 - It must work at 375px (iPhone SE). Meaningful text wraps rather than ellipsis.
 - Every interactive control is reachable and usable by keyboard with a visible focus ring.
-- No official F1 logos, marks or typefaces. Team colours and driver names are fine.
 
 ## Checks
 

@@ -22,13 +22,16 @@ export interface ReplayDriver {
   colour: string;
   /* Teammates share a colour: the lower car number is solid, the other a ring */
   marker: 'solid' | 'ring';
+  /* F1's headshot (`DriverPhoto`); null when OpenF1 has none */
+  photo: string | null;
 }
 
 /*
  * The payload's shape; the player rejects any other. 2: `gaps.intervals`, gaps delta-encoded.
- * 3: `drivers[].surname`. 4: `weather`, `sectors`, `lapTimes`, stint tyre age, `track.north`
+ * 3: `drivers[].surname`. 4: `weather`, `sectors`, `lapTimes`, stint tyre age, `track.north`.
+ * 5: `drivers[].photo`, `raceControl`, `radio`, `overtakes`, stationary times in `pits`
  */
-export const REPLAY_VERSION = 4;
+export const REPLAY_VERSION = 5;
 
 /*
  * Everything the replay player needs, built on the server from OpenF1. Times are tenths of a
@@ -83,10 +86,19 @@ export interface ReplayTimeline {
   };
   /* [driver, first lap, last lap, compound, laps on the tyre when fitted (null if unknown)] */
   stints: [number, number, number, TyreCompound, number | null][];
-  /* [driver, pit exit time (OpenF1's `date`: when the car leaves the lane), tenths in the lane] */
-  pits: [number, number, number][];
+  /*
+   * [driver, pit exit time (OpenF1's `date`: when the car leaves the lane), tenths in the lane,
+   * tenths standing still (null if unknown, as in every race before 2025)]
+   */
+  pits: [number, number, number, number | null][];
   /* [from, to, kind] */
   trackStatus: [number, number, TrackStatusKind][];
   chequered: number;
+  /* [time, message as race control wrote it], without blue and sector-clear flags */
+  raceControl: [number, string][];
+  /* [time recorded, driver, MP3 url] */
+  radio: [number, number, string][];
+  /* [time, driver, driver passed, new position]: passes on track only (`onTrackPasses`) */
+  overtakes: [number, number, number, number][];
   classification: { driver: number; position: number | null; status: FinishStatus }[];
 }

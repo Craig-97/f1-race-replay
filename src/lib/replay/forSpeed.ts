@@ -15,3 +15,6 @@ export const forSpeed = <T extends { visualDuration?: number; duration?: number 
     ...(transition.duration === undefined ? {} : { duration: transition.duration / factor })
   };
 };
+
+/* Sound (the start, team radio) plays by itself only at 1× and 2×: any faster and it would lag */
+export const isAudibleSpeed = (speed: number) => speed <= 2;

@@ -1,5 +1,6 @@
 # Commits a season to src/data/seasons.json once it is over (`npm run data:seasons`), and the
-# replays and results of its races to src/data/races (`npm run data:races`), dropping those of the
+# replays and results of its races and sprints to src/data/races and its standings to
+# src/data/standings (`npm run data:races`), dropping those of the
 # season that is no longer one of the last three. Runs daily through December and January, when the last race's result
 # becomes final, and on demand. When src/data differs from master's and from what is already on
 # its branch, it opens or updates a pull request; otherwise it does nothing, so a pull request
@@ -44,7 +45,7 @@ jobs:
 
       - run: npm run data:seasons
 
-      # Only races with no files yet, ~35 s each, and drops the oldest season's. Those written before a failure are still
+      # Only races with no files yet, ~45 s each, and season standings with none, and drops the oldest season's. Those written before a failure are still
       # committed, and the next run fetches the rest
       - run: npm run data:races
         continue-on-error: true
@@ -109,7 +110,7 @@ jobs:
             fi
           fi
           body="$(cat <<EOF
-          \`npm run data:seasons\` and \`npm run data:races\` changed \`src/data\`: a season is added once every race in it is cancelled or finished with a final result (and dropped when it no longer is), and src/data/races holds the replays and results of the last three finished seasons, so the oldest season's files are deleted when a new one comes in. Older races are built from OpenF1 on their first visit.
+          \`npm run data:seasons\` and \`npm run data:races\` changed \`src/data\`: a season is added once every race in it is cancelled or finished with a final result (and dropped when it no longer is), and src/data/races holds the replays and results of the last three finished seasons' races and sprints, with every finished season's standings in src/data/standings, so the oldest season's files are deleted when a new one comes in. Older races are built from OpenF1 on their first visit.
 
           \`\`\`
           $stat

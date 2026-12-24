@@ -7,6 +7,7 @@ export const makeRace = (overrides: Partial<Race> = {}): Race => ({
   round: 24,
   slug: 'abu-dhabi',
   sessionKey: 9839,
+  qualifyingKey: 9835,
   meetingKey: 1276,
   circuitKey: 70,
   name: 'Abu Dhabi Grand Prix',
@@ -19,6 +20,7 @@ export const makeRace = (overrides: Partial<Race> = {}): Race => ({
   localDate: '2025-12-07',
   status: 'finished',
   winner: { code: 'VER', name: 'Max Verstappen', teamColour: '#4781D7' },
+  sprint: null,
   ...overrides
 });
 
@@ -45,6 +47,8 @@ export const makeRow = (overrides: Partial<ClassificationRow> = {}): Classificat
   status: 'finished',
   duration: 5167.469,
   gapToLeader: null,
+  grid: 1,
+  photo: null,
   ...overrides
 });
 

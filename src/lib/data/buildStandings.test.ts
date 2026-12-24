@@ -34,6 +34,8 @@ const classified = (
   status: 'finished',
   duration: null,
   gapToLeader: null,
+  grid: null,
+  photo: null,
   ...fields
 });
 

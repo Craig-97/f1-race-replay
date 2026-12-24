@@ -2,13 +2,14 @@ import { ClassificationRow, StandingChange } from './types';
 
 const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
-/* 5167.469 s → "1:26:07.469" (h:mm:ss.sss) */
+/* 5167.469 s → "1:26:07.469"; a sprint's 2388.162 s → "39:48.162" */
 export const formatRaceTime = (seconds: number) => {
   const millis = Math.round(seconds * 1000);
   const hours = Math.floor(millis / 3_600_000);
   const minutes = Math.floor(millis / 60_000) % 60;
   const secs = Math.floor(millis / 1000) % 60;
-  return `${hours}:${pad(minutes, 2)}:${pad(secs, 2)}.${pad(millis % 1000, 3)}`;
+  const rest = `${pad(secs, 2)}.${pad(millis % 1000, 3)}`;
+  return hours > 0 ? `${hours}:${pad(minutes, 2)}:${rest}` : `${minutes}:${rest}`;
 };
 
 /* 18.085 → "18.085" (seconds to the millisecond) */
@@ -25,8 +26,9 @@ export const formatLapTime = (seconds: number) => {
   return minutes > 0 ? `${minutes}:${rest.padStart(6, '0')}` : rest;
 };
 
-/* 0.412 → "+0.412" */
-export const formatLapGap = (seconds: number) => `+${formatSector(seconds)}`;
+/* 0.412 → "+0.412"; -0.412 → "−0.412" */
+export const formatLapGap = (seconds: number) =>
+  `${seconds < 0 ? '−' : '+'}${formatSector(Math.abs(seconds))}`;
 
 /* Laps a tyre had done before the lap: 0 → "New", 1 → "1 lap", 12 → "12 laps" */
 export const formatTyreAge = (laps: number) => {
@@ -71,7 +73,7 @@ export const formatResultGap = (gap: number | { laps: number }) => {
   return `+${gap.laps} ${gap.laps === 1 ? 'Lap' : 'Laps'}`;
 };
 
-const STATUS_LABELS = { dnf: 'DNF', dns: 'DNS', dsq: 'DSQ' } as const;
+export const STATUS_LABELS = { dnf: 'DNF', dns: 'DNS', dsq: 'DSQ' } as const;
 
 /*
  * A classification row's Time/Gap: the race time for the winner, the gap for the others,
@@ -83,3 +85,15 @@ export const resultTime = (row: ClassificationRow) => {
   if (row.gapToLeader !== null) return formatResultGap(row.gapToLeader);
   return '—';
 };
+
+/*
+ * Places a car made up from its grid slot (lost, when negative); null for one that didn't finish,
+ * or started from no known slot
+ */
+export const placesGained = ({
+  grid,
+  position,
+  status
+}: Pick<ClassificationRow, 'grid' | 'position' | 'status'>): number | null =>
+  // OpenF1 places many cars that retired
+  status !== 'finished' || grid === null || position === null ? null : grid - position;

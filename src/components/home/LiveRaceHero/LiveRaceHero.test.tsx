@@ -1,11 +1,10 @@
 import { renderToString } from 'react-dom/server';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { openingLapExcerpt } from '~/lib/replay';
 import { useIntroStore } from '~/state/intro';
 import { LiveRaceHero } from './LiveRaceHero';
 import { sampleTimeline } from '~/test/fixtures/replayTimeline';
-import { withQueryClient } from '~/test/queryClient';
 import { makeRace } from '~/test/races';
 
 const hero = (race = makeRace({ name: 'São Paulo Grand Prix' })) => (
@@ -13,9 +12,8 @@ const hero = (race = makeRace({ name: 'São Paulo Grand Prix' })) => (
 );
 
 const serverHtml = () => {
-  const Wrapper = withQueryClient();
   const container = document.createElement('div');
-  container.innerHTML = renderToString(<Wrapper>{hero()}</Wrapper>);
+  container.innerHTML = renderToString(<>{hero()}</>);
   return container;
 };
 
@@ -44,13 +42,13 @@ describe('LiveRaceHero', () => {
   // AC16: during the intro
   it('tabs from Skip intro to the replay link to the pause button', async () => {
     const user = userEvent.setup();
-    render(hero(), { wrapper: withQueryClient() });
+    render(hero());
 
     await user.tab();
     expect(screen.getByRole('button', { name: 'Skip intro' })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole('link', { name: 'Watch full replay' })).toHaveFocus();
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/replays/9839');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/replays/9839'));
     await user.tab();
     expect(screen.getByRole('button', { name: 'Pause preview' })).toHaveFocus();
     await user.tab();
@@ -59,7 +57,7 @@ describe('LiveRaceHero', () => {
 
   it('ends the intro from the keyboard, moving focus to the pause button', async () => {
     const user = userEvent.setup();
-    render(hero(), { wrapper: withQueryClient() });
+    render(hero());
 
     await user.tab();
     await user.keyboard('{Enter}');

@@ -12,11 +12,13 @@ import {
   Interval,
   Lap,
   LocationSample,
+  Overtake,
   PitStop,
   PositionChange,
   RaceControlMessage,
   SessionResult,
   Stint,
+  TeamRadio,
   Weather
 } from '~/lib/openf1/schemas';
 import { replayWindow } from '~/lib/replay/window';
@@ -115,7 +117,8 @@ export const drivers: Driver[] = [
   fullName: d.name,
   lastName: d.last,
   teamName: d.team,
-  teamColour: d.colour
+  teamColour: d.colour,
+  photo: d.number === 3 ? null : `https://media.formula1.com/${d.code}.transform/6col/image.png`
 }));
 
 export const positions: PositionChange[] = [
@@ -158,9 +161,9 @@ export const stints: Stint[] = [
 ];
 
 export const pits: PitStop[] = [
-  { time: at(40), driverNumber: 3, lapNumber: 1, laneDuration: 20.54 },
+  { time: at(40), driverNumber: 3, lapNumber: 1, laneDuration: 20.54, stopDuration: 2.31 },
   // Older sessions have no lane time: no PIT shown, and no reason to reject the race
-  { time: at(41), driverNumber: 1, lapNumber: 2, laneDuration: null }
+  { time: at(41), driverNumber: 1, lapNumber: 2, laneDuration: null, stopDuration: null }
 ];
 
 const message = (seconds: number, fields: Partial<RaceControlMessage>): RaceControlMessage => ({
@@ -190,7 +193,33 @@ export const results: SessionResult[] = [
   { driverNumber: 1, position: 1, laps: 3, dnf: false, duration: FINISH, gapToLeader: 0 },
   { driverNumber: 3, position: 2, laps: 2, dnf: false, duration: null, gapToLeader: { laps: 1 } },
   { driverNumber: 2, position: null, laps: 1, dnf: true, duration: null, gapToLeader: null }
-].map(result => ({ sessionKey: 1, points: 0, dns: false, dsq: false, ...result }));
+].map(result => ({
+  sessionKey: 1,
+  points: 0,
+  qualifyingTimes: null,
+  dns: false,
+  dsq: false,
+  ...result
+}));
+
+const RADIO = 'https://livetiming.formula1.com/static/2025/race/TeamRadio';
+
+/* The circuit's local time is 4 hours ahead of UTC */
+export const GMT_OFFSET = '04:00:00';
+
+export const radio: TeamRadio[] = [
+  // Recorded 15 s after lights out, published a minute later
+  { time: at(75), driverNumber: 1, url: `${RADIO}/AAA_1_20251207_170015.mp3` },
+  // Before the replay starts
+  { time: at(-600), driverNumber: 3, url: `${RADIO}/CCC_3_20251207_164900.mp3` },
+  // No time in its name: when it was published
+  { time: at(50), driverNumber: 3, url: `${RADIO}/CCC_3.mp3` }
+];
+
+export const overtakes: Overtake[] = [
+  // Car 2 has stopped: not a pass
+  { time: at(45), driverNumber: 3, overtakenNumber: 2, position: 2 }
+];
 
 const reading = (seconds: number, fields: Partial<Weather> = {}): Weather => ({
   time: at(seconds),

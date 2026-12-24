@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
-import { ClassificationRow, FastestLapRow, RaceStandings } from '~/lib/season';
+import {
+  ClassificationRow,
+  FastestLapRow,
+  LapHistory,
+  QualifyingRow,
+  RaceStandings
+} from '~/lib/season';
 
 /*
  * The races of the last three finished seasons (`raceDataSeasons`) from src/data/races, written by
@@ -24,6 +30,8 @@ export interface CommittedResults {
   classification?: ClassificationRow[];
   fastestLaps?: FastestLapRow[];
   standings?: RaceStandings;
+  qualifying?: QualifyingRow[];
+  laps?: LapHistory;
 }
 
 const read = (file: string) => {

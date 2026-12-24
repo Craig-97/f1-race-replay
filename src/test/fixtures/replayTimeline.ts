@@ -9,6 +9,7 @@
  *   of the rounded duration).
  * - Car 4 runs last and is disqualified.
  * A Safety Car runs from 20 to 30 s. It's dry at the start and raining from 60 s.
+ * Race control writes at 20, 25, 42 and 80 s; car 1's radio is at 35 s and car 3's at 60 s.
  */
 import { deltaEncodeGaps, REPLAY_VERSION, ReplayTimeline } from '~/lib/replay';
 
@@ -55,7 +56,8 @@ export const sampleTimeline: ReplayTimeline = {
     surname: `Surname ${number}`,
     team: number < 3 ? 'Red' : 'Blue',
     colour: number < 3 ? '#FF0000' : '#0000FF',
-    marker: number % 2 === 1 ? 'solid' : 'ring'
+    marker: number % 2 === 1 ? 'solid' : 'ring',
+    photo: null
   })),
   progress: {
     1: steady({ speed: 50, seconds: 100 }),
@@ -115,9 +117,20 @@ export const sampleTimeline: ReplayTimeline = {
     [3, 1, 1, 'soft', 0],
     [3, 2, 3, 'hard', 3]
   ],
-  pits: [[3, 550, 100]],
+  pits: [[3, 550, 100, 23]],
   trackStatus: [[200, 300, 'sc']],
   chequered: 800,
+  raceControl: [
+    [200, 'SAFETY CAR DEPLOYED'],
+    [250, 'SAFETY CAR IN THIS LAP'],
+    [420, 'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 3 (D3) - TRACK LIMITS'],
+    [800, 'CHEQUERED FLAG']
+  ],
+  radio: [
+    [350, 1, 'https://livetiming.formula1.com/static/race/TeamRadio/D1_1.mp3'],
+    [600, 3, 'https://livetiming.formula1.com/static/race/TeamRadio/D3_3.mp3']
+  ],
+  overtakes: [[300, 3, 2, 2]],
   classification: [
     { driver: 1, position: 1, status: 'finished' },
     { driver: 3, position: 2, status: 'finished' },

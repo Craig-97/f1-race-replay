@@ -2,10 +2,12 @@ export const SHORTCUTS = [
   { keys: ['Space'], action: 'Play / pause' },
   { keys: ['←', '→'], action: 'Back / forward 10 s' },
   { keys: ['Shift', '←', '→'], action: 'Previous / next lap' },
+  { keys: ['P', 'N'], action: 'Previous / next moment' },
   { keys: [',', '.'], action: 'Slower / faster' },
+  { keys: ['F'], action: 'Open / close the race feed' },
   { keys: ['M'], action: 'Mute / unmute sound' },
   { keys: ['Home', 'End'], action: 'Start / end (on the timeline)' },
-  { keys: ['Esc'], action: 'Close the driver panel' }
+  { keys: ['Esc'], action: 'Close the open panel' }
 ];
 
 /* Said instead of the glyphs and abbreviations */

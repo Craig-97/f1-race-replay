@@ -30,7 +30,7 @@ const STALE_MARGIN_MS = 1000;
  * have location and tyres before it is built, and a built timeline is kept for hours, so a later
  * visit rebuilds it. After that, whatever there is is kept for the longest lifetime (`max`; gaps
  * follow the lap timing): read 30 days after it was built, it is served and rebuilt in the
- * background. A timeline built without weather or pit stops because their request failed is
+ * background. A timeline built without weather, pit stops, radio or overtakes because their request failed is
  * kept for hours too, at any age, so it is rebuilt with them soon. Data too incomplete to replay
  * is an answer too, kept for a few minutes while the result may change (OpenF1 may still be
  * filling it in) and for weeks after, so an old race with data missing for good isn't rebuilt on
@@ -44,13 +44,15 @@ const buildTimeline = async ({
   sessionKey,
   sessionStart,
   endsAt,
-  circuitKey
+  circuitKey,
+  gmtOffset
 }: {
   sessionKey: number;
   sessionStart: number;
   /* ISO */
   endsAt: string;
   circuitKey: number;
+  gmtOffset: string;
 }): Promise<ReplayResult> => {
   'use cache: remote';
   cacheTag(`replay-${sessionKey}`);
@@ -65,7 +67,13 @@ const buildTimeline = async ({
   return measureOpenF1Usage(
     async (): Promise<ReplayResult> => {
       try {
-        const built = await assembleTimeline({ sessionKey, sessionStart, circuitKey, settling });
+        const built = await assembleTimeline({
+          sessionKey,
+          sessionStart,
+          circuitKey,
+          gmtOffset,
+          settling
+        });
         partial = built.missing.length > 0;
         const { timeline } = built;
         if (settling || partial) {
@@ -98,7 +106,7 @@ const buildTimeline = async ({
       scope: 'timeline',
       key: sessionKey,
       // built-settling / built-partial: kept for hours, so rebuilt while the result may change or
-      // once weather and pit stops are back
+      // once the optional data is back
       outcome: result => {
         if (!result.ok) return result.reason;
         if (partial) return 'built-partial';
@@ -117,7 +125,7 @@ const buildTimeline = async ({
  * an entry cached before they were added has neither.
  */
 export type ReplayResult =
-  /* partial: built without weather or pit stops because their request failed (kept for hours) */
+  /* partial: built without weather, pit stops, radio or overtakes because their request failed (kept for hours) */
   | { ok: true; timeline: ReplayTimeline; partial: boolean; builtAt?: number; staleAt?: number }
   /*
    * unavailable: OpenF1's data for it is incomplete (rechecked after a few minutes while the
@@ -134,7 +142,7 @@ export type ReplayResult =
  * A race's replay timeline, or why there isn't one. A committed one (`committedRaces`) needs no
  * lookup, so its route is static until the next deploy. Not cached itself, so for any other race
  * the route's lifetime is the shortest of the two lookups: `max` for a built timeline (`hours` while the race is
- * settling or when it was built without weather or pit stops), `minutes` (rechecked after a
+ * settling or when it was built without weather, pit stops, radio or overtakes), `minutes` (rechecked after a
  * minute) for a key we don't know or a race that isn't finished. Incomplete data is kept for
  * `minutes` while the race is settling and `weeks` after, though the race lookup keeps the whole
  * answer to `hours` until 4 days after the race (`cachedResultMayChange`).
@@ -153,7 +161,8 @@ export const getReplayTimeline = async (sessionKey: number): Promise<ReplayResul
       sessionKey,
       sessionStart: Date.parse(race.startsAt),
       endsAt: race.endsAt,
-      circuitKey: race.circuitKey
+      circuitKey: race.circuitKey,
+      gmtOffset: race.gmtOffset
     });
   } catch (error) {
     unstable_rethrow(error);
