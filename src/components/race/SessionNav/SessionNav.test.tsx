@@ -45,7 +45,7 @@ const links = () =>
 const current = () =>
   screen
     .getAllByRole('link')
-    .filter(link => link.getAttribute('aria-current') === 'page')
+    .filter(link => link.hasAttribute('aria-current'))
     .map(link => link.textContent);
 
 describe('Sessions', () => {
@@ -76,6 +76,31 @@ describe('Sessions', () => {
     expect(current()).toEqual([label]);
   });
 
+  it('says the race’s link is the current session, not the current page, on a race tab', () => {
+    vi.mocked(useSelectedLayoutSegment).mockReturnValue('tyres');
+    render(<Sessions race={sprintWeekend()} slug="china" builtRace={null} />);
+    expect(screen.getByRole('link', { name: 'Race' })).toHaveAttribute('aria-current', 'true');
+  });
+
+  // Otherwise a click on one shows nothing until its page answers
+  it('prefetches the sessions the built race has no skeleton for, except the one on screen', () => {
+    const built = makeRace({
+      sessionKey: 5,
+      sessions: [session('practice-1'), session('qualifying'), session('race')]
+    });
+    vi.mocked(useSelectedLayoutSegment).mockReturnValue('sprint');
+    render(<Sessions race={sprintWeekend()} slug="china" builtRace={built} />);
+    expect(
+      screen.getAllByRole('link').map(link => [link.textContent, link.dataset.prefetch])
+    ).toEqual([
+      ['Practice 1', 'false'],
+      ['Sprint qualifying', 'default'],
+      ['Sprint', 'false'],
+      ['Qualifying', 'false'],
+      ['Race', 'false']
+    ]);
+  });
+
   it('shows when the sessions still to come are run, and selects the last one that was', () => {
     const race = sprintWeekend({
       status: 'upcoming',
@@ -92,7 +117,7 @@ describe('Sessions', () => {
     const last = within(screen.getByRole('navigation', { name: 'Weekend sessions' }))
       .getAllByRole('listitem')
       .at(-1);
-    expect(last).toHaveTextContent('RaceSun 15:00 at the circuit');
+    expect(last).toHaveTextContent('RaceSun 15:00 track time');
   });
 
   it('is left out before the weekend’s first session has been run', () => {

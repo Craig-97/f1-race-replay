@@ -97,6 +97,21 @@ describe('getWeekendResults', () => {
     ]);
   });
 
+  // 2025 Canada, Practice 2: Stroll was 19th without a time
+  it('leaves out a leader’s time that OpenF1 repeats for a driver far down the order', async () => {
+    vi.mocked(getSessionResults).mockResolvedValue([
+      result({ driverNumber: 18, position: 3, laps: 2 }),
+      result({ driverNumber: 2, position: 2, duration: 92.5 }),
+      result({})
+    ]);
+    const rows = (await weekend(24))['practice-1']!;
+    expect(rows.map(({ code, time, gap }) => [code, time, gap])).toEqual([
+      ['D1', 92, null],
+      ['D2', 92.5, 0.5],
+      ['18', null, null]
+    ]);
+  });
+
   it('asks nothing before a session has been run', async () => {
     expect(await weekend(24, [session({ status: 'upcoming' })])).toEqual({});
     expect(getSessionResults).not.toHaveBeenCalled();

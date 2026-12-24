@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { PracticeSkeleton, SessionPanel } from '~/components/race';
+import { SessionPanel } from '~/components/race';
 import { raceFrom } from '~/lib/data';
 import { hasSession } from '~/lib/season';
 
@@ -17,12 +17,5 @@ export const generateMetadata = async ({
 };
 
 export default function Practice3Page({ params }: PageProps<'/races/[year]/[slug]/practice-3'>) {
-  return (
-    <SessionPanel
-      params={params}
-      kind="practice-3"
-      subject="the practice times"
-      skeleton={<PracticeSkeleton />}
-    />
-  );
+  return <SessionPanel params={params} kind="practice-3" />;
 }

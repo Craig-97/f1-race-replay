@@ -170,5 +170,6 @@ While building part 1:
 
 5. **Laps on phones:** under the driver's name, as the race table does with grid places, because a
    fifth column doesn't fit at 375px.
-6. **2026 Las Vegas, Practice 1:** OpenF1 has no result (20 laps were run in all), so the page says
-   there are no times, and that weekend isn't committed.
+6. **2026 Las Vegas, Practice 1:** the track was so wet that hardly anyone ran, and nobody set a
+   time. The page says no lap times were recorded, and that weekend isn't committed.
+7. **The pill doesn't overshoot** as the tab underline does: it would leave the switcher's frame.

@@ -6,6 +6,7 @@ import {
   ClassificationSkeleton,
   RaceTabPanel,
   ResultsErrorBoundary,
+  SessionFrame,
   SessionResult
 } from '~/components/race';
 import { raceFrom, resultFrom } from '~/lib/data';
@@ -22,7 +23,10 @@ export const generateMetadata = async ({
   if (!race) return {};
   return {
     title: `${race.name} ${race.year}`,
-    description: `Results of the ${race.year} ${race.name}, its fastest laps and the championship after it, and its replay as live timing.`
+    description:
+      race.status === 'finished'
+        ? `Results of the ${race.year} ${race.name}, its fastest laps and the championship after it, and its replay as live timing.`
+        : `The ${race.year} ${race.name} weekend's results so far, session by session.`
   };
 };
 
@@ -37,8 +41,13 @@ const RaceClassification = async ({ params }: { params: Params }) => {
   if (!race) return null;
   if (result) return <Classification classification={result} year={race.year} />;
   // Before the race, the last session run
-  const newest = newestSession(race);
-  return newest ? <SessionResult race={race} slug={slug} kind={newest.kind} /> : null;
+  const kind = newestSession(race)?.kind;
+  if (!kind || kind === 'race') return null;
+  return (
+    <SessionFrame kind={kind}>
+      <SessionResult race={race} slug={slug} kind={kind} />
+    </SessionFrame>
+  );
 };
 
 export default function RacePage({ params }: PageProps<'/races/[year]/[slug]'>) {

@@ -22,7 +22,7 @@ export const hasSession = (race: Race, kind: SessionKind) =>
 export const newestSession = (race: Race): WeekendSession | undefined =>
   race.sessions.findLast(session => session.status === 'finished');
 
-/* The Grand Prix is still to come, but the weekend already has a session to show */
+/* The Grand Prix has no result yet, but the weekend already has a session to show */
 export const isUnderWay = (race: Race) =>
   race.status !== 'finished' && newestSession(race) !== undefined;
 

@@ -40,7 +40,7 @@ const finished = raceDataSeasons()
 // car positions stop 1 h 26 min before the race ends
 const NO_REPLAY = new Set([11299]);
 // Weekends with a session OpenF1 has no result for, so they're asked for weekly instead. 2026 Las
-// Vegas: 20 laps were run in the whole of Practice 1
+// Vegas: Practice 1 was so wet that nobody set a time
 const NO_WEEKEND = new Set([11420]);
 const replayable = finished.filter(race => !NO_REPLAY.has(race.sessionKey));
 const sprints = new Set(finished.flatMap(({ sprint }) => sprint?.sessionKey ?? []));

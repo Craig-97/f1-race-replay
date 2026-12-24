@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { SessionPanel, SprintResultSkeleton } from '~/components/race';
+import { SessionPanel } from '~/components/race';
 import { raceFrom } from '~/lib/data';
 import { hasSession } from '~/lib/season';
 
@@ -17,12 +17,5 @@ export const generateMetadata = async ({
 };
 
 export default function SprintPage({ params }: PageProps<'/races/[year]/[slug]/sprint'>) {
-  return (
-    <SessionPanel
-      params={params}
-      kind="sprint"
-      subject="the sprint"
-      skeleton={<SprintResultSkeleton />}
-    />
-  );
+  return <SessionPanel params={params} kind="sprint" />;
 }

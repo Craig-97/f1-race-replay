@@ -1,11 +1,9 @@
-import { cloneElement, ReactElement, ReactNode } from 'react';
-import { render, renderHook, screen, within } from '@testing-library/react';
+import { ReactNode } from 'react';
+import { render, screen, within } from '@testing-library/react';
 import { PracticeRow, QualifyingRow } from '~/lib/season';
-import { Practice } from '../Practice';
-import { Qualifying } from '../Qualifying';
-import { SessionPanel } from './SessionPanel';
-
-vi.mock('~/lib/data', () => ({ sessionFrom: vi.fn() }));
+import { Practice } from './Practice';
+import { Qualifying } from './Qualifying';
+import { SessionFrame } from './SessionFrame';
 
 const driver = (code: string) => ({
   driverNumber: code.charCodeAt(0),
@@ -35,15 +33,11 @@ const cells = (index: number) =>
 
 it('replaces only the session’s own result when it fails', () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const panel = renderHook(() =>
-    SessionPanel({
-      params: Promise.resolve({ year: '2026', slug: 'china' }),
-      kind: 'practice-1',
-      subject: 'the practice times',
-      skeleton: null
-    })
-  ).result.current as ReactElement<{ children: ReactElement }>;
-  render(cloneElement(panel, undefined, cloneElement(panel.props.children, undefined, <Broken />)));
+  render(
+    <SessionFrame kind="practice-1">
+      <Broken />
+    </SessionFrame>
+  );
   expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load the practice times.');
   expect(screen.getByRole('heading', { name: 'Practice 1' })).toHaveClass('sr-only');
   vi.restoreAllMocks();
@@ -69,7 +63,9 @@ describe('Practice', () => {
 
   it('says so when there is no result yet', () => {
     render(<Practice title="Practice 2" year={2026} rows={[]} />);
-    expect(screen.getByText('There are no Practice 2 times for this race.')).toBeInTheDocument();
+    expect(screen.getByText('No lap times were recorded in Practice 2.')).toBeInTheDocument();
+    render(<Practice title="Practice 3" year={2026} rows={[]} isAwaited />);
+    expect(screen.getByText('Practice 3 times aren’t available yet.')).toBeInTheDocument();
   });
 });
 

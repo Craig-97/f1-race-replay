@@ -4,6 +4,7 @@ import { measureOpenF1Usage } from '~/lib/openf1';
 import {
   cachedResultMayChange,
   FIRST_SEASON,
+  isSettling,
   pickLatestRace,
   Race,
   seasonIsFinal,
@@ -84,14 +85,14 @@ export const getLatestRace = async (): Promise<Race | null> => {
   const now = Date.now();
   const year = new Date(now).getUTCFullYear();
   const [current, previous] = await Promise.all([getSeason(year), getSeason(year - 1)]);
-  if (current.some(race => weekendIsSettling(race, now))) cacheLife('minutes');
+  if (current.some(race => isSettling(race, now))) cacheLife('minutes');
   else cacheLife('hours');
   return pickLatestRace({ current, previous }) ?? null;
 };
 
 /*
- * The race with this slug in the season, or null. A finished race, its sprint too, is kept for good once the
- * cached season it read can't have a changed winner any more (`cachedResultMayChange`). A
+ * The race with this slug in the season, or null. A finished race, its sprint too, is kept for
+ * good once the cached season it read can't have a changed winner any more (`cachedResultMayChange`). A
  * settling race is rechecked every minute, anything else hourly.
  */
 export const getRace = async (year: number, slug: string): Promise<Race | null> => {

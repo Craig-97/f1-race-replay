@@ -20,7 +20,9 @@ export const QualifyingHead = ({ sprint = false }: { sprint?: boolean }) => (
         Time
       </th>
       <th scope="col" className={cn(CELL, 'text-right')}>
-        To pole
+        {/* On one line on phones, so the row is as tall as its skeleton's */}
+        <span className="sm:hidden">Gap</span>
+        <span className="max-sm:hidden">To pole</span>
       </th>
     </tr>
   </thead>

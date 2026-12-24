@@ -8,7 +8,7 @@ import { landAtTop, useIntentPrefetch, useScrollReveal } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { formatLocalDate, Race } from '~/lib/season';
 import { CircuitOutline as CircuitShape } from '~/lib/track';
-import { RaceStatusBadge } from '../RaceStatusBadge';
+import { RaceStatusBadge, statusLabel } from '../RaceStatusBadge';
 import { WinnerTag } from '../WinnerTag';
 import {
   CARD_HOVER,
@@ -24,7 +24,7 @@ const MotionLink = m.create(Link);
 interface RaceCardProps {
   // Without its sessions, which every card would send to the browser for nothing
   race: Omit<Race, 'sessions'>;
-  // The race is still to come, but the weekend has a session to show
+  // The race has no result yet, but its weekend has a session to show
   underWay?: boolean;
   // Undefined for a circuit not in circuits.json yet: the card shows no outline
   outline?: CircuitShape;
@@ -35,8 +35,8 @@ interface RaceCardProps {
 }
 
 /*
- * One round of the season. Finished races, and weekends under way, link to their race page; the others say why not.
- * Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
+ * One round of the season. Finished races, and weekends under way, link to their race page; the
+ * others say why not. Enters as it scrolls into view and draws its circuit; on hover or keyboard focus it lifts,
  * tints the circuit in the winner's team colour and sends a dot round it once. Following it
  * morphs the circuit into the race page's.
  */
@@ -56,6 +56,11 @@ export const RaceCard = ({
     (race.status === 'finished' || underWay) && race.slug
       ? ROUTES.race(race.year, race.slug)
       : null;
+  // For the link's name: the badge as words in a sentence
+  const outcome =
+    race.status === 'finished'
+      ? `winner ${winner?.code}`
+      : statusLabel({ status: race.status, underWay }).toLowerCase();
   const intentPrefetch = useIntentPrefetch(href);
 
   const body = (
@@ -112,7 +117,7 @@ export const RaceCard = ({
           scroll={false}
           onNavigate={() => landAtTop(href)}
           {...intentPrefetch}
-          aria-label={`${race.name}, Round ${race.round}, ${winner ? `winner ${winner.code}` : 'weekend under way'}`}
+          aria-label={`${race.name}, Round ${race.round}, ${outcome}`}
           initial="rest"
           animate="rest"
           whileHover="active"

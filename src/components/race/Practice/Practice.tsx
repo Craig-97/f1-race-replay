@@ -19,23 +19,32 @@ interface PracticeProps {
   year: number;
   // "Practice 1"
   title: string;
+  // The result may still come: the race is yet to be run
+  isAwaited?: boolean;
 }
 
 /*
  * A practice session: each driver's best time (the quickest in purple), gap to the quickest and
  * laps (under the driver on phones). The session switcher above is its visible title.
  */
-export const Practice = ({ rows, year, title }: PracticeProps) => {
+export const Practice = ({ rows, year, title, isAwaited = false }: PracticeProps) => {
   // Next.js keeps visited races alive but hidden, so ids can't be fixed
   const id = useId();
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={id}
+      // Tall enough when empty that the page doesn't scroll back up under the session switcher
+      className={cn('flex flex-col gap-4', rows.length === 0 && 'min-h-[70svh]')}>
       <h2 id={id} className="sr-only">
         {title}
       </h2>
       {rows.length === 0 ? (
-        <ResultsNote>There are no {title} times for this race.</ResultsNote>
+        <ResultsNote>
+          {isAwaited
+            ? `${title} times aren’t available yet.`
+            : `No lap times were recorded in ${title}.`}
+        </ResultsNote>
       ) : (
         <div className="overflow-hidden rounded-xl border border-line bg-panel">
           <table className={TABLE}>

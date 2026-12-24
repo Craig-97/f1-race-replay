@@ -8,7 +8,15 @@ import { checkLifetimes, PrerenderManifest, RaceEnd, THIRTY_DAYS_S } from './lif
 const HOUR = 3600;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RACE = '/races/2026/abu-dhabi';
-const TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
+const TABS = [
+  'practice-1',
+  'qualifying',
+  'lap-chart',
+  'tyres',
+  'fastest-laps',
+  'compare',
+  'championship'
+];
 const ENDS_AT = Date.parse('2026-12-06T15:00:00Z');
 
 /* A build's manifest: the latest race's routes at `lifetimes`, the 404 page static */
@@ -138,7 +146,7 @@ describe('the build lifetime check', () => {
 
     const { errors } = check(manifestWith({ [RACE]: HOUR }), { daysAfter: 1 });
     // The race page is right; the other eight kept 30 days would serve a changed result late
-    expect(errors).toHaveLength(8);
+    expect(errors).toHaveLength(9);
     expect(errors[0]).toContain('expected at most 3600 s (the race is settling)');
   });
 
@@ -161,7 +169,7 @@ describe('the build lifetime check', () => {
 
   it('requires it to be hourly only until an hour before 3 days', () => {
     expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 }).errors).toEqual([]);
-    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 - 0.001 }).errors).toHaveLength(9);
+    expect(check(manifestWith(), { daysAfter: 3 - 1 / 24 - 0.001 }).errors).toHaveLength(10);
   });
 
   it('allows an estimated end 6 hours more either way', () => {
@@ -172,7 +180,7 @@ describe('the build lifetime check', () => {
     expect(check(raceAt(HOUR), { daysAfter: 5.3, end: estimate }).errors).toHaveLength(2);
     // Nor still settling
     expect(check(manifestWith(), { daysAfter: 2.71, end: estimate }).errors).toEqual([]);
-    expect(check(manifestWith(), { daysAfter: 2.7, end: estimate }).errors).toHaveLength(9);
+    expect(check(manifestWith(), { daysAfter: 2.7, end: estimate }).errors).toHaveLength(10);
   });
 
   it('accepts either lifetime, with a warning, when the race end is unknown', () => {

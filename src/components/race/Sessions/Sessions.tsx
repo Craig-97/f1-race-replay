@@ -27,13 +27,15 @@ const shellsFrom = (race: Race | null) => {
 };
 
 /*
- * The weekend's session switcher; nothing before its first session has been run. Only the built
- * race's links prefetch their page: see RaceTabs.
+ * The weekend's session switcher; nothing before its first session has been run. The built race's
+ * links prefetch their page (see RaceTabs). On another race so does a session the built race has no
+ * page for, and so no skeleton to lend, like a sprint: its result is a request or two.
  */
 export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
   const newest = newestSession(race);
   if (!newest) return null;
   const isBuilt = builtRace?.sessionKey === race.sessionKey;
+  const lent = new Set(builtRace?.sessions.map(({ kind }) => kind));
 
   return (
     <SessionNav
@@ -41,7 +43,8 @@ export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
         key: kind,
         label: SESSION_LABELS[kind],
         href: status === 'finished' ? HREFS[kind](race.year, slug) : null,
-        startsAt: formatLocalTime(startsAt, race.gmtOffset)
+        startsAt: formatLocalTime(startsAt, race.gmtOffset),
+        prefetches: isBuilt || (builtRace !== null && !lent.has(kind))
       }))}
       home={race.status === 'finished' ? 'race' : newest.kind}
       shellHrefs={isBuilt ? null : shellsFrom(builtRace)}

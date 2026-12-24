@@ -23,16 +23,22 @@ export const SessionResult = async ({ race, slug, kind }: SessionResultProps) =>
   }
   if (isPractice(kind)) {
     const results = await getWeekendResults(race);
-    return <Practice rows={results[kind] ?? []} year={year} title={SESSION_LABELS[kind]} />;
+    return (
+      <Practice
+        rows={results[kind] ?? []}
+        year={year}
+        title={SESSION_LABELS[kind]}
+        isAwaited={race.status !== 'finished'}
+      />
+    );
   }
   const sprint = kind === 'sprint' ? sprintRace(race) : null;
   if (!sprint) return null;
-  const finished = sprint.status === 'finished';
   return (
     <SprintResult
       sprint={sprint}
       slug={slug}
-      classification={finished ? await getRaceResult(resultOptions(sprint)) : null}
+      classification={await getRaceResult(resultOptions(sprint))}
     />
   );
 };

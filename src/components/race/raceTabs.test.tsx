@@ -191,12 +191,6 @@ describe('SprintResult', () => {
     );
     expect(screen.getByRole('region', { name: 'Sprint' })).toBeInTheDocument();
   });
-
-  it('has neither before it finishes', () => {
-    withQueries(<SprintResult sprint={sprint} slug="qatar" classification={null} />);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    expect(screen.getByText(/isn’t available yet/)).toBeInTheDocument();
-  });
 });
 
 describe('Compare', () => {
