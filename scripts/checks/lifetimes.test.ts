@@ -20,7 +20,15 @@ const route = (srcRoute: string, initialRevalidateSeconds: number | false) => ({
   initialRevalidateSeconds
 });
 
-const TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
+const TABS = [
+  'practice-1',
+  'qualifying',
+  'lap-chart',
+  'tyres',
+  'fastest-laps',
+  'compare',
+  'championship'
+];
 
 /* A build whose latest race is `race`, every route of it at `seconds`, replay key `key` */
 const writeBuild = ({

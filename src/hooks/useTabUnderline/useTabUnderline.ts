@@ -7,6 +7,8 @@ interface Options {
   keys: string[];
   // The tab on screen
   active: string;
+  // How it slides
+  spring?: typeof INDICATOR_SPRING;
 }
 
 // Every tab is the same width, so the underline moves a whole tab per step
@@ -20,7 +22,7 @@ const offsetOf = (keys: string[], key: string) => `${Math.max(0, keys.indexOf(ke
  * slides while this copy stays on screen: on mount, or when it's shown again, it's put under its
  * tab at once, and a hidden copy forgets its click.
  */
-export const useTabUnderline = ({ keys, active }: Options) => {
+export const useTabUnderline = ({ keys, active, spring = INDICATOR_SPRING }: Options) => {
   const [clicked, setClicked] = useState<string | null>(null);
   const [lastActive, setLastActive] = useState(active);
   // A new tab on screen takes over from the last click
@@ -36,9 +38,9 @@ export const useTabUnderline = ({ keys, active }: Options) => {
 
   // Declared first: when this copy is shown (again), it runs before `onScreen` is set
   useLayoutEffect(() => {
-    if (onScreen.current && !reduceMotion) animate(x, offset, INDICATOR_SPRING);
+    if (onScreen.current && !reduceMotion) animate(x, offset, spring);
     else x.jump(offset);
-  }, [x, offset, reduceMotion]);
+  }, [x, offset, reduceMotion, spring]);
 
   useLayoutEffect(() => {
     onScreen.current = true;

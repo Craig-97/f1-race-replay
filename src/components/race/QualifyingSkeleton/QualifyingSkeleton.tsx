@@ -8,12 +8,12 @@ import { QualifyingHead } from '../QualifyingHead';
 const ROWS = 20;
 
 /* The qualifying table's layout while it streams in: the real headers, a placeholder per cell */
-export const QualifyingSkeleton = () => (
+export const QualifyingSkeleton = ({ sprint = false }: { sprint?: boolean }) => (
   <section aria-busy="true">
-    <h2 className="sr-only">Qualifying</h2>
+    <h2 className="sr-only">{sprint ? 'Sprint qualifying' : 'Qualifying'}</h2>
     <div className="overflow-hidden rounded-xl border border-line bg-panel">
       <table aria-hidden="true" className={TABLE}>
-        <QualifyingHead />
+        <QualifyingHead sprint={sprint} />
         <tbody>
           {Array.from({ length: ROWS }, (_, index) => (
             <tr key={index} className="border-b border-line last:border-0">
@@ -26,7 +26,7 @@ export const QualifyingSkeleton = () => (
                   <span className={CODE}>
                     <Skeleton className="h-4 w-full" />
                   </span>
-                  <Skeleton className="h-lh w-20 sm:w-32" />
+                  <Skeleton className="h-lh w-16 sm:w-32" />
                 </span>
               </td>
               {[1, 2, 3].map(session => (
@@ -35,10 +35,10 @@ export const QualifyingSkeleton = () => (
                 </td>
               ))}
               <td className={cn(TIME_CELL, 'sm:hidden')}>
-                <Skeleton className="ml-auto h-lh w-18" />
+                <Skeleton className="ml-auto h-lh w-16" />
               </td>
               <td className={TIME_CELL}>
-                <Skeleton className="ml-auto h-lh w-14" />
+                <Skeleton className="ml-auto h-lh w-12" />
               </td>
             </tr>
           ))}

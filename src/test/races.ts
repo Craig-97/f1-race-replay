@@ -21,6 +21,7 @@ export const makeRace = (overrides: Partial<Race> = {}): Race => ({
   status: 'finished',
   winner: { code: 'VER', name: 'Max Verstappen', teamColour: '#4781D7' },
   sprint: null,
+  sessions: [],
   ...overrides
 });
 

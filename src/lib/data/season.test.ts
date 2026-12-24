@@ -111,6 +111,7 @@ const committed2024: Race[] = [
     year: 2024,
     round: 1,
     slug: 'bahrain',
+    sessions: [],
     sessionKey: 9472,
     qualifyingKey: 9468,
     sprint: null,
@@ -344,6 +345,31 @@ describe('getRace', () => {
     await expect(getRace(2026, 'race-11436')).resolves.toMatchObject({ status: 'pending' });
     expect(cacheLife).toHaveBeenLastCalledWith('minutes');
   });
+
+  // Practice 1 is on: a season copied before it says `upcoming`, one read now says `pending`
+  it.each(['upcoming', 'pending'] as const)(
+    'rechecks a race and its season after a minute while a practice runs, its copy %s',
+    async status => {
+      const practice = {
+        ...race(11440, now + hours(0.5)),
+        startTime: now - hours(0.5),
+        meetingKey: 11436,
+        sessionName: 'Practice 1'
+      };
+      vi.mocked(getSessions).mockResolvedValue([practice, race(11436, abuDhabiEnd)]);
+      if (status === 'upcoming') {
+        vi.setSystemTime(now - hours(2));
+        const copy = await getSeason(2026);
+        expect(cacheLife).toHaveBeenLastCalledWith('hours');
+        expect(copy[0].sessions[0].status).toBe('upcoming');
+        vi.mocked(getFinishedSeason).mockReturnValueOnce(copy);
+        vi.setSystemTime(now);
+      }
+      await getRace(2026, 'race-11436');
+      expect(vi.mocked(cacheLife).mock.calls.at(-1)).toEqual(['minutes']);
+      if (status === 'pending') expect(cacheLife).not.toHaveBeenCalledWith('hours');
+    }
+  );
 
   it('is null for an unknown slug', async () => {
     await expect(getRace(2026, 'nowhere')).resolves.toBeNull();

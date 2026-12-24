@@ -14,9 +14,9 @@ interface QualifyingOptions {
 }
 
 /*
- * Qualifying for a finished race. Two OpenF1 requests. Kept for good once the race's result can't
- * change and qualifying has a pole; rechecked hourly until then (an empty list means OpenF1 has
- * none yet).
+ * Qualifying for a race. Two OpenF1 requests. Kept for good once the race's result can't
+ * change and qualifying has a pole; rechecked hourly until then, or every minute while it has none
+ * and the race hasn't been run (an empty list means OpenF1 has none yet).
  */
 const fetchQualifying = async ({
   sessionKey,
@@ -37,11 +37,13 @@ const fetchQualifying = async ({
   const rows = buildQualifying({ results, drivers, year: new Date(endsAt).getUTCFullYear() });
   const complete = rows.some(row => row.position === 1) && drivers.length > 0;
   if (complete && !resultMayChange(endsAt, Date.now())) cacheLife('max');
+  // Qualifying has just been run and the race hasn't: its times may arrive any minute
+  else if (!complete && Date.now() < Date.parse(endsAt)) cacheLife('minutes');
   else cacheLife('hours');
   return rows;
 };
 
-/* Qualifying for a finished race: committed (`committedRaces`), else from OpenF1; [] for none */
+/* Qualifying for a race: committed (`committedRaces`), else from OpenF1; [] for none */
 export const getQualifying = async ({
   qualifyingKey,
   ...race

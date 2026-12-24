@@ -12,3 +12,4 @@ export { resultOptions } from './resultOptions';
 export * from './season';
 export { getSeasonStats } from './seasonStats';
 export * from './telemetry';
+export * from './weekendResults';

@@ -7,6 +7,9 @@ export const INDICATOR_SPRING = {
   visualDuration: 0.35
 } satisfies Transition;
 
+/* The same, stopping dead: a filled pill that overshot would leave its row's frame */
+export const PILL_SPRING = { ...INDICATOR_SPRING, bounce: 0 };
+
 /*
  * Circuit outlines drawing themselves (pathLength 0 → 1): cards, race heroes, the replay loader
  */

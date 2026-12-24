@@ -45,9 +45,10 @@ describe('raceStatus', () => {
 });
 
 describe('isSettling', () => {
+  const startsAt = '2026-12-06T13:00:00.000Z';
   const endsAt = '2026-12-06T15:00:00.000Z';
   const endTime = Date.parse(endsAt);
-  const race = (status: Race['status']) => ({ status, endsAt }) as Race;
+  const race = (status: Race['status']) => ({ status, startsAt, endsAt }) as Race;
 
   it('is true for a pending race until a day after date_end', () => {
     expect(isSettling(race('pending'), endTime - 1)).toBe(true);
@@ -55,8 +56,14 @@ describe('isSettling', () => {
     expect(isSettling(race('pending'), endTime + SETTLING_MS)).toBe(false);
   });
 
-  it('is false for a race that is upcoming, finished or cancelled', () => {
-    expect(isSettling(race('upcoming'), endTime)).toBe(false);
+  it('is true from an hour before the start, even in a copy that still says upcoming', () => {
+    const lead = Date.parse(startsAt) - 60 * 60 * 1000;
+    expect(isSettling(race('upcoming'), lead - 1)).toBe(false);
+    expect(isSettling(race('upcoming'), lead)).toBe(true);
+    expect(isSettling(race('upcoming'), endTime)).toBe(true);
+  });
+
+  it('is false for a race that is finished or cancelled', () => {
     expect(isSettling(race('finished'), endTime)).toBe(false);
     expect(isSettling(race('cancelled'), endTime)).toBe(false);
   });

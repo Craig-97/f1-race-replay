@@ -71,6 +71,25 @@ describe('RaceCard', () => {
     expect(screen.queryByText('Winner')).not.toBeInTheDocument();
   });
 
+  it('links a weekend under way, which has sessions to show before its race', () => {
+    const race = makeRace({ status: 'upcoming', winner: undefined });
+    renderCard({ race, underWay: true, index: 0 });
+    const link = screen.getByRole('link', {
+      name: 'Abu Dhabi Grand Prix, Round 24, weekend under way'
+    });
+    expect(link).toHaveTextContent('Weekend under way');
+  });
+
+  it('says the result is soon, on a link to the weekend’s sessions, once the race has been run', () => {
+    renderCard({
+      race: makeRace({ status: 'pending', winner: undefined }),
+      underWay: true,
+      index: 0
+    });
+    const link = screen.getByRole('link', { name: 'Abu Dhabi Grand Prix, Round 24, results soon' });
+    expect(link).toHaveTextContent('Results soon');
+  });
+
   it('shows a cancelled race without a round or link', () => {
     renderCard({
       race: makeRace({ status: 'cancelled', round: null, slug: null, winner: undefined }),

@@ -4,12 +4,17 @@ export const ROUTES = {
   race: (year: number, slug: string) => `/races/${year}/${slug}`,
   standings: (year: number) => `/races/${year}/standings`,
   driver: (year: number, code: string) => `/races/${year}/drivers/${code.toLowerCase()}`,
-  // The race page's other tabs
+  // The pages of the weekend's other sessions
+  racePractice1: (year: number, slug: string) => `/races/${year}/${slug}/practice-1`,
+  racePractice2: (year: number, slug: string) => `/races/${year}/${slug}/practice-2`,
+  racePractice3: (year: number, slug: string) => `/races/${year}/${slug}/practice-3`,
+  raceSprintQualifying: (year: number, slug: string) => `/races/${year}/${slug}/sprint-qualifying`,
   raceQualifying: (year: number, slug: string) => `/races/${year}/${slug}/qualifying`,
+  raceSprint: (year: number, slug: string) => `/races/${year}/${slug}/sprint`,
+  // The race page's other tabs
   raceLapChart: (year: number, slug: string) => `/races/${year}/${slug}/lap-chart`,
   raceTyres: (year: number, slug: string) => `/races/${year}/${slug}/tyres`,
   raceCompare: (year: number, slug: string) => `/races/${year}/${slug}/compare`,
-  raceSprint: (year: number, slug: string) => `/races/${year}/${slug}/sprint`,
   raceFastestLaps: (year: number, slug: string) => `/races/${year}/${slug}/fastest-laps`,
   raceChampionship: (year: number, slug: string) => `/races/${year}/${slug}/championship`,
   replay: (year: number, slug: string) => `/races/${year}/${slug}/replay`,

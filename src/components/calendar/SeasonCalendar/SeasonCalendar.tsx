@@ -4,6 +4,7 @@ import { buttonVariants, Entrance, EntranceItem } from '~/components/ui';
 import { ROUTES } from '~/constants';
 import { cn } from '~/lib/cn';
 import { getSeason, getSeasonYears } from '~/lib/data';
+import { isUnderWay } from '~/lib/season';
 import { getCircuitOutline } from '~/lib/track';
 import { RaceCard } from '../RaceCard';
 import { SeasonTabs } from '../SeasonTabs';
@@ -47,10 +48,11 @@ export const SeasonCalendar = async ({ year, hero, headingLevel = 1 }: SeasonCal
       </div>
       {hero}
       <ol className={GRID}>
-        {races.map((race, index) => (
+        {races.map(({ sessions, ...race }, index) => (
           <RaceCard
             key={race.sessionKey}
             race={race}
+            underWay={isUnderWay({ ...race, sessions })}
             outline={getCircuitOutline(race)}
             index={index}
             titleLevel={cardLevel}

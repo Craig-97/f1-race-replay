@@ -14,6 +14,17 @@ export const localDate = (time: number | string, gmtOffset: string) => {
   return new Date(ms + offsetMinutes(gmtOffset) * 60_000).toISOString().slice(0, 10);
 };
 
+const DAY_TIME = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC'
+});
+
+/* The day and time at the circuit: "Sat 14:00" */
+export const formatLocalTime = (time: string, gmtOffset: string) =>
+  DAY_TIME.format(new Date(Date.parse(time) + offsetMinutes(gmtOffset) * 60_000)).replace(',', '');
+
 const SHORT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const LONG = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',

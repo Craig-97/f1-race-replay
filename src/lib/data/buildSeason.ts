@@ -7,7 +7,9 @@ import {
   localDate,
   Race,
   raceStatus,
+  SessionKind,
   Sprint,
+  WeekendSession,
   Winner
 } from '~/lib/season';
 
@@ -23,6 +25,17 @@ interface SeasonInputs {
   /* Epoch ms the statuses are worked out at */
   now: number;
 }
+
+// By OpenF1's session names; anything else (testing days) isn't part of a race weekend
+const SESSION_KINDS: Partial<Record<string, SessionKind>> = {
+  'Practice 1': 'practice-1',
+  'Practice 2': 'practice-2',
+  'Practice 3': 'practice-3',
+  'Sprint Qualifying': 'sprint-qualifying',
+  Sprint: 'sprint',
+  Qualifying: 'qualifying',
+  Race: 'race'
+};
 
 const toWinner = (driverNumber: number, driver: Driver | undefined): Winner => ({
   code: driver?.code ?? String(driverNumber),
@@ -76,6 +89,26 @@ export const buildSeason = ({
     const driver = driversByEntry.get(`${session.sessionKey}:${winnerNumber}`);
     return { ...times, winner: toWinner(winnerNumber, driver) };
   };
+  // Practice and qualifying have no winner to wait for, so the clock alone finishes them
+  const sessionsOf = (meetingKey: number) =>
+    sessions
+      .filter(own => own.meetingKey === meetingKey && !own.isCancelled)
+      .toSorted((a, b) => a.startTime - b.startTime)
+      .flatMap((own): WeekendSession[] => {
+        const kind = SESSION_KINDS[own.sessionName];
+        if (!kind) return [];
+        const isRace = kind === 'race' || kind === 'sprint';
+        const hasWinner = !isRace || winners.has(own.sessionKey);
+        return [
+          {
+            kind,
+            sessionKey: own.sessionKey,
+            startsAt: new Date(own.startTime).toISOString(),
+            endsAt: new Date(own.endTime).toISOString(),
+            status: raceStatus({ ...own, hasWinner }, now)
+          }
+        ];
+      });
   const sprintOf = (meetingKey: number): Sprint | null => {
     const session = sessionOf(meetingKey, 'Sprint');
     if (!session || session.isCancelled) return null;
@@ -96,6 +129,7 @@ export const buildSeason = ({
     countryCode: session.countryCode,
     gmtOffset: session.gmtOffset,
     sprint: session.isCancelled ? null : sprintOf(session.meetingKey),
+    sessions: session.isCancelled ? [] : sessionsOf(session.meetingKey),
     ...outcome(session)
   }));
 };

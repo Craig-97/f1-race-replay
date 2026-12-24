@@ -45,8 +45,16 @@ const BUILD_MARGIN_MS = HOUR_MS;
 // required to be long a day after they may be
 const STALE_ENTRY_MARGIN_MS = 24 * HOUR_MS;
 
-/* The race's tabs that are always there (a sprint weekend also has `sprint`) */
-const RACE_TABS = ['qualifying', 'lap-chart', 'tyres', 'fastest-laps', 'compare', 'championship'];
+/* The race's pages that are always there (the other sessions depend on the weekend) */
+const RACE_TABS = [
+  'practice-1',
+  'qualifying',
+  'lap-chart',
+  'tyres',
+  'fastest-laps',
+  'compare',
+  'championship'
+];
 
 type Phase = 'final' | 'settling' | 'either';
 

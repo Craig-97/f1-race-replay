@@ -5,7 +5,12 @@ import { cacheLife } from 'next/cache';
 import { REPLAY_VERSION } from '~/lib/replay';
 import { weekendRaces } from '~/lib/season';
 import { rankQualifying } from './buildQualifying';
-import { committedReplayKeys, getCommittedReplay, getCommittedResults } from './committedRaces';
+import {
+  committedReplayKeys,
+  getCommittedReplay,
+  getCommittedResults,
+  getCommittedWeekend
+} from './committedRaces';
 import { getFastestLaps } from './fastestLaps';
 import { getFinishedSeason, raceDataSeasons } from './finishedSeasons';
 import { getLapHistory } from './lapHistory';
@@ -34,7 +39,11 @@ const finished = raceDataSeasons()
 // Races OpenF1 has too little of to replay, so only their results are committed. 2026 Monaco: its
 // car positions stop 1 h 26 min before the race ends
 const NO_REPLAY = new Set([11299]);
+// Weekends with a session OpenF1 has no result for, so they're asked for weekly instead. 2026 Las
+// Vegas: Practice 1 was so wet that nobody set a time
+const NO_WEEKEND = new Set([11420]);
 const replayable = finished.filter(race => !NO_REPLAY.has(race.sessionKey));
+const sprints = new Set(finished.flatMap(({ sprint }) => sprint?.sessionKey ?? []));
 const abuDhabi = finished.find(race => race.year === 2025 && race.slug === 'abu-dhabi')!;
 
 describe('the committed races', () => {
@@ -53,10 +62,25 @@ describe('the committed races', () => {
     const known = new Set(
       finished.flatMap(({ sessionKey }) => [
         `${sessionKey}.json`,
-        `${sessionKey}.v${REPLAY_VERSION}.br`
+        `${sessionKey}.v${REPLAY_VERSION}.br`,
+        ...(sprints.has(sessionKey) ? [] : [`${sessionKey}.weekend.json`])
       ])
     );
     expect(fs.readdirSync(DIR).filter(file => !known.has(file))).toEqual([]);
+  });
+
+  it('hold the practice and sprint qualifying of every weekend, each with a quickest driver', () => {
+    const missing = finished
+      .filter(race => !sprints.has(race.sessionKey) && !NO_WEEKEND.has(race.sessionKey))
+      .filter(({ sessionKey, sessions }) => {
+        const kinds = sessions
+          .map(({ kind }) => kind)
+          .filter(kind => kind.startsWith('practice-') || kind === 'sprint-qualifying');
+        const weekend: Partial<Record<string, { position: number | null }[]>> =
+          getCommittedWeekend(sessionKey) ?? {};
+        return !kinds.every(kind => weekend[kind]?.[0]?.position === 1);
+      });
+    expect(missing.map(race => `${race.year} ${race.name} ${race.sessionKey}`)).toEqual([]);
   });
 
   it.each(replayable.map(race => [`${race.year} ${race.name}`, race] as const))(

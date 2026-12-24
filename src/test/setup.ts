@@ -9,6 +9,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('~/lib/data/committedRaces', () => ({
   getCommittedReplay: () => undefined,
   getCommittedResults: () => ({}),
+  getCommittedWeekend: () => undefined,
   committedReplayKeys: () => []
 }));
 
