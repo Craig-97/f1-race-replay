@@ -56,7 +56,7 @@ export const Sessions = ({ race, slug, builtRace }: SessionsProps) => {
       }))}
       home={race.status === 'finished' ? 'race' : newest.kind}
       pillLabels={race.sessions.map(({ kind }) => (
-        <span key={kind} className={cn(SESSION_CELL, 'text-bg')}>
+        <span key={kind} className={cn(SESSION_CELL, 'text-bg forced-colors:text-[HighlightText]')}>
           {SESSION_LABELS[kind]}
         </span>
       ))}

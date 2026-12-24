@@ -26,7 +26,7 @@ export const QualifyingSkeleton = ({ sprint = false }: { sprint?: boolean }) => 
                   <span className={CODE}>
                     <Skeleton className="h-4 w-full" />
                   </span>
-                  <Skeleton className="h-lh w-20 sm:w-32" />
+                  <Skeleton className="h-lh w-16 sm:w-32" />
                 </span>
               </td>
               {[1, 2, 3].map(session => (
@@ -35,10 +35,10 @@ export const QualifyingSkeleton = ({ sprint = false }: { sprint?: boolean }) => 
                 </td>
               ))}
               <td className={cn(TIME_CELL, 'sm:hidden')}>
-                <Skeleton className="ml-auto h-lh w-18" />
+                <Skeleton className="ml-auto h-lh w-16" />
               </td>
               <td className={TIME_CELL}>
-                <Skeleton className="ml-auto h-lh w-14" />
+                <Skeleton className="ml-auto h-lh w-12" />
               </td>
             </tr>
           ))}

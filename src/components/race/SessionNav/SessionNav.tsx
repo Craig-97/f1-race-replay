@@ -118,7 +118,7 @@ export const SessionNav = ({ sessions, home, shellHrefs, pillLabels }: SessionNa
         <div aria-hidden="true" className="pointer-events-none absolute inset-1">
           <m.div
             style={{ '--x': x, width: `${100 / sessions.length}%` } as MotionStyle}
-            className="h-full translate-x-(--x) overflow-hidden rounded-md bg-text outline-offset-[-5px] outline-bg group-has-[[data-selected]:focus-visible]:outline-2">
+            className="h-full translate-x-(--x) overflow-hidden rounded-md bg-text outline-offset-[-5px] outline-bg forced-color-adjust-none group-has-[[data-selected]:focus-visible]:outline-2 forced-colors:bg-[Highlight] forced-colors:outline-[HighlightText]">
             {/* As wide as every pill together, so this share of its own width keeps it still */}
             <div
               style={{
