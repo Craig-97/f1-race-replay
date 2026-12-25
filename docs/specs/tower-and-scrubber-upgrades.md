@@ -167,3 +167,5 @@ None.
 - 2026-12-25: The crowd recording's licence checked on archive.org: Public Domain Mark 1.0.
 - 2026-12-25: An investigation badge goes after 25 minutes with no decision: 17 of the 218 in the
   committed races never got a message, and the slowest that did took 20 minutes.
+- 2026-12-25: The crowd is an MP3 (136 KB, 13.5 s) rather than `roar.m4a`, as every browser can
+  decode one.

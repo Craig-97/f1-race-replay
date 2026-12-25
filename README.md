@@ -51,6 +51,8 @@ fetched from OpenF1 and cached by Next.js.
     gained or lost. On desktop the tower runs the full height beside the map and controls,
     ending level with the controls bar, and its rows shrink (36px down to 28px) so a full grid
     fits without scrolling.
+  - The tower can show the laps on each car's tyres, or the places gained since the grid, instead of
+    the gaps. A car is marked for the fastest lap so far, a penalty to serve or an investigation.
   - The tower is headed by the lap ("LAP 12/58") and a track status chip (Green, Safety Car,
     Virtual Safety Car, Red flag, Chequered flag). The track itself turns yellow for a Safety
     Car or Virtual Safety Car and red for a red flag, and flashes green briefly when the race
@@ -59,14 +61,15 @@ fetched from OpenF1 and cached by Next.js.
     arrow turned to match the map. While it rains the chip says so and light rain falls over
     the track.
   - Start lights: five red lights come on over the grid and go out at the real start, with
-    sound at 1× and 2× (and a mute button).
+    sound at 1× and 2× (and a mute button): engines, and a crowd that peaks at lights out.
   - Hover or focus a driver in the tower to pick out their car on the map; click to open their
     panel under the map: their tyre stints, and every lap so far with its three sectors,
     coloured like live timing (purple for the fastest so far, green for a personal best), with
     the lap in progress filling in sector by sector. Nothing from later in the race shows, so
     the replay stays spoiler-free.
   - Race feed: race control's messages, overtakes, pit stops, retirements and team radio as they
-    happen, the big ones as a card over the map too. Radio clips play by themselves at 1× and 2×,
+    happen, the big ones as a card over the map too, while the feed is closed (you can turn the
+    cards off). Radio clips play by themselves at 1× and 2×,
     if you leave that on.
   - Key moments: a mark on the scrubber for each, and buttons to jump to the next or the one
     before.
@@ -75,8 +78,10 @@ fetched from OpenF1 and cached by Next.js.
     in Q1, Q2 or Q3, laps that count until race control deletes them, and the breaks between the
     parts skipped.
   - Play/pause, six speeds (1× to 60×), a race clock, and a scrubber with a tick per lap and
-    coloured bands for Safety Car, VSC and red-flag periods.
-  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, `,` / `.`, N / P (next and
+    coloured bands for Safety Car, VSC and red-flag periods. Hover or drag it to see the lap and
+    time there and, where the replay has already been, who led; drag away from it to go slower.
+  - Keyboard shortcuts: Space, ← / →, Shift + ← / →, ↑ / ↓ (the car ahead or behind, with a driver
+    selected), `,` / `.`, N / P (next and
     previous key moment), F (race feed), M (mute), Home / End and Esc (close the panel).
 - Works at 375px wide. Every control works by keyboard, and reduced motion is respected.
 
@@ -226,6 +231,12 @@ npm run dev        # http://localhost:3000
 | `npm run shots`         | Screenshots for visual QA (`scripts/qa/shots.mts`)                                                        |
 | `npm run data:races`    | Writes finished races' replays and results, and season standings (`src/data/races`, `src/data/standings`) |
 | `npm run data:circuits` | Rebuilds the calendar's circuit outlines (`src/data/circuits.json`)                                       |
+
+## Credits
+
+The crowd at the race start (`src/lib/audio/crowd.mp3`) is a rugby match at the Dinamo stadium in
+Tbilisi, recorded by Roman Kurochkin ([archive.org](https://archive.org/details/aporee_56023_64048),
+public domain), as cut for [osadavc/vegas-gp-2026-replay](https://github.com/osadavc/vegas-gp-2026-replay).
 
 ## Disclaimer
 

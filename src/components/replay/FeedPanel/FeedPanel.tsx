@@ -62,14 +62,14 @@ const OpenFeed = ({ filter, onFilterChange }: OpenFeedProps) => {
       onClose={toggleFeed}
       openerId={FEED_BUTTON_ID}>
       <div className="flex h-full flex-col gap-3 p-3 sm:p-4">
-        {/* Clear of the panel's Close button */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pr-10">
+        {/* Clear of the panel's Close button. Phones: both switches on one row under the heading */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:pr-10">
           <h2
             id={headingId}
-            className="font-display text-lg leading-tight font-bold tracking-wide uppercase italic">
+            className="font-display text-lg leading-tight font-bold tracking-wide uppercase italic max-sm:w-full max-sm:pr-10">
             {name}
           </h2>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-5">
             <PopUpCardsSwitch />
             {hasRadio ? <RadioAutoPlaySwitch /> : null}
           </div>

@@ -56,7 +56,7 @@ const Details = ({ point: { time, position, width, fine } }: { point: ScrubPoint
     <div
       // Over the pointer, but never past either end of the bar
       style={{ transform: `translateX(clamp(0px, ${position}px - 50%, ${width}px - 100%))` }}
-      className="w-max max-w-full rounded-lg border border-line-strong bg-bg/90 px-3 py-2 text-sm backdrop-blur-md">
+      className="w-max max-w-full rounded-lg border border-line-strong bg-bg px-3 py-2 text-sm">
       <p className="flex flex-wrap items-baseline gap-x-2 font-semibold tabular-nums">
         {at}
         {fine ? <span className="eyebrow text-faint">Fine</span> : null}
