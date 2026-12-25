@@ -36,8 +36,8 @@ Out (not this time):
 The tower's control becomes `Interval | Leader | Tyres | Places`.
 
 - Tyres: laps on the current tyre, "12 laps", "1 lap" or "New"; a dash when unknown.
-- Places: against the grid, "▲ 3" in green, "▼ 2" in red, a dash for none. Screen readers hear
-  "Gained 3 places". A pit-lane start counts from the place OpenF1 lists at time 0.
+- Places: against the grid, a green chevron up or a red one down and the number, a dash for none, as
+  in the results tables. Screen readers hear "Up 3 places", also as there. A pit-lane start counts from the place OpenF1 lists at time 0.
 - PIT, OUT and DSQ tags show as they do now in every view.
 
 ### Badges

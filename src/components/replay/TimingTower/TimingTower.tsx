@@ -10,13 +10,16 @@ import { gapLabel } from '../TowerRow/gapLabel';
 
 const GAP_MODES: SegmentedOption<GapMode>[] = [
   { value: 'interval', label: 'Interval' },
-  { value: 'leader', label: 'Leader' }
+  { value: 'leader', label: 'Leader' },
+  { value: 'tyres', label: 'Tyres' },
+  { value: 'places', label: 'Places' }
 ];
 
 /*
  * The running order at the replay's current moment, refreshed with the store's tower view (4 times
  * a second at most, only on change), under the race status header. Interval shows the gap to the
- * car ahead, Leader the gap to the leader. A row opens its driver's panel (`DriverPanel`, which
+ * car ahead, Leader the gap to the leader, Tyres the laps on them and Places those gained or lost
+ * since the grid. A row opens its driver's panel (`DriverPanel`, which
  * also handles Escape).
  */
 export const TimingTower = () => {

@@ -1,5 +1,6 @@
 import { cn } from '~/lib/cn';
 import { formatGap, TowerRow } from '~/lib/replay';
+import { formatTyreAge } from '~/lib/season';
 import { GapMode } from '~/state/replay';
 
 export const STATUS_TAGS = { pit: 'PIT', garage: 'PIT', out: 'OUT', dsq: 'DSQ' } as const;
@@ -20,17 +21,30 @@ export interface TimingLabel {
   tag: boolean;
   /* Said instead of `text` */
   spoken?: string;
+  /* Drawn as places gained or lost instead of `text` */
+  places?: number;
 }
 
 /*
  * The row's timing column: PIT / OUT / DSQ; the leader's "Leader" (interval mode) or lap
- * (leader mode); otherwise the interval or the gap, a dash when there is none
+ * (leader mode); otherwise the interval or the gap, a dash when there is none. In the other two
+ * modes every car has its tyre's age or its places gained or lost.
  */
 export const gapLabel = (
   row: TowerRow,
   { mode, lap }: { mode: GapMode; lap: number }
 ): TimingLabel => {
   if (row.status !== 'running') return { text: STATUS_TAGS[row.status], tag: true };
+  if (mode === 'tyres') {
+    return row.tyreAge == null
+      ? { text: '–', tag: false, spoken: 'Tyre age unknown' }
+      : { text: formatTyreAge(row.tyreAge), tag: false };
+  }
+  if (mode === 'places') {
+    return row.places == null
+      ? { text: '–', tag: false, spoken: 'No grid place' }
+      : { text: '', tag: false, places: row.places };
+  }
   if (row.position === 1)
     return { text: mode === 'interval' ? 'Leader' : `Lap ${lap}`, tag: false };
   const gap = formatGap(mode === 'interval' ? row.interval : row.gap);

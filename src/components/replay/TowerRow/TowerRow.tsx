@@ -3,7 +3,7 @@
 import { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { m, useReducedMotion } from 'motion/react';
-import { TyreBadge } from '~/components/ui';
+import { PlacesChange, TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
 import { usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
@@ -11,6 +11,7 @@ import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
 import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
 import { TeamDot } from '../TeamDot';
+import { TowerBadges } from '../TowerBadges';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
 import { statusTagClass, TimingLabel } from './gapLabel';
@@ -46,6 +47,17 @@ const timingClass = ({
   // Sized to its text at the end of the fixed-width timing column, not stretched across it. OUT
   // and DSQ take the row's text colour
   return cn('justify-self-end', statusTagClass(status));
+};
+
+const Figure = ({ timing: { text, spoken, places } }: { timing: TimingLabel }) => {
+  if (places !== undefined) return <PlacesChange places={places} />;
+  if (!spoken) return text;
+  return (
+    <>
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{spoken}</span>
+    </>
+  );
 };
 
 /*
@@ -116,20 +128,17 @@ export const TowerRow = ({
         )}>
         <TowerPosition position={row.position} flash={flash} />
         <TeamDot driver={driver} />
-        <TowerName driver={driver} />
+        {/* The name takes what the badges leave */}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <TowerName driver={driver} />
+          <TowerBadges row={row} />
+        </span>
         <span
           className={cn(
             'text-right text-sm leading-none',
             timingClass({ tag: timing.tag, status: row.status, leads: row.position === 1 })
           )}>
-          {timing.spoken ? (
-            <>
-              <span aria-hidden="true">{timing.text}</span>
-              <span className="sr-only">{timing.spoken}</span>
-            </>
-          ) : (
-            timing.text
-          )}
+          <Figure timing={timing} />
         </span>
         {end ?? <TyreBadge compound={row.compound} />}
       </button>

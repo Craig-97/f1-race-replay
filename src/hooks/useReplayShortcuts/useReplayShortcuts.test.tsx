@@ -1,5 +1,5 @@
 import { Activity, ReactNode } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSoundSnapshot, setSoundMuted } from '~/lib/preferences';
 import { decodeTimeline } from '~/lib/replay';
@@ -65,6 +65,39 @@ describe('useReplayShortcuts', () => {
     expect(clock.get()).toBe(timeline.leaderLaps.find(start => start > 20));
     await userEvent.keyboard('{Shift>}{ArrowLeft}{/Shift}');
     expect(clock.get()).toBe(timeline.leaderLaps.findLast(start => start < 20 - 1));
+  });
+
+  it('moves to the car ahead or behind with ↑ / ↓ while one is pinned, stopping at the ends', async () => {
+    const store = renderShortcuts('visible');
+    store.getState().togglePin(2);
+    const press = async (keys: string) => {
+      await userEvent.keyboard(keys);
+      return store.getState().pinned;
+    };
+
+    expect(await press('{ArrowDown}')).toBe(3);
+    expect(await press('{ArrowUp}{ArrowUp}')).toBe(1);
+    expect(await press('{ArrowUp}')).toBe(1);
+    expect(await press('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}')).toBe(4);
+  });
+
+  it('leaves ↑ / ↓ to the page with no car pinned, and to a control or scrolling area in focus', () => {
+    const store = renderShortcuts('visible');
+    // False when the key was used: its default is prevented
+    const free = (target: Element) => fireEvent.keyDown(target, { key: 'ArrowDown' });
+    expect(free(document.body)).toBe(true);
+
+    act(() => store.getState().togglePin(2));
+    expect(free(screen.getByRole('radio'))).toBe(true);
+    const scroller = document.createElement('div');
+    scroller.tabIndex = 0;
+    document.body.append(scroller);
+    expect(free(scroller)).toBe(true);
+    scroller.remove();
+    expect(store.getState().pinned).toBe(2);
+
+    expect(free(screen.getByRole('button', { name: 'Other' }))).toBe(false);
+    expect(store.getState().pinned).toBe(3);
   });
 
   it('steps the speed with , and .', async () => {

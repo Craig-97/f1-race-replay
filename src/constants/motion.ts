@@ -22,6 +22,9 @@ export const TOWER_REORDER_SPRING = {
   visualDuration: 0.35
 } satisfies Transition;
 
+/* A badge appearing on a timing tower row */
+export const TOWER_BADGE_ENTER = { duration: 0.15, ease: 'easeOut' } as const;
+
 /* The track map car under the pointer or focus growing */
 export const CAR_HIGHLIGHT_SPRING = {
   type: 'spring',

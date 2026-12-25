@@ -19,8 +19,11 @@ export const SEEK_STEP = 10;
 
 export type Speed = (typeof SPEEDS)[number];
 
-/* `time`: the best lap time (qualifying only) */
-export type GapMode = 'interval' | 'leader' | 'time';
+/*
+ * What the tower's timing column shows. `tyres` (laps on them) and `places` (against the grid) are
+ * a race's only, `time` (the best lap time) qualifying's
+ */
+export type GapMode = 'interval' | 'leader' | 'tyres' | 'places' | 'time';
 
 /* A seek further than this (seconds) moves the tower rows without layout animation */
 const JUMP_SECONDS = 30;
@@ -111,6 +114,11 @@ export interface ReplayState {
   highlight: (driver: number | null) => void;
   /* Pins the car and opens its driver panel, or closes it when it's already pinned */
   togglePin: (driver: number, options?: { keyboard?: boolean }) => void;
+  /*
+   * With a car pinned, pins the one ahead (-1) or behind (1) in the tower instead, stopping at
+   * either end. Focus stays where it is.
+   */
+  pinNeighbour: (direction: 1 | -1) => void;
   unpin: () => void;
   /* Opens the race feed (closing the driver panel), or closes it */
   toggleFeed: (options?: { keyboard?: boolean }) => void;
@@ -308,6 +316,13 @@ export const createReplayStore = ({
           pinnedByKeyboard: keyboard,
           feedOpen: false
         })),
+      pinNeighbour: direction =>
+        set(s => {
+          const index = s.tower.rows.findIndex(row => row.driver === s.pinned);
+          const next = index === -1 ? undefined : s.tower.rows.at(Math.max(index + direction, 0));
+          // The pointer may still rest on the row that was clicked: the map follows the new car
+          return next ? { pinned: next.driver, pinnedByKeyboard: false, highlighted: null } : s;
+        }),
       unpin: () => set({ pinned: null }),
       toggleFeed: ({ keyboard = false } = {}) =>
         set(s => ({ feedOpen: !s.feedOpen, feedByKeyboard: keyboard, pinned: null })),
