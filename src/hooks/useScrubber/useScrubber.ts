@@ -40,6 +40,8 @@ export const useScrubber = () => {
   const [point, setPoint] = useState<ScrubPoint | null>(null);
   const dragging = useRef(false);
   const letGo = useRef<(() => void) | null>(null);
+  /* Just let go: the slider's own drag ends after ours, and may still report where the pointer was */
+  const settling = useRef(false);
 
   const { duration } = store.getState().timeline;
 
@@ -87,14 +89,19 @@ export const useScrubber = () => {
     };
     const stop = () => {
       dragging.current = false;
+      settling.current = true;
+      setTimeout(() => {
+        settling.current = false;
+      });
       letGo.current = null;
       window.removeEventListener('pointermove', move);
       for (const type of RELEASES) window.removeEventListener(type, end);
     };
     const end = (released: Event) => {
-      if ('pointerId' in released && released.type !== 'contextmenu') {
-        if (released.pointerId !== pointerId) return;
-      }
+      if (released.type === 'contextmenu') {
+        // A finger held still sends one too, and goes on dragging
+        if (pointerType === 'touch') return;
+      } else if ('pointerId' in released && released.pointerId !== pointerId) return;
       stop();
       release();
       // A mouse still on the bar goes on previewing
@@ -121,7 +128,7 @@ export const useScrubber = () => {
 
   /* The slider's own changes (assistive tech); while dragging they are the drag's, done already */
   const onChange = (time: number) => {
-    if (!dragging.current) store.getState().seek(time);
+    if (!dragging.current && !settling.current) store.getState().seek(time);
   };
 
   // Hiding the page takes the pointer's events with it

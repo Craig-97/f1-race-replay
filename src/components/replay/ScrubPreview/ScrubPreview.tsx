@@ -26,7 +26,7 @@ export const ScrubPreview = ({ point }: { point: ScrubPoint | null }) => (
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={SCRUB_PREVIEW_FADE}
-        className="pointer-events-none absolute inset-x-0 bottom-full z-10">
+        className="pointer-events-none absolute inset-x-[3px] bottom-full z-10">
         <Details point={point} />
       </m.div>
     ) : null}

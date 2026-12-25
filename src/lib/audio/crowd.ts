@@ -48,6 +48,8 @@ export const createCrowd = () => {
     playing = undefined;
     const now = context.currentTime;
     gain.gain.cancelScheduledValues(now);
+    // From where a fade-in still running had got to, or it would click
+    gain.gain.setValueAtTime(gain.gain.value, now);
     gain.gain.setTargetAtTime(0, now, FADE_OUT);
     source.stop(now + STOP_AFTER);
   };

@@ -196,6 +196,34 @@ describe('Scrubber', () => {
       expect(clock.get()).toBeCloseTo(50);
     });
 
+    it("ignores the slider's own last change on release, then listens to it again", async () => {
+      const { store } = renderScrubber();
+      const { clock } = store.getState();
+      fireEvent.pointerDown(slider(), at(20));
+      fireEvent.pointerMove(window, at(60, -44));
+      expect(clock.get()).toBeCloseTo(40);
+      fireEvent.pointerUp(window, at(60, -44));
+      fireEvent.change(slider(), { target: { value: '60' } });
+      expect(clock.get()).toBeCloseTo(40);
+
+      await new Promise(resolve => setTimeout(resolve));
+      fireEvent.change(slider(), { target: { value: '70' } });
+      expect(clock.get()).toBe(70);
+    });
+
+    it('keeps hold of a finger held still, which sends a context menu event', () => {
+      const { store } = renderScrubber();
+      const touch = { pointerType: 'touch' };
+      fireEvent.pointerDown(slider(), { ...at(20), ...touch });
+      fireEvent.contextMenu(slider());
+      expect(store.getState().scrubbing).toBe(true);
+      expect(preview()).not.toBeNull();
+      fireEvent.pointerMove(window, { ...at(30), ...touch });
+      expect(store.getState().clock.get()).toBeCloseTo(30);
+      fireEvent.pointerUp(window, { ...at(30), ...touch });
+      expect(store.getState().scrubbing).toBe(false);
+    });
+
     it('moves nothing when taken hold of at the playhead', () => {
       const { store } = renderScrubber();
       act(() => store.getState().seek(50));
