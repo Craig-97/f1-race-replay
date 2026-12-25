@@ -106,7 +106,8 @@ describe('FeedPanel', () => {
   it('has no auto-play switch in a race without radio', async () => {
     renderStage({ radio: [] });
     await userEvent.click(feedButton());
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(await screen.findByRole('switch', { name: 'Pop-up cards' })).toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Auto-play radio' })).not.toBeInTheDocument();
   });
 });
 
@@ -136,6 +137,66 @@ describe('EventCard', () => {
     act(() => store.getState().seek(60));
     expect(screen.queryByText('D2 is out of the race')).not.toBeInTheDocument();
     expect(store.getState().radio).toBeNull();
+  });
+
+  /* The card's own text: the feed has its events in a list */
+  const cards = () =>
+    screen.queryAllByText('D2 is out of the race').filter(text => !text.closest('li'));
+
+  it('shows none while the race feed is open, and clears one that is up', async () => {
+    const { store } = renderStage();
+    act(() => store.getState().seek(49));
+    act(() => store.getState().play());
+    playTo(store, 50);
+    expect(cards()).toHaveLength(1);
+
+    await userEvent.click(feedButton());
+    await waitFor(() => expect(cards()).toHaveLength(0));
+
+    act(() => store.getState().seek(49));
+    playTo(store, 50);
+    expect(cards()).toHaveLength(0);
+    // Closing the feed doesn't bring back what went by
+    await userEvent.click(feedButton());
+    expect(cards()).toHaveLength(0);
+  });
+
+  it('shows none with "Pop-up cards" off, which is remembered, but still what is coming up', async () => {
+    const { store } = renderStage({ overtakes: [] });
+    await userEvent.click(feedButton());
+    const popUps = await screen.findByRole('switch', { name: 'Pop-up cards' });
+    expect(popUps).toBeChecked();
+    await userEvent.click(popUps);
+    expect(popUps).not.toBeChecked();
+    expect(localStorage.getItem('f1-replay.pop-up-cards.v1')).toBe('off');
+
+    // A jump with the feed open says nothing over the map
+    act(() => store.getState().seekMoment(1));
+    expect(screen.queryByText('Coming up')).not.toBeInTheDocument();
+    await userEvent.click(feedButton());
+    expect(screen.getByText('Coming up')).toBeInTheDocument();
+
+    act(() => store.getState().seek(49));
+    act(() => store.getState().play());
+    playTo(store, 50);
+    expect(cards()).toHaveLength(0);
+
+    await userEvent.click(feedButton());
+    await userEvent.click(screen.getByRole('switch', { name: 'Pop-up cards' }));
+    expect(localStorage.getItem('f1-replay.pop-up-cards.v1')).toBe('on');
+  });
+
+  it('still auto-plays radio with the cards off', async () => {
+    localStorage.setItem('f1-replay.pop-up-cards.v1', 'off');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'f1-replay.pop-up-cards.v1' }));
+    const { store } = renderStage();
+    act(() => store.getState().seek(34.9));
+    act(() => store.getState().play());
+    playTo(store, 35);
+    expect(store.getState().radio).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stop D1 radio' })).not.toBeInTheDocument();
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'f1-replay.pop-up-cards.v1' }));
   });
 });
 

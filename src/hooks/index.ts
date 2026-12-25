@@ -17,6 +17,7 @@ export * from './useOutlineDraw';
 export * from './useOutlineDrawLoop';
 export * from './usePanelArrival';
 export * from './usePopover';
+export * from './usePopUpCards';
 export * from './usePositionFlash';
 export * from './usePreviewPlayback';
 export * from './useRadioAutoPlay';

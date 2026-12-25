@@ -7,6 +7,7 @@ import { FEED_BUTTON_ID, FEED_PANEL_ID } from '~/constants';
 import { feedCountAt } from '~/lib/replay';
 import { useReplayStore } from '~/state/replay';
 import { FeedRow } from '../FeedRow';
+import { PopUpCardsSwitch } from '../PopUpCardsSwitch';
 import { RadioAutoPlaySwitch } from '../RadioAutoPlaySwitch';
 import { ReplayPanel } from '../ReplayPanel';
 import { FEED_FILTERS, FeedFilter, NOTHING_YET, NOTHING_YET_QUALIFYING } from './constants';
@@ -68,7 +69,10 @@ const OpenFeed = ({ filter, onFilterChange }: OpenFeedProps) => {
             className="font-display text-lg leading-tight font-bold tracking-wide uppercase italic">
             {name}
           </h2>
-          {hasRadio ? <RadioAutoPlaySwitch /> : null}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <PopUpCardsSwitch />
+            {hasRadio ? <RadioAutoPlaySwitch /> : null}
+          </div>
         </div>
         <SegmentedControl
           aria-label="Show"
