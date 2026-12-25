@@ -23,6 +23,8 @@ export interface FeedEvent {
   url: string | null;
   /* It gets a card over the map as the replay plays through it. The rest are in the feed only */
   card: boolean;
+  /* Everyone is told it: its card gives way to nothing lesser ("Final lap") */
+  landmark?: boolean;
 }
 
 export type Draft = Pick<FeedEvent, 'time' | 'kind' | 'text'> & Partial<FeedEvent>;
@@ -47,7 +49,11 @@ export const retirements = ({ classification, progress, chequered }: DecodedTime
     .filter(({ time }) => time > 0 && time < chequered);
 
 /* The pit visits made while the race was running (cars wait in the lane under a red flag) */
-export const racingStops = ({ pits, trackStatus, lightsOut }: DecodedTimeline) =>
+export const racingStops = ({
+  pits,
+  trackStatus,
+  lightsOut
+}: Pick<DecodedTimeline, 'pits' | 'trackStatus' | 'lightsOut'>) =>
   Object.entries(pits).flatMap(([driver, visits]) =>
     visits
       .filter(
@@ -110,6 +116,30 @@ export const toFeed = (drafts: Draft[], timeline: DecodedTimeline): FeedEvent[] 
       ...event
     }));
 
+/* A race shorter than this has no "laps to go" cards */
+const SHORTEST_COUNTDOWN = 10;
+const LAPS_TO_GO = 5;
+
+/*
+ * "5 laps to go" and "Final lap", as the leader starts them. A race stopped for good under a red
+ * flag has neither: its last lap was only known afterwards.
+ */
+const lapCards = ({ totalLaps, leaderLaps, trackStatus, chequered }: DecodedTimeline): Draft[] => {
+  const reds = trackStatus.filter(({ kind }) => kind === 'red');
+  const stoppedForGood = reds.some(({ to }) => to >= chequered);
+  if (totalLaps < SHORTEST_COUNTDOWN || stoppedForGood) return [];
+  const card = { kind: 'track' as const, card: true, landmark: true };
+  const toGo = leaderLaps.at(totalLaps - LAPS_TO_GO);
+  const last = leaderLaps.at(totalLaps - 1);
+  const underRed = (time: number) => reds.some(({ from, to }) => from <= time && time < to);
+  return [
+    ...(toGo !== undefined && !underRed(toGo)
+      ? [{ ...card, time: toGo, text: `${LAPS_TO_GO} laps to go` }]
+      : []),
+    ...(last !== undefined ? [{ ...card, time: last, text: 'Final lap' }] : [])
+  ];
+};
+
 /*
  * The race's story, oldest first: what race control said, team radio, and what happened on track.
  * Each event's text says only what was known at its time, since the feed shows it from then on.
@@ -131,6 +161,7 @@ export const raceFeed = (timeline: DecodedTimeline): FeedEvent[] => {
       tone: 'red' as const,
       card: true
     })),
+    ...lapCards(timeline),
     ...topStops(timeline).map(stop => ({ ...stop, kind: 'track' as const, card: true })),
     // Told as the car leaves, when its stop is known
     ...racingStops(timeline).map(({ to, driver, stopped }) => ({

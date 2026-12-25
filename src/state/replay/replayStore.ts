@@ -19,8 +19,11 @@ export const SEEK_STEP = 10;
 
 export type Speed = (typeof SPEEDS)[number];
 
-/* `time`: the best lap time (qualifying only) */
-export type GapMode = 'interval' | 'leader' | 'time';
+/*
+ * What the tower's timing column shows. `tyres` (laps on them) and `places` (against the grid) are
+ * a race's only, `time` (the best lap time) qualifying's
+ */
+export type GapMode = 'interval' | 'leader' | 'tyres' | 'places' | 'time';
 
 /* A seek further than this (seconds) moves the tower rows without layout animation */
 const JUMP_SECONDS = 30;
@@ -46,6 +49,8 @@ export interface ReplayState {
    * not state: the map reads it without React rendering. Set once at creation, never replaced.
    */
   clock: MotionValue<number>;
+  /* The furthest `clock` has been, by playing or a jump, since the page opened */
+  reached: MotionValue<number>;
   /*
    * The Play / Pause button under the map, for handing focus to it. Set once at creation; React
    * fills it in while the button is mounted.
@@ -111,6 +116,11 @@ export interface ReplayState {
   highlight: (driver: number | null) => void;
   /* Pins the car and opens its driver panel, or closes it when it's already pinned */
   togglePin: (driver: number, options?: { keyboard?: boolean }) => void;
+  /*
+   * With a car pinned, pins the one ahead (-1) or behind (1) in the tower instead, stopping at
+   * either end. Focus stays where it is.
+   */
+  pinNeighbour: (direction: 1 | -1) => void;
   unpin: () => void;
   /* Opens the race feed (closing the driver panel), or closes it */
   toggleFeed: (options?: { keyboard?: boolean }) => void;
@@ -142,6 +152,11 @@ const sameRow = (a: TowerRow | undefined, b: TowerRow) =>
   a.status === b.status &&
   a.best === b.best &&
   a.eliminated === b.eliminated &&
+  a.tyreAge === b.tyreAge &&
+  a.places === b.places &&
+  a.penalty === b.penalty &&
+  a.investigated === b.investigated &&
+  a.fastest === b.fastest &&
   sameGap(a.gap, b.gap) &&
   sameGap(a.interval, b.interval);
 
@@ -198,6 +213,8 @@ export const createReplayStore = ({
       text: session.describe(timeline, tower)
     });
     const clock = motionValue(0);
+    const reached = motionValue(0);
+    clock.on('change', time => reached.set(Math.max(reached.get(), time)));
 
     const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
 
@@ -262,6 +279,7 @@ export const createReplayStore = ({
       moments: session.moments(timeline),
       stops: session.stops(timeline),
       clock,
+      reached,
       playButtonRef: { current: null },
       seekId: 0,
       ...opening(),
@@ -303,6 +321,13 @@ export const createReplayStore = ({
           pinnedByKeyboard: keyboard,
           feedOpen: false
         })),
+      pinNeighbour: direction =>
+        set(s => {
+          const index = s.tower.rows.findIndex(row => row.driver === s.pinned);
+          const next = index === -1 ? undefined : s.tower.rows.at(Math.max(index + direction, 0));
+          // The pointer may still rest on the row that was clicked: the map follows the new car
+          return next ? { pinned: next.driver, pinnedByKeyboard: false, highlighted: null } : s;
+        }),
       unpin: () => set({ pinned: null }),
       toggleFeed: ({ keyboard = false } = {}) =>
         set(s => ({ feedOpen: !s.feedOpen, feedByKeyboard: keyboard, pinned: null })),
@@ -320,6 +345,7 @@ export const createReplayStore = ({
       reset: () => {
         markSeek();
         clock.set(0);
+        reached.set(0);
         set(s => {
           const fresh = opening();
           return { ...fresh, tower: shareTower(s.tower, fresh.tower), jumped: true };

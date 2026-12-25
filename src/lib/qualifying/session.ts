@@ -17,6 +17,7 @@ export const QUALIFYING_SESSION: SessionKind = {
   ],
   describe: (timeline, { part = 0, left = 0 }) =>
     `${partName(qualifyingOf(timeline), part)}, ${formatTimeLeft(left)} left`,
+  lead: ({ rows }) => (rows[0]?.best == null ? null : 'fastest'),
   feedName: 'Session feed',
   figures: 'leader'
 };

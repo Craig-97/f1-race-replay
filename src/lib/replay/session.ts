@@ -17,6 +17,8 @@ export interface SessionKind {
   stops: (timeline: DecodedTimeline) => number[];
   /* The scrubber's value in words */
   describe: (timeline: DecodedTimeline, view: TowerView) => string;
+  /* What the first row is doing, after its driver's code: "leads"; null for nothing yet */
+  lead: (view: TowerView) => string | null;
   feedName: string;
   /* What the tower's figures show as the replay opens */
   figures: 'interval' | 'leader';
@@ -29,6 +31,7 @@ export const RACE_SESSION: SessionKind = {
   stops: timeline => timeline.leaderLaps,
   describe: ({ totalLaps }, { lap, clock }) =>
     `Lap ${lap} of ${totalLaps}, ${formatRaceClock(clock)}`,
+  lead: ({ clock }) => (clock < 0 ? null : 'leads'),
   feedName: 'Race feed',
   figures: 'interval'
 };

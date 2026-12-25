@@ -1,6 +1,9 @@
+import { createCrowd } from './crowd';
+
 /*
- * The start sounds, made with the Web Audio API (nothing sampled, no audio files): a soft beep
- * per light, a thick engine rev that builds towards lights out, and an engine roar off the line.
+ * The start sounds, made with the Web Audio API: a soft beep per light, a thick engine rev that
+ * builds towards lights out, and an engine roar off the line. Nothing in them is sampled; the
+ * crowd behind them (`crowd.ts`) is a recording.
  * Browser-only, and nothing runs at import: the `AudioContext` is made by `unlock`, which must be
  * called from a click or key press.
  */
@@ -168,6 +171,7 @@ export const createStartAudio = () => {
   let master: GainNode | undefined;
   let rev: RevVoice | undefined;
   let noise: AudioBuffer | undefined;
+  const crowd = createCrowd();
   let muted = false;
   let suspendTimer: ReturnType<typeof setTimeout> | undefined;
   /* Context time the launch voice finishes at: a pause waits for it, so it isn't cut off */
@@ -336,8 +340,19 @@ export const createStartAudio = () => {
     rev?.gain.gain.setTargetAtTime(0, now, REV_SILENCE);
   };
 
+  /* Loads the crowd, once there is a context to decode it: harmless to call again */
+  const loadCrowd = () => {
+    if (context) crowd.load(context);
+  };
+
+  /* Plays the crowd from `offset` seconds into its recording, or (null) fades it out */
+  const setCrowd = (offset: number | null) => {
+    if (context && master) crowd.set(offset, { context, destination: master });
+  };
+
   const close = () => {
     cancelSuspend();
+    crowd.close();
     const closing = context;
     launchEnds = 0;
     context = undefined;
@@ -347,7 +362,18 @@ export const createStartAudio = () => {
     if (closing && closing.state !== 'closed') void closing.close();
   };
 
-  return { unlock, suspend, setMuted, setRev, beep, launch, close };
+  return {
+    unlock,
+    suspend,
+    setMuted,
+    setRev,
+    beep,
+    launch,
+    loadCrowd,
+    crowdReady: crowd.ready,
+    setCrowd,
+    close
+  };
 };
 
 export type StartAudio = ReturnType<typeof createStartAudio>;

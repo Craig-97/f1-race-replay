@@ -7,6 +7,7 @@ export const shortcutsFor = (isQualifying: boolean) => [
     action: isQualifying ? 'Previous / next part' : 'Previous / next lap'
   },
   { keys: ['P', 'N'], action: 'Previous / next moment' },
+  { keys: ['↑', '↓'], action: 'Car ahead / behind (driver selected)' },
   { keys: [',', '.'], action: 'Slower / faster' },
   { keys: ['F'], action: `Open / close the ${isQualifying ? 'session' : 'race'} feed` },
   { keys: ['M'], action: 'Mute / unmute sound' },
@@ -18,6 +19,8 @@ export const shortcutsFor = (isQualifying: boolean) => [
 export const SPOKEN: Record<string, string> = {
   '←': 'Left arrow',
   '→': 'Right arrow',
+  '↑': 'Up arrow',
+  '↓': 'Down arrow',
   Esc: 'Escape'
 };
 

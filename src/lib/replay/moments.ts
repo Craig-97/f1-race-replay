@@ -13,7 +13,7 @@ export interface Moment {
 const LEAD_IN = 5;
 
 /* Moments this close (seconds) are one: a jump to the first plays through them all */
-const TOGETHER = 8;
+export const MOMENT_SPAN = 8;
 
 /* "Previous" this soon (seconds) after a jump goes to the moment before, not to the same one */
 const GRACE = 2;
@@ -54,7 +54,7 @@ export const joinMoments = (all: Moment[]): Moment[] => {
   const moments: Moment[] = [];
   for (const moment of all.toSorted((a, b) => a.time - b.time)) {
     const last = moments.at(-1);
-    if (last && moment.time - last.time <= TOGETHER) last.text += `, ${moment.text}`;
+    if (last && moment.time - last.time <= MOMENT_SPAN) last.text += `, ${moment.text}`;
     else moments.push({ ...moment });
   }
   return moments;

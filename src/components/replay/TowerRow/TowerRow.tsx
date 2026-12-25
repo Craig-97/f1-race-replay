@@ -3,14 +3,17 @@
 import { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { m, useReducedMotion } from 'motion/react';
-import { TyreBadge } from '~/components/ui';
+import { PlacesChange, TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
-import { usePositionFlash } from '~/hooks';
+import { FastestLapFlash, usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
+import { formatLapTime } from '~/lib/season';
 import { useReplayStore } from '~/state/replay';
 import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
+import { FastestLapSweep } from '../FastestLapSweep';
 import { TeamDot } from '../TeamDot';
+import { TowerBadges } from '../TowerBadges';
 import { TowerName } from '../TowerName';
 import { TowerPosition } from '../TowerPosition';
 import { statusTagClass, TimingLabel } from './gapLabel';
@@ -30,6 +33,8 @@ interface TowerRowProps {
   pinned: boolean;
   /* False for a long seek: the row jumps to its place */
   animate: boolean;
+  /* The car has just set the fastest lap: the row lights up, its time in the timing column */
+  newFastest?: FastestLapFlash;
 }
 
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
@@ -48,6 +53,17 @@ const timingClass = ({
   return cn('justify-self-end', statusTagClass(status));
 };
 
+const Figure = ({ timing: { text, spoken, places } }: { timing: TimingLabel }) => {
+  if (places !== undefined) return <PlacesChange places={places} />;
+  if (!spoken) return text;
+  return (
+    <>
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{spoken}</span>
+    </>
+  );
+};
+
 /*
  * One car in the timing tower. A button: hovering or keyboard-focusing it emphasises the car on the
  * map, clicking pins that and opens the driver's panel (click again, or Escape, to close it).
@@ -63,13 +79,16 @@ export const TowerRow = ({
   gone,
   highlighted,
   pinned,
-  animate
+  animate,
+  newFastest
 }: TowerRowProps) => {
   const reduceMotion = useReducedMotion();
   const { highlight, togglePin } = useReplayStore(
     useShallow(s => ({ highlight: s.highlight, togglePin: s.togglePin }))
   );
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
+  // Never over a PIT tag
+  const lapTime = newFastest && !timing.tag ? formatLapTime(newFastest.time) : null;
 
   return (
     <m.li
@@ -82,6 +101,7 @@ export const TowerRow = ({
         'relative rounded-md bg-bar lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
         flash?.kind === 'gain' && 'z-1'
       )}>
+      {newFastest ? <FastestLapSweep key={newFastest.time} /> : null}
       <button
         type="button"
         id={towerRowId(driver.number)}
@@ -116,20 +136,21 @@ export const TowerRow = ({
         )}>
         <TowerPosition position={row.position} flash={flash} />
         <TeamDot driver={driver} />
-        <TowerName driver={driver} />
+        {/* The name takes what the badges leave */}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <TowerName driver={driver} />
+          <TowerBadges row={row} />
+        </span>
         <span
           className={cn(
             'text-right text-sm leading-none',
-            timingClass({ tag: timing.tag, status: row.status, leads: row.position === 1 })
+            timingClass({
+              tag: timing.tag,
+              status: row.status,
+              leads: row.position === 1 || lapTime !== null
+            })
           )}>
-          {timing.spoken ? (
-            <>
-              <span aria-hidden="true">{timing.text}</span>
-              <span className="sr-only">{timing.spoken}</span>
-            </>
-          ) : (
-            timing.text
-          )}
+          {lapTime ?? <Figure timing={timing} />}
         </span>
         {end ?? <TyreBadge compound={row.compound} />}
       </button>

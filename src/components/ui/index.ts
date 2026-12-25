@@ -18,6 +18,8 @@ export * from './SegmentedControl';
 export * from './Skeleton';
 export * from './SoundOffIcon';
 export * from './SoundOnIcon';
+export * from './StopwatchIcon';
 export * from './TabNav';
 export * from './TeamBar';
 export * from './TyreBadge';
+export * from './WarningIcon';

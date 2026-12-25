@@ -42,11 +42,17 @@ export class FakeNode {
   detune = new FakeParam();
   loop = false;
   started = false;
+  stopped = false;
+  /* Seconds into its buffer it started from */
+  offset = 0;
   constructor(readonly kind: string) {}
   connect = () => undefined;
-  stop = () => undefined;
-  start() {
+  stop() {
+    this.stopped = true;
+  }
+  start(_when = 0, offset = 0) {
     this.started = true;
+    this.offset = offset;
   }
   getChannelData() {
     return new Float32Array(8);
@@ -78,6 +84,8 @@ export class FakeAudioContext {
   createBiquadFilter = () => this.make('filter');
   createBufferSource = () => this.make('source');
   createBuffer = () => this.make('buffer');
+  decodeAudioData = (data: ArrayBuffer): Promise<unknown> =>
+    data.byteLength > 0 ? Promise.resolve('crowd') : Promise.reject(new Error('Bad file'));
 
   resume() {
     this.state = 'running';

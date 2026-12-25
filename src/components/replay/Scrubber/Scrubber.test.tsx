@@ -130,6 +130,116 @@ describe('Scrubber', () => {
     expect(store.getState()).toMatchObject({ playing: true, scrubbing: false });
   });
 
+  describe('with a bar 1000 px long', () => {
+    // 0.1 s of the replay a pixel, from 3 px in; the bar's middle is 22 px down
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
+        DOMRect.fromRect({ x: 0, y: 0, width: 1006, height: 44 })
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const at = (seconds: number, y = 22) => ({
+      clientX: 3 + seconds * 10,
+      clientY: y,
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0
+    });
+    const preview = () => document.querySelector('[data-scrub-preview]')?.textContent ?? null;
+
+    it('previews under the mouse without moving the replay, telling only what was reached', () => {
+      const { store } = renderScrubber();
+      fireEvent.pointerMove(slider(), at(35));
+      expect(preview()).toBe('Lap 1 of 3, 0:00:25');
+      expect(store.getState().clock.get()).toBe(0);
+
+      act(() => store.getState().seek(60));
+      fireEvent.pointerMove(slider(), at(35));
+      expect(preview()).toContain('D1 leads');
+      act(() => store.getState().seek(0));
+      fireEvent.pointerMove(slider(), at(35));
+      expect(preview()).toContain('D1 leads');
+
+      act(() => store.getState().reset());
+      fireEvent.pointerMove(slider(), at(35));
+      expect(preview()).toBe('Lap 1 of 3, 0:00:25');
+    });
+
+    it('has no preview for a finger that is not dragging, or once the pointer leaves', async () => {
+      renderScrubber();
+      fireEvent.pointerMove(slider(), { ...at(35), pointerType: 'touch' });
+      expect(preview()).toBeNull();
+      fireEvent.pointerMove(slider(), at(35));
+      fireEvent.pointerLeave(slider());
+      await waitFor(() => expect(preview()).toBeNull());
+    });
+
+    it('goes where it is pressed, follows the pointer, and slows down away from the bar', () => {
+      const { store } = renderScrubber();
+      const { clock } = store.getState();
+      fireEvent.pointerDown(slider(), at(20));
+      expect(clock.get()).toBeCloseTo(20);
+      fireEvent.pointerMove(window, at(40));
+      expect(clock.get()).toBeCloseTo(40);
+      expect(preview()).not.toContain('Fine');
+
+      // 60 px above: half as far
+      fireEvent.pointerMove(window, at(60, -44));
+      expect(clock.get()).toBeCloseTo(50);
+      expect(preview()).toContain('Fine');
+
+      fireEvent.pointerUp(window, at(60, -44));
+      expect(clock.get()).toBeCloseTo(50);
+      expect(store.getState().scrubbing).toBe(false);
+      fireEvent.pointerMove(window, at(90));
+      expect(clock.get()).toBeCloseTo(50);
+    });
+
+    it("ignores the slider's own last change on release, then listens to it again", async () => {
+      const { store } = renderScrubber();
+      const { clock } = store.getState();
+      fireEvent.pointerDown(slider(), at(20));
+      fireEvent.pointerMove(window, at(60, -44));
+      expect(clock.get()).toBeCloseTo(40);
+      fireEvent.pointerUp(window, at(60, -44));
+      fireEvent.change(slider(), { target: { value: '60' } });
+      expect(clock.get()).toBeCloseTo(40);
+
+      await new Promise(resolve => setTimeout(resolve));
+      fireEvent.change(slider(), { target: { value: '70' } });
+      expect(clock.get()).toBe(70);
+    });
+
+    it('keeps hold of a finger held still, which sends a context menu event', () => {
+      const { store } = renderScrubber();
+      const touch = { pointerType: 'touch' };
+      fireEvent.pointerDown(slider(), { ...at(20), ...touch });
+      fireEvent.contextMenu(slider());
+      expect(store.getState().scrubbing).toBe(true);
+      expect(preview()).not.toBeNull();
+      fireEvent.pointerMove(window, { ...at(30), ...touch });
+      expect(store.getState().clock.get()).toBeCloseTo(30);
+      fireEvent.pointerUp(window, { ...at(30), ...touch });
+      expect(store.getState().scrubbing).toBe(false);
+    });
+
+    it('moves nothing when taken hold of at the playhead', () => {
+      const { store } = renderScrubber();
+      act(() => store.getState().seek(50));
+      fireEvent.pointerDown(slider(), at(50.4));
+      expect(store.getState().clock.get()).toBe(50);
+      // Straight up: slower, but still the furthest moment reached, so it still says who leads
+      fireEvent.pointerMove(window, at(50.4, -44));
+      expect(store.getState().clock.get()).toBe(50);
+      expect(preview()).toContain('Fine');
+      expect(preview()).toContain('D1 leads');
+      fireEvent.pointerMove(window, at(50.4));
+      fireEvent.pointerMove(window, at(51.4));
+      expect(store.getState().clock.get()).toBeCloseTo(51);
+    });
+  });
+
   it('has no bands in a race without a Safety Car', () => {
     const { container } = renderScrubber({ trackStatus: [] });
 

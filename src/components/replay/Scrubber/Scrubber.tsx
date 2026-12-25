@@ -1,10 +1,12 @@
 'use client';
 
-import { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { KeyboardEvent, ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { m, useTransform } from 'motion/react';
+import { useScrubber } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { useReplayStore, useReplayStoreApi } from '~/state/replay';
+import { ScrubPreview } from '../ScrubPreview';
 import { scrubKey } from './scrubKeys';
 
 interface ScrubberProps {
@@ -15,7 +17,8 @@ interface ScrubberProps {
 /*
  * The replay's timeline: a native range slider over the whole race, drawn as a bar with a tick
  * at each of the leader's lap starts (or each part of qualifying), yellow bands for Safety Car and VSC periods and red for red
- * flags, and marks above it for the key moments. Dragging or clicking seeks (playback carries on from there once the pointer lets go);
+ * flags, and marks above it for the key moments. Dragging or clicking seeks (playback carries on from there once the pointer lets go), and a mouse
+ * over the bar previews it (`useScrubber`, `ScrubPreview`);
  * keys step 10 s, a lap, or to either end. The drawn playhead and played part follow the clock
  * motion value without React rendering. The slider's own value and value text ("Lap 23 of 58,
  * 0:41:07") hold still during playback, or a screen reader on it would never stop talking: they
@@ -23,36 +26,16 @@ interface ScrubberProps {
  */
 export const Scrubber = ({ marks }: ScrubberProps) => {
   const store = useReplayStoreApi();
-  const { clock, timeline, seek, grab, release, reported } = useReplayStore(
-    useShallow(s => ({
-      clock: s.clock,
-      timeline: s.timeline,
-      seek: s.seek,
-      grab: s.grab,
-      release: s.release,
-      reported: s.reported
-    }))
+  const { clock, timeline, reported } = useReplayStore(
+    useShallow(s => ({ clock: s.clock, timeline: s.timeline, reported: s.reported }))
   );
+  const { point, onChange, pointerHandlers } = useScrubber();
   const { duration, trackStatus } = timeline;
   const ticks = useReplayStore(s => s.stops);
   const moments = useReplayStore(s => s.moments);
   const played = useTransform(clock, t => t / duration);
   // A share of the playhead layer's own width, which is the track's
   const playhead = useTransform(clock, t => `${(t / duration) * 100}%`);
-
-  // The clock waits while the pointer holds the slider. A release the page never hears about
-  // (a context menu or another window taking the pointer) must still let go.
-  const startDrag = (event: PointerEvent) => {
-    // Ctrl + click opens the context menu on macOS
-    if (event.button !== 0 || event.ctrlKey) return;
-    grab();
-    const releases = ['pointerup', 'pointercancel', 'contextmenu', 'blur'] as const;
-    const end = () => {
-      release();
-      for (const type of releases) window.removeEventListener(type, end);
-    };
-    for (const type of releases) window.addEventListener(type, end);
-  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -130,11 +113,12 @@ export const Scrubber = ({ marks }: ScrubberProps) => {
         max={duration}
         step="any"
         value={reported.time}
-        onChange={event => seek(Number(event.currentTarget.value))}
-        onPointerDown={startDrag}
+        onChange={event => onChange(Number(event.currentTarget.value))}
+        {...pointerHandlers}
         onKeyDown={onKeyDown}
-        className="absolute inset-0 scrubber-input size-full rounded-md"
+        className="absolute inset-0 scrubber-input size-full touch-pan-y rounded-md"
       />
+      <ScrubPreview point={point} />
     </div>
   );
 };

@@ -38,6 +38,10 @@ const OpenPanel = ({ driver }: { driver: number }) => {
       keyboard={keyboard}
       onClose={unpin}
       openerId={towerRowId(driver)}>
+      {/* Says who it is now when ↑ / ↓ move to another car: focus doesn't move */}
+      <span role="status" className="sr-only">
+        {details.name}
+      </span>
       {/* Another driver: the content fades in again, the panel stays */}
       <m.div
         key={driver}

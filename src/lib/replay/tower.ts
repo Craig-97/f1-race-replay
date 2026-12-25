@@ -1,6 +1,7 @@
 import { DecodedTimeline, StintSpan } from './decode';
 import { lastAtOrBefore, lastTimedAtOrBefore } from './interpolate';
 import { lapAt, TrackStatus, trackStatusAt } from './status';
+import { investigatedAt, penaltyAt } from './stewards';
 import { TyreCompound } from './types';
 
 /* A time gap, or how many laps down */
@@ -19,6 +20,15 @@ export interface TowerRow {
   interval: Gap;
   compound: TyreCompound;
   status: CarStatus;
+  /* Laps on the tyre in use; null when unknown (a race only, as the rest down to `fastest`) */
+  tyreAge?: number | null;
+  /* Places gained (negative: lost) against the grid, from lights out; null without a place on it */
+  places?: number | null;
+  /* The penalty still to serve: "5s", "DT" (drive-through) or "SG" (stop-go) */
+  penalty?: string | null;
+  investigated?: boolean;
+  /* The quickest lap completed so far is this car's */
+  fastest?: boolean;
   /* Qualifying: the best time (ms) in the part, or the last one the driver ran */
   best?: number | null;
   /* Qualifying: knocked out */
@@ -65,6 +75,7 @@ interface Car {
   gap: number | null;
   interval: number | null;
   compound: TyreCompound;
+  tyreAge: number | null;
   status: CarStatus;
 }
 
@@ -90,6 +101,21 @@ export const compoundOf = (stints: StintSpan[], lap: number): TyreCompound => {
   const covering = stints.find(stint => stint.firstLap <= lap && lap <= stint.lastLap);
   const begun = stints.findLast(stint => stint.firstLap <= lap);
   return (covering ?? begun ?? stints[0])?.compound ?? 'unknown';
+};
+
+/*
+ * Laps on the tyre in use: its age when fitted plus the laps completed on it, as
+ * `currentTyreAge` counts them for the driver panel. Null when unknown.
+ */
+const tyreAgeOf = (
+  timeline: DecodedTimeline,
+  { driver, time, lap }: { driver: number; time: number; lap: number }
+) => {
+  const stint = timeline.stints[driver]?.findLast(({ firstLap }) => firstLap <= lap);
+  if (!stint || stint.tyreAgeAtStart === null) return null;
+  // The last lap has no next one, so it is still the car's lap once it's over
+  const end = timeline.driverLaps[driver]?.[lap - 1]?.sectorEnds[2] ?? Infinity;
+  return stint.tyreAgeAtStart + lap - stint.firstLap + (end <= time ? 1 : 0);
 };
 
 const statusOf = (
@@ -119,6 +145,7 @@ const carAt = (timeline: DecodedTimeline, { driver, time }: { driver: number; ti
     gap: gaps[gapIndex] ?? null,
     interval: timeline.intervals[driver]?.[gapIndex] ?? null,
     compound: compoundOf(timeline.stints[driver] ?? [], lap),
+    tyreAge: tyreAgeOf(timeline, { driver, time, lap }),
     status: statusOf(timeline, { driver, time })
   };
 };
@@ -175,17 +202,28 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
   const sorted = cars.toSorted(
     time >= timeline.chequered ? byClassification(timeline) : byPosition(timeline)
   );
+  const shown = lastTimedAtOrBefore(timeline.sectorEvents, time);
+  const fastest = shown < 0 ? null : timeline.bestLapDriver[shown];
   const rows = sorted.map((car, index): TowerRow => {
+    const { driver } = car;
+    const grid = positionOf(timeline, { driver, time: 0 }).position;
+    // On the grid nobody has gained from a car that isn't starting yet
+    const gained = time < timeline.lightsOut ? 0 : grid - (index + 1);
     const gone = isGone(car);
     const ahead = sorted[index - 1];
     const leaderGap = index === 0 ? { seconds: 0 } : toGap(car.gap);
     return {
-      driver: car.driver,
+      driver,
       position: index + 1,
       gap: gone ? null : leaderGap,
       interval: gone || index === 0 ? null : intervalOf(car, ahead),
       compound: car.compound,
-      status: car.status
+      status: car.status,
+      tyreAge: car.tyreAge,
+      places: Number.isFinite(grid) ? gained : null,
+      penalty: gone ? null : penaltyAt(timeline.penalties, { driver, time }),
+      investigated: !gone && investigatedAt(timeline.investigations, { driver, time }),
+      fastest: !gone && fastest === driver
     };
   });
   return withSharedView({ rows, trackStatus: trackStatusAt(timeline, time) }, { timeline, time });

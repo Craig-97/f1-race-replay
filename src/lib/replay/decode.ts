@@ -1,6 +1,8 @@
 import { TrackShape } from '~/lib/track';
 import { deltaDecode, deltaDecodeGaps } from './encode';
+import { racingStops } from './feed';
 import { sectorSum } from './sectors';
+import { InvestigationSpan, PenaltySpan, stewardSpans } from './stewards';
 import {
   FinishStatus,
   PositionQuality,
@@ -26,7 +28,7 @@ export interface StintSpan {
 }
 
 /* From and to, in seconds from t0 */
-interface Span {
+export interface Span {
   from: number;
   to: number;
 }
@@ -125,10 +127,14 @@ export interface DecodedTimeline {
   sectorEvents: SectorEvent[];
   /*
    * Running bests over `sectorEvents`: `bestSector[k][i]` is the quickest sector k shown by the
-   * first i + 1 events, `bestLap[i]` the quickest lap completed by then; Infinity for none
+   * first i + 1 events, `bestLap[i]` the quickest lap completed by then; Infinity for none.
+   * `bestLapDriver[i]` set it first; null for none
    */
   bestSector: Three<number[]>;
   bestLap: number[];
+  bestLapDriver: (number | null)[];
+  penalties: PenaltySpan[];
+  investigations: InvestigationSpan[];
   /* Only for a qualifying session; still in the payload's units (tenths and ms) */
   qualifying?: QualifyingTimeline;
 }
@@ -204,24 +210,31 @@ const sectorTimeline = (driverLaps: Record<number, DecodedLap[]>) => {
   );
   const bestSector: Three<number[]> = [[], [], []];
   const bestLap: number[] = [];
+  const bestLapDriver: (number | null)[] = [];
   const best = [Infinity, Infinity, Infinity];
   let bestTime = Infinity;
-  events.forEach(({ owner, sector }, index) => {
+  let holder: number | null = null;
+  events.forEach(({ owner, sector, driver }, index) => {
     owner.events[sector] = index;
     if (!owner.deleted) {
       const shown = sector === 2 ? [0, 1, 2] : [sector];
       shown.forEach(k => {
         best[k] = Math.min(best[k], owner.sectors[k] ?? Infinity);
       });
-      if (sector === 2) bestTime = Math.min(bestTime, owner.time ?? Infinity);
+      if (sector === 2 && owner.time !== null && owner.time < bestTime) {
+        bestTime = owner.time;
+        holder = driver;
+      }
     }
     best.forEach((value, k) => bestSector[k].push(value));
     bestLap.push(bestTime);
+    bestLapDriver.push(holder);
   });
   return {
     sectorEvents: events.map(({ owner: _owner, ...event }): SectorEvent => event),
     bestSector,
-    bestLap
+    bestLap,
+    bestLapDriver
   };
 };
 
@@ -260,6 +273,17 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
   const driverLaps = perDriver(driver =>
     decodeDriverLaps(timeline, { driver, starts: laps[driver], pits: pits[driver] ?? [] })
   );
+  const raceControl = timeline.raceControl.map(([time, message]) => ({
+    time: seconds(time),
+    message
+  }));
+  const chequered = seconds(timeline.chequered);
+  const trackStatus = timeline.trackStatus.map(([from, to, kind]) => ({
+    from: seconds(from),
+    to: seconds(to),
+    kind
+  }));
+  const stops = racingStops({ pits, trackStatus, lightsOut: timeline.lightsOut });
 
   return {
     sessionKey: timeline.sessionKey,
@@ -279,13 +303,9 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     gapStep: seconds(timeline.gaps.step),
     stints,
     pits,
-    trackStatus: timeline.trackStatus.map(([from, to, kind]) => ({
-      from: seconds(from),
-      to: seconds(to),
-      kind
-    })),
-    chequered: seconds(timeline.chequered),
-    raceControl: timeline.raceControl.map(([time, message]) => ({ time: seconds(time), message })),
+    trackStatus,
+    chequered,
+    raceControl,
     radio: timeline.radio.map(([time, driver, url]) => ({ time: seconds(time), driver, url })),
     overtakes: timeline.overtakes.map(([time, driver, overtaken, position]) => ({
       time: seconds(time),
@@ -307,6 +327,7 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     ),
     driverLaps,
     ...sectorTimeline(driverLaps),
+    ...stewardSpans(raceControl, { chequered, stops }),
     qualifying: timeline.qualifying
   };
 };

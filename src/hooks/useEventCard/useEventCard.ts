@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getPopUpCardsSnapshot, subscribePopUpCards } from '~/lib/preferences';
 import { FeedEvent } from '~/lib/replay';
 import { useReplayStore, useReplayStoreApi } from '~/state/replay';
 
@@ -10,8 +11,9 @@ const STAYS = 5000;
  */
 const HOLDS = 1500;
 
-/* Which events matter more: a flag or penalty, a retirement, radio, then a pass */
-const weight = ({ kind, tone }: FeedEvent) => {
+/* Which events matter more: the last laps (shown once a race), a flag or penalty, a retirement, radio, then a pass */
+const weight = ({ kind, tone, landmark }: FeedEvent) => {
+  if (landmark) return 4;
   if (kind === 'control') return 3;
   if (tone === 'red') return 2;
   return kind === 'radio' ? 1 : 0;
@@ -22,6 +24,9 @@ const weight = ({ kind, tone }: FeedEvent) => {
  * through, for about 5 s (longer while its clip plays, and for as long as the replay is paused).
  * A seek clears it, and never shows what it skipped. `comingUp` is the key moment just jumped to,
  * until the replay reaches it.
+ *
+ * While the race feed is open there is neither: it says the same and the map needs the room. The
+ * "Pop-up cards" setting turns the events' cards off, but not `comingUp`, which nothing else says.
  */
 export const useEventCard = () => {
   const store = useReplayStoreApi();
@@ -30,7 +35,7 @@ export const useEventCard = () => {
   const clipPlaying = useReplayStore(s => card !== null && s.radio === card.id);
   // The tower's refresh runs this again at least once a second while playing
   const comingUp = useReplayStore(s =>
-    s.comingUp && s.clock.get() < s.comingUp.time ? s.comingUp : null
+    !s.feedOpen && s.comingUp && s.clock.get() < s.comingUp.time ? s.comingUp : null
   );
 
   useEffect(() => {
@@ -40,17 +45,26 @@ export const useEventCard = () => {
     let { seekId } = store.getState();
     let shown: { event: FeedEvent; at: number } | null = null;
 
-    const stop = clock.on('change', time => {
+    const clear = () => {
+      shown = null;
+      setCard(null);
+    };
+    const hidden = () => store.getState().feedOpen || getPopUpCardsSnapshot() === 'off';
+    const clearHidden = () => {
+      if (shown && hidden()) clear();
+    };
+
+    const stopClock = clock.on('change', time => {
       const from = previous;
       const { seekId: latest } = store.getState();
       const sought = latest !== seekId;
       previous = time;
       seekId = latest;
       if (sought) {
-        shown = null;
-        setCard(null);
+        clear();
         return;
       }
+      if (hidden()) return;
       const passed = cards.filter(event => event.time > from && event.time <= time);
       if (passed.length === 0) return;
       const event = passed.reduce((best, next) => (weight(next) >= weight(best) ? next : best));
@@ -62,8 +76,12 @@ export const useEventCard = () => {
       shown = { event, at: now };
       setCard(event);
     });
+    const stopStore = store.subscribe(clearHidden);
+    const stopSetting = subscribePopUpCards(clearHidden);
     return () => {
-      stop();
+      stopClock();
+      stopStore();
+      stopSetting();
       // The page was hidden: no card waits for it to come back
       setCard(null);
     };
