@@ -1,6 +1,6 @@
 # Tower and scrubber upgrades
 
-Status: Approved
+Status: Built
 Branch: `claude/kind-einstein-4sqqd2`
 
 ## Why

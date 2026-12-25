@@ -14,8 +14,8 @@ export interface InvestigationSpan extends Span {
 }
 
 /*
- * Some decisions never reach race control's messages. Of the 201 that did in the committed races,
- * the slowest took 20 minutes, so an investigation isn't shown for longer than this (seconds)
+ * Some decisions never reach race control's messages. The slowest that did in the committed races
+ * took 20 minutes, so an investigation isn't shown for longer than this (seconds)
  */
 const LONGEST_INVESTIGATION = 25 * 60;
 

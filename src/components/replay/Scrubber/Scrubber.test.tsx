@@ -201,6 +201,12 @@ describe('Scrubber', () => {
       act(() => store.getState().seek(50));
       fireEvent.pointerDown(slider(), at(50.4));
       expect(store.getState().clock.get()).toBe(50);
+      // Straight up: slower, but still the furthest moment reached, so it still says who leads
+      fireEvent.pointerMove(window, at(50.4, -44));
+      expect(store.getState().clock.get()).toBe(50);
+      expect(preview()).toContain('Fine');
+      expect(preview()).toContain('D1 leads');
+      fireEvent.pointerMove(window, at(50.4));
       fireEvent.pointerMove(window, at(51.4));
       expect(store.getState().clock.get()).toBeCloseTo(51);
     });

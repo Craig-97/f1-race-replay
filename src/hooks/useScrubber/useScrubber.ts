@@ -80,8 +80,10 @@ export const useScrubber = () => {
       const rate = scrubRate(Math.abs(next.clientY - middle) - BAR_HALF);
       const { position } = drag;
       drag = dragTo(drag, { pointer: next.clientX - left, rate, width });
-      const time = show(drag.position, { fine: rate < 1 });
-      if (drag.position !== position) seek(time);
+      const fine = rate < 1;
+      // Only up or down: the same moment, not one worked out afresh, as when it was taken hold of
+      if (drag.position === position) setPoint(now => now && { ...now, fine });
+      else seek(show(drag.position, { fine }));
     };
     const stop = () => {
       dragging.current = false;
