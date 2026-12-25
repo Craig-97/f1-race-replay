@@ -7,14 +7,14 @@ import { sampleTimeline } from '~/test/fixtures/replayTimeline';
 
 const timeline = decodeTimeline(sampleTimeline);
 
-const renderTower = () => {
+const renderTower = (shown = timeline) => {
   let store: ReplayStore | undefined;
   const Capture = () => {
     store = useReplayStoreApi();
     return null;
   };
   render(
-    <ReplayStoreProvider timeline={timeline}>
+    <ReplayStoreProvider timeline={shown}>
       <TimingTower />
       <Capture />
     </ReplayStoreProvider>
@@ -54,6 +54,25 @@ describe('TimingTower', () => {
       '3Surname 4Driver 4–No interval?Unknown tyres',
       '4Surname 2Driver 2OUT?Unknown tyres'
     ]);
+  });
+
+  it('lights up the row of a new fastest lap, its time in place of the gap', () => {
+    // Car 3 beats car 1's lap at 80 s
+    const lapTimes = { ...sampleTimeline.lapTimes, 3: [[2, 5000]] as [number, number][] };
+    const store = renderTower(decodeTimeline({ ...sampleTimeline, lapTimes }));
+    const lit = () => document.querySelector('[data-fastest-sweep]')?.closest('li') ?? null;
+    act(() => store.getState().seek(75));
+    expect(lit()).toBeNull();
+
+    act(() => store.getState().seek(80));
+    expect(lit()).toHaveTextContent('Surname 3');
+    expect(lit()).toHaveTextContent('5.000');
+
+    // A long way back and forth again: only the badge
+    act(() => store.getState().seek(0));
+    act(() => store.getState().seek(80));
+    expect(lit()).toBeNull();
+    expect(rows().filter(text => text?.includes('Fastest lap'))).toHaveLength(1);
   });
 
   it('switches between interval and gap to the leader', async () => {

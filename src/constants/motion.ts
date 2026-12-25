@@ -25,6 +25,18 @@ export const TOWER_REORDER_SPRING = {
 /* A badge appearing on a timing tower row */
 export const TOWER_BADGE_ENTER = { duration: 0.15, ease: 'easeOut' } as const;
 
+/*
+ * A new fastest lap on a timing tower row: a purple band crossing it, then a tint for as long as
+ * the lap time shows (seconds)
+ */
+export const FASTEST_LAP_SHOWS = 4;
+export const FASTEST_LAP_SWEEP = { duration: 0.8, ease: 'easeOut' } as const;
+export const FASTEST_LAP_TINT = {
+  duration: FASTEST_LAP_SHOWS,
+  times: [0, 0.08, 0.92, 1],
+  ease: 'easeOut'
+} satisfies Transition;
+
 /* What the scrubber says about the moment under the pointer, coming and going */
 export const SCRUB_PREVIEW_FADE = { duration: 0.1, ease: 'easeOut' } as const;
 

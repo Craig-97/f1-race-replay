@@ -5,11 +5,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { m, useReducedMotion } from 'motion/react';
 import { PlacesChange, TyreBadge } from '~/components/ui';
 import { TOWER_REORDER_SPRING } from '~/constants';
-import { usePositionFlash } from '~/hooks';
+import { FastestLapFlash, usePositionFlash } from '~/hooks';
 import { cn } from '~/lib/cn';
 import { ReplayDriver, TowerRow as Row } from '~/lib/replay';
+import { formatLapTime } from '~/lib/season';
 import { useReplayStore } from '~/state/replay';
 import { DRIVER_PANEL_ID, towerRowId } from '../DriverPanel/constants';
+import { FastestLapSweep } from '../FastestLapSweep';
 import { TeamDot } from '../TeamDot';
 import { TowerBadges } from '../TowerBadges';
 import { TowerName } from '../TowerName';
@@ -31,6 +33,8 @@ interface TowerRowProps {
   pinned: boolean;
   /* False for a long seek: the row jumps to its place */
   animate: boolean;
+  /* The car has just set the fastest lap: the row lights up, its time in the timing column */
+  newFastest?: FastestLapFlash;
 }
 
 /* The timing column: a PIT / OUT / DSQ tag, else the figure (the leader's in full white) */
@@ -75,13 +79,16 @@ export const TowerRow = ({
   gone,
   highlighted,
   pinned,
-  animate
+  animate,
+  newFastest
 }: TowerRowProps) => {
   const reduceMotion = useReducedMotion();
   const { highlight, togglePin } = useReplayStore(
     useShallow(s => ({ highlight: s.highlight, togglePin: s.togglePin }))
   );
   const flash = usePositionFlash(row.position, { enabled: animate && !reduceMotion && !gone });
+  // Never over a PIT tag
+  const lapTime = newFastest && !timing.tag ? formatLapTime(newFastest.time) : null;
 
   return (
     <m.li
@@ -94,6 +101,7 @@ export const TowerRow = ({
         'relative rounded-md bg-bar lg:flex lg:max-h-9 lg:min-h-7 lg:flex-1',
         flash?.kind === 'gain' && 'z-1'
       )}>
+      {newFastest ? <FastestLapSweep key={newFastest.time} /> : null}
       <button
         type="button"
         id={towerRowId(driver.number)}
@@ -136,9 +144,13 @@ export const TowerRow = ({
         <span
           className={cn(
             'text-right text-sm leading-none',
-            timingClass({ tag: timing.tag, status: row.status, leads: row.position === 1 })
+            timingClass({
+              tag: timing.tag,
+              status: row.status,
+              leads: row.position === 1 || lapTime !== null
+            })
           )}>
-          <Figure timing={timing} />
+          {lapTime ?? <Figure timing={timing} />}
         </span>
         {end ?? <TyreBadge compound={row.compound} />}
       </button>

@@ -3,6 +3,7 @@ export * from './useElapsedSeconds';
 export * from './useEscapeKey';
 export * from './useEventCard';
 export * from './useFadingSwitch';
+export * from './useFastestLapFlash';
 export * from './useFitsWidth';
 export * from './useFocusHandoff';
 export * from './useHiddenCount';
