@@ -61,6 +61,15 @@ describe('places', () => {
     expect(rowAt(35, { driver: 2 }).places).toBe(-1);
   });
 
+  it('are not gained on the grid from a car that never starts', () => {
+    const progress = { ...sampleTimeline.progress, 2: [] };
+    expect(rowAt(5, { driver: 3, changes: { progress } })).toMatchObject({
+      position: 2,
+      places: 0
+    });
+    expect(rowAt(15, { driver: 3, changes: { progress } }).places).toBe(1);
+  });
+
   it('are unknown without a place on the grid', () => {
     const positions = sampleTimeline.positions.filter(([, driver]) => driver !== 4);
     expect(rowAt(35, { driver: 4, changes: { positions } }).places).toBeNull();
@@ -85,10 +94,11 @@ describe('badges', () => {
     expect(towerAt(timeline, 80).rows.filter(row => row.fastest)).toMatchObject([{ driver: 3 }]);
   });
 
-  it('has a penalty from its message to the flag', () => {
+  it('has a penalty from its message until the car leaves its next stop', () => {
     expect(rowAt(41, { driver: 3 }).penalty).toBeNull();
     expect(rowAt(42, { driver: 3 }).penalty).toBe('5s');
-    expect(rowAt(80, { driver: 3 }).penalty).toBeNull();
+    expect(rowAt(54, { driver: 3 }).penalty).toBe('5s');
+    expect(rowAt(55, { driver: 3 }).penalty).toBeNull();
   });
 
   it('has none for a car out of the race', () => {

@@ -132,6 +132,22 @@ describe('EventCard', () => {
     );
   });
 
+  it('shows the final lap over a flag that has only just come up', () => {
+    // A flag at 95 s and a race whose last lap, the 10th, starts at 95.5 s
+    const starts = Array.from({ length: 10 }, (_, index) => 100 + index * 95);
+    const { store } = renderStage({
+      totalLaps: 10,
+      chequered: 990,
+      laps: { ...sampleTimeline.laps, 1: starts },
+      raceControl: [[950, 'SAFETY CAR DEPLOYED']]
+    });
+    act(() => store.getState().seek(94.9));
+    act(() => store.getState().play());
+    playTo(store, 95);
+    playTo(store, 95.5);
+    expect(screen.getByText('Final lap')).toBeInTheDocument();
+  });
+
   it('shows nothing for what a seek skips', () => {
     const { store } = renderStage();
     act(() => store.getState().seek(60));

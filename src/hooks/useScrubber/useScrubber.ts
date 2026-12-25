@@ -53,8 +53,10 @@ export const useScrubber = () => {
     dragging.current = true;
     grab();
 
-    const show = (position: number, fine: boolean) => {
-      const time = (position / width) * duration;
+    const show = (
+      position: number,
+      { fine = false, time = (position / width) * duration } = {}
+    ) => {
       setPoint({ time, position, width, fine });
       return time;
     };
@@ -68,7 +70,8 @@ export const useScrubber = () => {
     };
     // No width where nothing is laid out
     if (width > 0) {
-      const time = show(drag.position, false);
+      // Held, exactly the replay's own moment: rounding could put it past the furthest reached
+      const time = show(drag.position, held ? { time: clock.get() } : {});
       if (!held) seek(time);
     }
 
@@ -77,7 +80,7 @@ export const useScrubber = () => {
       const rate = scrubRate(Math.abs(next.clientY - middle) - BAR_HALF);
       const { position } = drag;
       drag = dragTo(drag, { pointer: next.clientX - left, rate, width });
-      const time = show(drag.position, rate < 1);
+      const time = show(drag.position, { fine: rate < 1 });
       if (drag.position !== position) seek(time);
     };
     const stop = () => {

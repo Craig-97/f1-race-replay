@@ -49,7 +49,11 @@ export const retirements = ({ classification, progress, chequered }: DecodedTime
     .filter(({ time }) => time > 0 && time < chequered);
 
 /* The pit visits made while the race was running (cars wait in the lane under a red flag) */
-export const racingStops = ({ pits, trackStatus, lightsOut }: DecodedTimeline) =>
+export const racingStops = ({
+  pits,
+  trackStatus,
+  lightsOut
+}: Pick<DecodedTimeline, 'pits' | 'trackStatus' | 'lightsOut'>) =>
   Object.entries(pits).flatMap(([driver, visits]) =>
     visits
       .filter(

@@ -11,9 +11,10 @@ const STAYS = 5000;
  */
 const HOLDS = 1500;
 
-/* Which events matter more: a flag, a penalty or the final lap, a retirement, radio, then a pass */
+/* Which events matter more: the last laps (shown once a race), a flag or penalty, a retirement, radio, then a pass */
 const weight = ({ kind, tone, landmark }: FeedEvent) => {
-  if (kind === 'control' || landmark) return 3;
+  if (landmark) return 4;
+  if (kind === 'control') return 3;
   if (tone === 'red') return 2;
   return kind === 'radio' ? 1 : 0;
 };

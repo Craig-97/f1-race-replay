@@ -75,7 +75,7 @@ describe('TimingTower', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Tyres' }));
     expect(rows()).toEqual([
       '1Surname 1Driver 1Fastest lap2 lapsMMedium tyres',
-      '2Surname 3Driver 35s5 second penalty to serve3 lapsHHard tyres',
+      '2Surname 3Driver 33 lapsHHard tyres',
       '3Surname 4Driver 4–Tyre age unknown?Unknown tyres',
       '4Surname 2Driver 2OUT?Unknown tyres'
     ]);

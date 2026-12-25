@@ -1,5 +1,6 @@
 import { TrackShape } from '~/lib/track';
 import { deltaDecode, deltaDecodeGaps } from './encode';
+import { racingStops } from './feed';
 import { sectorSum } from './sectors';
 import { InvestigationSpan, PenaltySpan, stewardSpans } from './stewards';
 import {
@@ -277,6 +278,12 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     message
   }));
   const chequered = seconds(timeline.chequered);
+  const trackStatus = timeline.trackStatus.map(([from, to, kind]) => ({
+    from: seconds(from),
+    to: seconds(to),
+    kind
+  }));
+  const stops = racingStops({ pits, trackStatus, lightsOut: timeline.lightsOut });
 
   return {
     sessionKey: timeline.sessionKey,
@@ -296,11 +303,7 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     gapStep: seconds(timeline.gaps.step),
     stints,
     pits,
-    trackStatus: timeline.trackStatus.map(([from, to, kind]) => ({
-      from: seconds(from),
-      to: seconds(to),
-      kind
-    })),
+    trackStatus,
     chequered,
     raceControl,
     radio: timeline.radio.map(([time, driver, url]) => ({ time: seconds(time), driver, url })),
@@ -324,7 +327,7 @@ export const decodeTimeline = (timeline: ReplayTimeline): DecodedTimeline => {
     ),
     driverLaps,
     ...sectorTimeline(driverLaps),
-    ...stewardSpans(raceControl, { chequered }),
+    ...stewardSpans(raceControl, { chequered, stops }),
     qualifying: timeline.qualifying
   };
 };

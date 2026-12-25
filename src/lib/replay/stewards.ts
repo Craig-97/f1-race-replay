@@ -1,6 +1,6 @@
-import { Span } from './decode';
+import { PitSpan, Span } from './decode';
 
-/* A penalty waiting to be served, from its message to "PENALTY SERVED" (else to the flag) */
+/* A penalty waiting to be served, from its message until it is (else to the flag) */
 export interface PenaltySpan extends Span {
   driver: number;
   kind: 'time' | 'drive-through' | 'stop-go';
@@ -35,6 +35,9 @@ const reasonIn = (message: string) =>
     .filter(part => part !== 'UNDER INVESTIGATION')
     .join(' - ');
 
+/* Given without an incident, so such a penalty settles none that is open for something else */
+const SEPARATE_OFFENCE = /TRACK LIMITS|SPEEDING/;
+
 const turnIn = (message: string) => /TURN (\d+)/.exec(message)?.[1];
 
 const penaltyIn = (message: string): Pick<PenaltySpan, 'kind' | 'seconds'> | null => {
@@ -59,11 +62,15 @@ const sameCars = (a: number[], b: number[]) =>
  * What the stewards had open during the race, from race control's messages (oldest first).
  * An investigation ends with a penalty for one of its cars, or a message for the same cars that
  * there is nothing further or that it waits until after the race. With several open, the reason
- * and the turn pick which one a decision is about.
+ * and the turn pick which one a decision is about. An update or a correction takes the place of
+ * the investigation it is about, whose cars it may change.
+ *
+ * A penalty ends with its "PENALTY SERVED". Race control sent none in 2024 and misses some since,
+ * so without one it ends as the car leaves its next stop, where almost all are served.
  */
 export const stewardSpans = (
   messages: { time: number; message: string }[],
-  { chequered }: { chequered: number }
+  { chequered, stops }: { chequered: number; stops: (PitSpan & { driver: number })[] }
 ) => {
   const penalties: PenaltySpan[] = [];
   const served = new Set<PenaltySpan>();
@@ -99,26 +106,35 @@ export const stewardSpans = (
     } else if (/PENALTY FOR CAR/.test(message)) {
       const penalty = penaltyIn(message);
       if (penalty) penalties.push({ driver, from: time, to: chequered, ...penalty });
-      // A penalty for something never announced as investigated leaves the others open
-      const reason = reasonIn(message);
+      // The stewards may word it differently from the investigation, but these need none
+      const isSeparate = SEPARATE_OFFENCE.test(reasonIn(message));
       const about = open.filter(
-        own => own.cars.includes(driver) && (!own.reason || !reason || own.reason === reason)
+        own => own.cars.includes(driver) && (!isSeparate || own.reason === reasonIn(message))
       );
       decide(about, { message, time });
     } else if (/UNDER INVESTIGATION/.test(message)) {
-      incidents.push({
-        cars,
-        reason: reasonIn(message),
-        turn: turnIn(message),
-        from: time,
-        to: null
-      });
+      const reason = reasonIn(message);
+      const turn = turnIn(message);
+      if (/UPDATE|CORRECTION/.test(message)) {
+        const replaced = open.findLast(
+          own =>
+            own.turn === turn && own.reason === reason && own.cars.some(car => cars.includes(car))
+        );
+        if (replaced) replaced.to = time;
+      }
+      incidents.push({ cars, reason, turn, from: time, to: null });
     } else if (/NO FURTHER|AFTER THE (RACE|SPRINT)|REPRIMAND|WARNING FOR/.test(message)) {
       decide(
         open.filter(own => sameCars(own.cars, cars)),
         { message, time }
       );
     }
+  }
+
+  for (const penalty of penalties) {
+    if (served.has(penalty)) continue;
+    const stop = stops.find(({ driver, from }) => driver === penalty.driver && from > penalty.from);
+    if (stop) penalty.to = Math.min(stop.to, chequered);
   }
 
   const investigations = incidents.flatMap(({ cars, from, to }) =>

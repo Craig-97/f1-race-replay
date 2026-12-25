@@ -1,4 +1,5 @@
 import { DecodedTimeline } from './decode';
+import { driverCodes } from './feed';
 import { Moment, MOMENT_SPAN } from './moments';
 import { SessionKind } from './session';
 
@@ -57,8 +58,7 @@ export const scrubDetailsAt = (
   const at = session.describe(timeline, view);
   if (time > reached) return { at, places: [], moment: null };
 
-  const code = (driver: number) =>
-    timeline.drivers.find(({ number }) => number === driver)?.code ?? `Car ${driver}`;
+  const code = driverCodes(timeline);
   const [first] = view.rows;
   const own = view.rows.find(({ driver }) => driver === pinned);
   const lead = first && session.lead(view);

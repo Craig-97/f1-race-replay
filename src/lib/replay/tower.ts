@@ -22,7 +22,7 @@ export interface TowerRow {
   status: CarStatus;
   /* Laps on the tyre in use; null when unknown (a race only, as the rest down to `fastest`) */
   tyreAge?: number | null;
-  /* Places gained (negative: lost) against the grid; null without a place on it */
+  /* Places gained (negative: lost) against the grid, from lights out; null without a place on it */
   places?: number | null;
   /* The penalty still to serve: "5s", "DT" (drive-through) or "SG" (stop-go) */
   penalty?: string | null;
@@ -207,6 +207,8 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
   const rows = sorted.map((car, index): TowerRow => {
     const { driver } = car;
     const grid = positionOf(timeline, { driver, time: 0 }).position;
+    // On the grid nobody has gained from a car that isn't starting yet
+    const gained = time < timeline.lightsOut ? 0 : grid - (index + 1);
     const gone = isGone(car);
     const ahead = sorted[index - 1];
     const leaderGap = index === 0 ? { seconds: 0 } : toGap(car.gap);
@@ -218,7 +220,7 @@ export const towerAt = (timeline: DecodedTimeline, time: number): TowerView => {
       compound: car.compound,
       status: car.status,
       tyreAge: car.tyreAge,
-      places: Number.isFinite(grid) ? grid - (index + 1) : null,
+      places: Number.isFinite(grid) ? gained : null,
       penalty: gone ? null : penaltyAt(timeline.penalties, { driver, time }),
       investigated: !gone && investigatedAt(timeline.investigations, { driver, time }),
       fastest: !gone && fastest === driver

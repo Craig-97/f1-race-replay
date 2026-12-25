@@ -1,10 +1,14 @@
 import { investigatedAt, penaltyAt, stewardSpans } from './stewards';
 
-const spans = (...messages: [time: number, message: string][]) =>
+const spansWith = (
+  messages: [time: number, message: string][],
+  stops: Parameters<typeof stewardSpans>[1]['stops']
+) =>
   stewardSpans(
     messages.map(([time, message]) => ({ time, message })),
-    { chequered: 5000 }
+    { chequered: 5000, stops }
   );
+const spans = (...messages: [time: number, message: string][]) => spansWith(messages, []);
 
 const PENALTY = 'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 4 (NOR) - TRACK LIMITS';
 const SERVED =
@@ -28,6 +32,17 @@ describe('penalties', () => {
     expect(penalties).toHaveLength(1);
     expect(penaltyAt(penalties, { driver: 4, time: 4999 })).toBe('5s');
     expect(penaltyAt(penalties, { driver: 4, time: 5000 })).toBeNull();
+  });
+
+  it('end as the car leaves its next stop when race control never says so', () => {
+    const stop = (driver: number, from: number) => ({ driver, from, to: from + 25, stopped: 7 });
+    // In the lane as it's given, another car's stop, then its own
+    const stops = [stop(4, 90), stop(81, 150), stop(4, 300), stop(4, 900)];
+    const end = (...messages: [number, string][]) => spansWith(messages, stops).penalties[0].to;
+    expect(end([100, PENALTY])).toBe(325);
+    expect(end([1000, PENALTY])).toBe(5000);
+    // Its own message comes first, even at a later stop
+    expect(end([100, PENALTY], [910, SERVED])).toBe(910);
   });
 
   it('add up, and serving one leaves the other', () => {
@@ -79,6 +94,47 @@ describe('investigations', () => {
 
   it('end for all with a penalty for one', () => {
     const penalty = 'FIA STEWARDS: 10 SECOND TIME PENALTY FOR CAR 81 (PIA) - CAUSING A COLLISION';
+    expect(
+      open(200, [
+        [100, LOOKED_AT],
+        [200, penalty]
+      ])
+    ).toEqual([]);
+  });
+
+  it('end for every car when an update has since named another', () => {
+    // Miami 2026, lap 9
+    const incident = 'TURN 17 INCIDENT INVOLVING';
+    const messages: [number, string][] = [
+      [100, `FIA STEWARDS: ${incident} CAR 4 (NOR) UNDER INVESTIGATION - CAUSING A COLLISION`],
+      [
+        200,
+        `FIA STEWARDS: UPDATE: ${incident} CARS 81 (PIA) AND 4 (NOR) UNDER INVESTIGATION - CAUSING A COLLISION`
+      ],
+      [
+        300,
+        `FIA STEWARDS: ${incident} CARS 81 (PIA) AND 4 (NOR) WILL BE INVESTIGATED AFTER THE RACE - CAUSING A COLLISION`
+      ]
+    ];
+    expect(open(299, messages)).toEqual([4, 81]);
+    expect(open(300, messages)).toEqual([]);
+  });
+
+  it('move to the right cars with a correction', () => {
+    // 2025, session 9920: Russell was named by mistake
+    const incident = (cars: string) =>
+      `TURN 3 INCIDENT INVOLVING CARS ${cars} UNDER INVESTIGATION - CAUSING A COLLISION`;
+    const messages: [number, string][] = [
+      [100, `FIA STEWARDS: ${incident('4 (NOR) AND 16 (LEC)')}`],
+      [150, `FIA STEWARDS: CORRECTION:: ${incident('81 (PIA) AND 16 (LEC)')}`]
+    ];
+    expect(open(149, messages)).toEqual([4]);
+    expect(open(150, messages)).toEqual([81]);
+  });
+
+  it('end with a penalty in other words', () => {
+    const penalty =
+      'FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 4 (NOR) - MORE THAN ONE CHANGE OF DIRECTION';
     expect(
       open(200, [
         [100, LOOKED_AT],
