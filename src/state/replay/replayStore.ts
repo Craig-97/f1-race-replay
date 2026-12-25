@@ -49,6 +49,8 @@ export interface ReplayState {
    * not state: the map reads it without React rendering. Set once at creation, never replaced.
    */
   clock: MotionValue<number>;
+  /* The furthest `clock` has been, by playing or a jump, since the page opened */
+  reached: MotionValue<number>;
   /*
    * The Play / Pause button under the map, for handing focus to it. Set once at creation; React
    * fills it in while the button is mounted.
@@ -211,6 +213,8 @@ export const createReplayStore = ({
       text: session.describe(timeline, tower)
     });
     const clock = motionValue(0);
+    const reached = motionValue(0);
+    clock.on('change', time => reached.set(Math.max(reached.get(), time)));
 
     const markSeek = () => set(s => ({ seekId: s.seekId + 1 }));
 
@@ -275,6 +279,7 @@ export const createReplayStore = ({
       moments: session.moments(timeline),
       stops: session.stops(timeline),
       clock,
+      reached,
       playButtonRef: { current: null },
       seekId: 0,
       ...opening(),
@@ -340,6 +345,7 @@ export const createReplayStore = ({
       reset: () => {
         markSeek();
         clock.set(0);
+        reached.set(0);
         set(s => {
           const fresh = opening();
           return { ...fresh, tower: shareTower(s.tower, fresh.tower), jumped: true };

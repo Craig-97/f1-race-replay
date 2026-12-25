@@ -27,6 +27,7 @@ export * from './useReplayTimeline';
 export * from './useResetReplayOnHide';
 export * from './useScrolledIntoRow';
 export * from './useScrollReveal';
+export * from './useScrubber';
 export * from './useShortestAngle';
 export * from './useSoundMuted';
 export * from './useStandingsAutoplay';

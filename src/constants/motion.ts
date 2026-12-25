@@ -25,6 +25,9 @@ export const TOWER_REORDER_SPRING = {
 /* A badge appearing on a timing tower row */
 export const TOWER_BADGE_ENTER = { duration: 0.15, ease: 'easeOut' } as const;
 
+/* What the scrubber says about the moment under the pointer, coming and going */
+export const SCRUB_PREVIEW_FADE = { duration: 0.1, ease: 'easeOut' } as const;
+
 /* The track map car under the pointer or focus growing */
 export const CAR_HIGHLIGHT_SPRING = {
   type: 'spring',

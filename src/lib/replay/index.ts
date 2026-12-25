@@ -14,6 +14,7 @@ export * from './moments';
 export * from './quality';
 export * from './raceControlText';
 export * from './resultStatus';
+export * from './scrub';
 export * from './session';
 export * from './startLights';
 export * from './status';
