@@ -169,9 +169,9 @@ None.
   committed races never got a message, and the slowest that did took 20 minutes.
 - 2026-12-25: The crowd is an MP3 (136 KB, 13.5 s) rather than `roar.m4a`, as every browser can
   decode one.
-- 2026-12-25 (from review): Race control sent no "PENALTY SERVED" in 2024 and misses some since, so
-  without one a penalty badge goes as the car leaves its next stop: 48 of the 51 that have the
-  message were served there.
+- 2026-12-25 (from review): A penalty badge goes as the car leaves the stop it is served at, not with
+  "PENALTY SERVED", which comes two to seven minutes later as a rule and never came in 2024. The
+  message says which stop it was; without one it is the next, as for 48 of the 51 that have one.
 - 2026-12-25 (from review): An update or correction replaces the investigation it is about, and a
   penalty worded differently ends one too, unless it is for track limits or speeding.
 - 2026-12-25 (from review): Places shows no change until lights out.

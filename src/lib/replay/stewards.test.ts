@@ -34,15 +34,18 @@ describe('penalties', () => {
     expect(penaltyAt(penalties, { driver: 4, time: 5000 })).toBeNull();
   });
 
-  it('end as the car leaves its next stop when race control never says so', () => {
+  it('end as the car leaves the stop they are served at', () => {
     const stop = (driver: number, from: number) => ({ driver, from, to: from + 25, stopped: 7 });
     // In the lane as it's given, another car's stop, then its own
     const stops = [stop(4, 90), stop(81, 150), stop(4, 300), stop(4, 900)];
     const end = (...messages: [number, string][]) => spansWith(messages, stops).penalties[0].to;
     expect(end([100, PENALTY])).toBe(325);
     expect(end([1000, PENALTY])).toBe(5000);
-    // Its own message comes first, even at a later stop
-    expect(end([100, PENALTY], [910, SERVED])).toBe(910);
+    // The message comes after the stop it is about, which may be a later one
+    expect(end([100, PENALTY], [600, SERVED])).toBe(325);
+    expect(end([100, PENALTY], [1200, SERVED])).toBe(925);
+    // No stop before it: the message is all there is
+    expect(end([100, PENALTY], [200, SERVED])).toBe(200);
   });
 
   it('add up, and serving one leaves the other', () => {

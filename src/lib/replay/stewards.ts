@@ -65,8 +65,9 @@ const sameCars = (a: number[], b: number[]) =>
  * and the turn pick which one a decision is about. An update or a correction takes the place of
  * the investigation it is about, whose cars it may change.
  *
- * A penalty ends with its "PENALTY SERVED". Race control sent none in 2024 and misses some since,
- * so without one it ends as the car leaves its next stop, where almost all are served.
+ * A penalty ends as the car leaves the stop it is served at. "PENALTY SERVED" comes minutes later,
+ * so it only says which stop that was: the last one before it. Race control sent none in 2024 and
+ * misses some since; then it is the next stop, where almost all are served.
  */
 export const stewardSpans = (
   messages: { time: number; message: string }[],
@@ -132,8 +133,10 @@ export const stewardSpans = (
   }
 
   for (const penalty of penalties) {
-    if (served.has(penalty)) continue;
-    const stop = stops.find(({ driver, from }) => driver === penalty.driver && from > penalty.from);
+    const own = stops.filter(
+      ({ driver, from }) => driver === penalty.driver && from > penalty.from
+    );
+    const stop = served.has(penalty) ? own.findLast(({ to }) => to <= penalty.to) : own[0];
     if (stop) penalty.to = Math.min(stop.to, chequered);
   }
 
