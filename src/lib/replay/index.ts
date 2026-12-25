@@ -17,6 +17,7 @@ export * from './resultStatus';
 export * from './session';
 export * from './startLights';
 export * from './status';
+export * from './stewards';
 export * from './tower';
 export * from './trackStatus';
 export * from './types';

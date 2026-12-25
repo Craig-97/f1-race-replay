@@ -142,6 +142,11 @@ const sameRow = (a: TowerRow | undefined, b: TowerRow) =>
   a.status === b.status &&
   a.best === b.best &&
   a.eliminated === b.eliminated &&
+  a.tyreAge === b.tyreAge &&
+  a.places === b.places &&
+  a.penalty === b.penalty &&
+  a.investigated === b.investigated &&
+  a.fastest === b.fastest &&
   sameGap(a.gap, b.gap) &&
   sameGap(a.interval, b.interval);
 

@@ -165,3 +165,5 @@ None.
 - 2026-12-25: Use the Vegas repo's crowd sound; its owner allows it.
 - 2026-12-25: No battle view.
 - 2026-12-25: The crowd recording's licence checked on archive.org: Public Domain Mark 1.0.
+- 2026-12-25: An investigation badge goes after 25 minutes with no decision: 17 of the 218 in the
+  committed races never got a message, and the slowest that did took 20 minutes.
