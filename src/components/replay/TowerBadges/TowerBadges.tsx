@@ -1,16 +1,21 @@
 'use client';
 
 import { m } from 'motion/react';
-import { StopwatchIcon } from '~/components/ui';
+import { StopwatchIcon, WarningIcon } from '~/components/ui';
 import { TOWER_BADGE_ENTER } from '~/constants';
-import { cn } from '~/lib/cn';
 import { TowerRow } from '~/lib/replay';
 import { badgesOf, TowerBadge } from './badges';
 
-const LOOKS: Record<TowerBadge['kind'], string> = {
-  penalty: 'rounded-sm bg-flag-yellow px-1 text-bg',
-  investigation: 'w-4 rounded-sm border border-flag-yellow text-flag-yellow',
-  fastest: 'text-fastest'
+const Mark = ({ kind, text }: TowerBadge) => {
+  if (kind === 'investigation') return <WarningIcon className="text-flag-yellow" />;
+  if (kind === 'fastest') return <StopwatchIcon className="text-fastest" />;
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-5 items-center rounded-sm bg-flag-yellow px-1.5 font-display text-sm leading-none font-bold text-bg tabular-nums">
+      {text}
+    </span>
+  );
 };
 
 /* A penalty to serve, an investigation and the fastest lap, between a row's name and its time */
@@ -20,19 +25,15 @@ export const TowerBadges = ({ row }: { row: TowerRow }) => {
 
   return (
     <span className="flex shrink-0 items-center gap-1">
-      {badges.map(({ kind, text, label }) => (
+      {badges.map(badge => (
         <m.span
-          key={kind}
-          title={label}
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={TOWER_BADGE_ENTER}
-          className={cn(
-            'inline-flex h-4 items-center justify-center font-display text-xs leading-none font-bold tabular-nums',
-            LOOKS[kind]
-          )}>
-          <span aria-hidden="true">{text || <StopwatchIcon />}</span>
-          <span className="sr-only">{label}</span>
+          key={badge.kind}
+          title={badge.label}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={TOWER_BADGE_ENTER}>
+          <Mark {...badge} />
+          <span className="sr-only">{badge.label}</span>
         </m.span>
       ))}
     </span>

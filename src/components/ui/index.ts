@@ -22,3 +22,4 @@ export * from './StopwatchIcon';
 export * from './TabNav';
 export * from './TeamBar';
 export * from './TyreBadge';
+export * from './WarningIcon';
